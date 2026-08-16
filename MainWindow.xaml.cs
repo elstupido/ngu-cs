@@ -26,14 +26,14 @@ public partial class MainWindow : Window
     /// irrational, so the low digits would be rounding noise dressed as score.
     /// </summary>
     /// <remarks>
-    /// Slowed 8x. The shape of the curve is untouched because
+    /// Slowed 16x from the original. The shape of the curve is untouched because
     /// <c>Base * Divisor</c> is held constant — that product is what sets the
     /// curve, and the two terms only trade off against each other to set its
     /// speed. Change one without the other and the whole game is retuned rather
     /// than merely slowed.
     /// </remarks>
-    private static readonly BigInteger Divisor = 1 << 21;
-    private static readonly BigInteger Base = 10;
+    private static readonly BigInteger Divisor = 1 << 22;
+    private static readonly BigInteger Base = 5;
 
     private const double TickHz = 60.0;
 
@@ -114,17 +114,41 @@ public partial class MainWindow : Window
         _timer.Start();
     }
 
-    private void ApplyPalette()
-    {
-        // Art if the skin has any, type if not. The widget works either way, so
-        // a missing or half-finished set degrades to Sitka rather than nothing.
-        _glyphs.Film = Film.For(_palette.Art);
+    /// <summary>
+    /// Which skin request is current. Bumped on every switch so a set that
+    /// finishes loading after the player has moved on is discarded rather than
+    /// appearing over the top of a newer choice.
+    /// </summary>
+    private int _skinRequest;
 
+    private async void ApplyPalette()
+    {
+        // The colours land immediately — tint, chrome, flare — so the switch is
+        // felt on the click rather than whenever the art happens to arrive.
         Acrylic.Apply(this, _palette.Tint);
         Magnitude.Foreground = new SolidColorBrush(_palette.Magnitude);
         CloseButton.Foreground = new SolidColorBrush(_palette.Chrome);
         _flare.Color = _palette.Rollover;
         Title = $"ngu — {_palette.Name}";
+
+        // The art follows, off the UI thread. The previous set stays on screen
+        // until the new one is ready: swapping to type for the second it takes
+        // to decode, then swapping back, is a more conspicuous glitch than the
+        // digits simply changing a moment late.
+        var request = ++_skinRequest;
+        var wanted = _palette;
+        var film = await Film.LoadAsync(wanted.Art);
+
+        if (request != _skinRequest)
+        {
+            // Overtaken — the player kept clicking. Dropping this on the floor
+            // is what lets it be collected instead of lingering.
+            return;
+        }
+
+        // Art if the skin has any, type if not. The widget works either way, so
+        // a missing or half-finished set degrades to Sitka rather than nothing.
+        _glyphs.Film = film;
     }
 
     private void Tick(object? sender, EventArgs e)

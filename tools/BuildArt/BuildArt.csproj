@@ -2,7 +2,12 @@
 
   <PropertyGroup>
     <OutputType>Exe</OutputType>
-    <TargetFramework>net9.0</TargetFramework>
+    <!-- Windows, and WPF, only for the imaging: PngBitmapDecoder/Encoder ship
+         with the Windows Desktop SDK, so the island pass can read and write
+         frames without taking a NuGet dependency. The tool is Windows-only
+         anyway — it drives ffmpeg for a Windows game. -->
+    <TargetFramework>net9.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <AssemblyName>build-art</AssemblyName>

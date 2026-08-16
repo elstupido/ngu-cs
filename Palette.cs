@@ -169,6 +169,126 @@ public sealed record Palette
             PopScale = 0.30,
         },
 
+        // Gold medallions, castles and crusader ships. Struck metal rather
+        // than anything alive, so it barely moves.
+        new Palette
+        {
+            Name = "Crusade",
+            Art = "Crusade",
+            Tint = 0x70120E08,
+            Magnitude = Color.FromRgb(0xD8, 0xB0, 0x5C),
+            Chrome = Color.FromRgb(0xD8, 0xB8, 0x70),
+            Rollover = Color.FromRgb(0xFF, 0xC8, 0x60),
+            HueBase = 42,
+            HueSpread = 14,
+            HueDrift = 0.08,
+            Saturation = 0.62,
+            Lightness = 0.62,
+            WaveAmplitude = 1.4,
+            PopScale = 0.22,
+        },
+
+        // Woven roots and leaves. Keyed off black at a much lower floor than
+        // Cactus, because this art does not glow — see art/sets.json.
+        new Palette
+        {
+            Name = "Root",
+            Art = "Root",
+            Tint = 0x6A101408,
+            Magnitude = Color.FromRgb(0xA8, 0xB8, 0x78),
+            Chrome = Color.FromRgb(0xC0, 0xC8, 0x98),
+            Rollover = Color.FromRgb(0x9C, 0xD8, 0x70),
+            HueBase = 84,
+            HueSpread = 22,
+            HueDrift = 0.10,
+            Saturation = 0.40,
+            Lightness = 0.66,
+            // Growing things sway.
+            WaveAmplitude = 3.2,
+            WaveSpeed = 1.5,
+            PopScale = 0.26,
+        },
+
+        // Cats.
+        new Palette
+        {
+            Name = "Kitten",
+            Art = "Kitten",
+            Tint = 0x60181410,
+            Magnitude = Color.FromRgb(0xE8, 0xC0, 0xA0),
+            Chrome = Color.FromRgb(0xF0, 0xD8, 0xC0),
+            Rollover = Color.FromRgb(0xFF, 0xC8, 0x90),
+            HueBase = 28,
+            HueSpread = 16,
+            HueDrift = 0.12,
+            Saturation = 0.45,
+            Lightness = 0.78,
+            WaveAmplitude = 2.6,
+            PopScale = 0.34,
+        },
+
+        // Flags of the world as embroidered patches. The art is the whole point
+        // here, so the chrome around it stays neutral and out of the way.
+        new Palette
+        {
+            Name = "Flags",
+            Art = "Flags",
+            Tint = 0x66121620,
+            Magnitude = Color.FromRgb(0xC8, 0xC4, 0xB0),
+            Chrome = Color.FromRgb(0xDC, 0xD8, 0xC4),
+            Rollover = Color.FromRgb(0xFF, 0xE0, 0x90),
+            HueBase = 46,
+            HueSpread = 16,
+            HueDrift = 0.10,
+            Saturation = 0.55,
+            Lightness = 0.68,
+            // Stitched cloth, so it moves — but a patch is stiff, not silk.
+            WaveAmplitude = 2.2,
+            PopScale = 0.30,
+        },
+
+        // A refinery at night: dark pipework picked out by small amber lamps.
+        // Keyed off black at a floor of 12, lower than anything else here,
+        // because the plant itself is barely brighter than the sky behind it.
+        new Palette
+        {
+            Name = "Refinery",
+            Art = "Refinery",
+            Tint = 0x74100E0A,
+            Magnitude = Color.FromRgb(0xD0, 0xA8, 0x60),
+            Chrome = Color.FromRgb(0xC8, 0xB0, 0x88),
+            Rollover = Color.FromRgb(0xFF, 0xB0, 0x40),
+            HueBase = 34,
+            HueSpread = 12,
+            HueDrift = 0.06,
+            Saturation = 0.50,
+            Lightness = 0.58,
+            // Heavy industry does not sway.
+            WaveAmplitude = 0.8,
+            PopScale = 0.20,
+        },
+
+        // Chrome and neon on a dancefloor. The one skin whose background had to
+        // be cut out by shape rather than brightness — see art/sets.json.
+        new Palette
+        {
+            Name = "Disco",
+            Art = "Disco",
+            Tint = 0x6C1A0E24,
+            Magnitude = Color.FromRgb(0xD8, 0x90, 0xE8),
+            Chrome = Color.FromRgb(0xE0, 0xB8, 0xF0),
+            Rollover = Color.FromRgb(0xFF, 0x70, 0xE0),
+            HueBase = 286,
+            HueSpread = 40,
+            HueDrift = 0.7,
+            Saturation = 0.70,
+            Lightness = 0.72,
+            // The only skin that should look like it is dancing.
+            WaveAmplitude = 4.0,
+            WaveSpeed = 3.0,
+            PopScale = 0.44,
+        },
+
         // Deep and cool. Type, and the one the acrylic flatters most.
         new Palette
         {

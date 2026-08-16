@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.IO;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
@@ -51,51 +52,42 @@ internal sealed class Film
     /// <summary>An art set with nothing in it. Digits fall back to type.</summary>
     public static readonly Film None = new();
 
-    private static string? _residentName;
-    private static Film _resident = None;
+    /// <summary>How long the last load took. Diagnostics only.</summary>
+    public TimeSpan LoadTime { get; private set; }
 
     /// <summary>
-    /// The art set named by a skin. Exactly one is ever held in memory.
+    /// Load the art set named by a skin, off the UI thread.
     /// </summary>
     /// <remarks>
-    /// A set is 560 decoded frames, which is on the order of 80MB — so caching
-    /// every set that has been looked at means memory grows with the number of
-    /// skins that exist, forever, whether or not they are being used. With more
-    /// sets on the way that is the wrong shape entirely.
+    /// A set is 560 PNGs to decode, and doing that on the dispatcher freezes the
+    /// widget mid-switch — the number stops ticking, which for this game is the
+    /// most conspicuous possible way to stall.
     ///
-    /// So the cache holds one. Asking for a different set drops the last one,
-    /// and the cost is paid at the moment of switching rather than carried for
-    /// the life of the process. Total footprint is one set regardless of how
-    /// many skins ship.
+    /// Decoding off-thread is only legal because every frame is frozen as it is
+    /// created: a frozen <see cref="BitmapSource"/> is immutable and may be used
+    /// from any thread, while an unfrozen one belongs to the thread that made it
+    /// and would throw the moment the UI tried to draw it.
     ///
-    /// The other lever, if a single set is still too much, is the resolution the
-    /// frames were stored at — <c>tools\import-digit.ps1 -Height</c>. Memory is
-    /// the square of it.
+    /// There is no cache. The caller holds the one film it is showing, so the
+    /// previous set becomes garbage the moment it is replaced — which is what
+    /// keeps memory at one set no matter how many skins exist. Two are briefly
+    /// resident while a switch is in flight, and that is the trade for not
+    /// stalling.
     /// </remarks>
-    public static Film For(string? art)
+    public static Task<Film> LoadAsync(string? art)
     {
         if (string.IsNullOrEmpty(art))
         {
-            // Dropped here too. A skin drawn as type has no reason to keep the
-            // previous skin's pictures alive.
-            _residentName = null;
-            _resident = None;
-            return None;
+            return Task.FromResult(None);
         }
 
-        if (_residentName == art)
+        return Task.Run(() =>
         {
-            return _resident;
-        }
-
-        // Released before the next is read, so the two are never both resident.
-        _residentName = null;
-        _resident = None;
-
-        var film = Load(Path.Combine(AppContext.BaseDirectory, "Assets", "Digits", art));
-        _residentName = art;
-        _resident = film;
-        return film;
+            var started = Stopwatch.StartNew();
+            var film = Load(Path.Combine(AppContext.BaseDirectory, "Assets", "Digits", art));
+            film.LoadTime = started.Elapsed;
+            return film;
+        });
     }
 
     public static Film Load(string root)

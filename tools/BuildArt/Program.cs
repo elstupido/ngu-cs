@@ -1,6 +1,11 @@
 using System.Diagnostics;
+// UseWPF swaps in the Windows Desktop set of implicit usings, which does not
+// carry System.IO the way the plain console one does.
+using System.IO;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
 
 namespace Ngu.BuildArt;
 
@@ -96,7 +101,11 @@ internal static class Program
                     return 1;
                 }
 
-                Console.WriteLine($"   {digit}: {frames} frames  <- {Path.GetFileName(clip)}");
+                var pruned = set.Islands ? KeepIslands(target, set) : 0;
+
+                Console.WriteLine(
+                    $"   {digit}: {frames} frames  <- {Path.GetFileName(clip)}" +
+                    (set.Islands ? $"   ({pruned} stray islands dropped)" : ""));
                 built++;
             }
         }
@@ -148,7 +157,18 @@ internal static class Program
             // fades to transparent, keeping the halo instead of stopping at a
             // hard cutout.
             var alpha = $"clip((max(max(r(X,Y),g(X,Y)),b(X,Y))-{set.Floor})*{set.Gain},0,255)";
-            filter = $"format=rgba,geq=r='r(X,Y)':g='g(X,Y)':b='b(X,Y)':a='{alpha}',scale=-1:{height}";
+
+            // Gamma on the colour, separately from the key. Alpha decides how
+            // solid a pixel is; it cannot make a dark pixel light. Art that is
+            // dark in its own right — unlit metal rather than neon — stays
+            // invisible against the widget however opaque it is made, and only
+            // lifting the midtones makes it read at widget size.
+            string C(string ch) => set.Lift == 1.0
+                ? $"{ch}(X,Y)"
+                : $"pow({ch}(X,Y)/255,1/{set.Lift})*255";
+
+            filter = $"format=rgba,geq=r='{C("r")}':g='{C("g")}':b='{C("b")}':a='{alpha}'," +
+                     $"scale=-1:{height}";
         }
 
         var info = new ProcessStartInfo("ffmpeg")
@@ -175,6 +195,177 @@ internal static class Program
         }
 
         return Directory.EnumerateFiles(target, "*.png").Count();
+    }
+
+    /// <summary>
+    /// Erase everything that is not part of the digit, by keeping only the
+    /// large connected islands of opacity. Returns the number of islands
+    /// dropped across the whole folder.
+    /// </summary>
+    /// <remarks>
+    /// <para>Some sets are not a digit on a background — they are a digit in a
+    /// <i>scene</i>. Disco's clips have stage lights and bokeh behind the
+    /// number, at full brightness, so no luma floor can tell them from the neon:
+    /// measured, the background reaches 252 where the digit reaches 255. Dropping
+    /// the floor to where the lights die takes half the digit with it.</para>
+    ///
+    /// <para>What does separate them is <i>shape</i>. The digit is one large
+    /// connected run of pixels; every light is its own small island. So label the
+    /// islands and keep the big ones.</para>
+    ///
+    /// <para>Morphological opening was tried first, since ffmpeg has erosion and
+    /// dilation built in and it would have cost no code at all. It fails on
+    /// exactly this art: opening removes things by thickness, and the bokeh dots
+    /// are <i>thicker</i> than the neon tube, so it chewed the digit up and left
+    /// the lights untouched.</para>
+    ///
+    /// <para>Off by default, and it must stay that way. On Refinery it is
+    /// catastrophic — that digit is separate lamps strung along dark pipework, so
+    /// its bright islands are the individual lights and keeping the largest one
+    /// leaves a single arc of the number.</para>
+    /// </remarks>
+    private static int KeepIslands(string target, ArtSet set)
+    {
+        var dropped = 0;
+
+        foreach (var file in Directory.EnumerateFiles(target, "*.png").Order())
+        {
+            BitmapSource frame;
+            using (var input = File.OpenRead(file))
+            {
+                frame = new PngBitmapDecoder(input, BitmapCreateOptions.PreservePixelFormat, BitmapCacheOption.OnLoad).Frames[0];
+            }
+
+            // Bgra32 rather than Pbgra32: ffmpeg writes straight alpha, and
+            // premultiplying here would darken every soft edge.
+            var bgra = new FormatConvertedBitmap(frame, PixelFormats.Bgra32, null, 0);
+            int w = bgra.PixelWidth, h = bgra.PixelHeight, stride = w * 4;
+            var pixels = new byte[h * stride];
+            bgra.CopyPixels(pixels, stride, 0);
+
+            var keep = Islands(pixels, w, h, set.IslandSeed, set.IslandKeep, ref dropped);
+            if (keep is null)
+            {
+                continue;   // nothing solid in this frame; leave it as it is
+            }
+
+            // Grow the mask so the digit keeps its soft halo, which sits below
+            // the seed threshold and so was never labelled.
+            Grow(keep, w, h, set.IslandGrow);
+
+            for (var i = 0; i < w * h; i++)
+            {
+                if (!keep[i])
+                {
+                    pixels[i * 4 + 3] = 0;
+                }
+            }
+
+            var encoder = new PngBitmapEncoder();
+            encoder.Frames.Add(BitmapFrame.Create(BitmapSource.Create(
+                w, h, 96, 96, PixelFormats.Bgra32, null, pixels, stride)));
+            using var output = File.Create(file);
+            encoder.Save(output);
+        }
+
+        return dropped;
+    }
+
+    /// <summary>
+    /// Flood-fill every run of pixels at or above <paramref name="seed"/> alpha,
+    /// then mark the ones worth keeping. Null if the frame holds nothing solid.
+    /// </summary>
+    private static bool[]? Islands(byte[] pixels, int w, int h, int seed, double share, ref int dropped)
+    {
+        var label = new int[w * h];   // 0 means unvisited
+        var sizes = new List<int> { 0 };
+        var queue = new int[w * h];
+
+        for (var start = 0; start < w * h; start++)
+        {
+            if (label[start] != 0 || pixels[start * 4 + 3] < seed)
+            {
+                continue;
+            }
+
+            var id = sizes.Count;
+            var head = 0;
+            var tail = 0;
+            queue[tail++] = start;
+            label[start] = id;
+
+            while (head < tail)
+            {
+                var at = queue[head++];
+                int x = at % w, y = at / w;
+
+                // Four-connected. Eight would bridge a light to the digit
+                // through a single diagonal touch.
+                if (x > 0) Push(at - 1);
+                if (x < w - 1) Push(at + 1);
+                if (y > 0) Push(at - w);
+                if (y < h - 1) Push(at + w);
+
+                void Push(int next)
+                {
+                    if (label[next] == 0 && pixels[next * 4 + 3] >= seed)
+                    {
+                        label[next] = id;
+                        queue[tail++] = next;
+                    }
+                }
+            }
+
+            sizes.Add(tail);
+        }
+
+        if (sizes.Count == 1)
+        {
+            return null;
+        }
+
+        // Keep anything within a fraction of the biggest, not the biggest alone.
+        // Mid-animation a digit can genuinely break into two pieces, and taking
+        // only the largest would make half of it blink out for a few frames.
+        var largest = sizes.Max();
+        var floor = largest * share;
+        var keep = new bool[w * h];
+        var kept = 0;
+
+        for (var i = 0; i < w * h; i++)
+        {
+            if (label[i] != 0 && sizes[label[i]] >= floor)
+            {
+                keep[i] = true;
+            }
+        }
+
+        for (var id = 1; id < sizes.Count; id++)
+        {
+            if (sizes[id] >= floor) kept++;
+        }
+        dropped += sizes.Count - 1 - kept;
+
+        return keep;
+    }
+
+    /// <summary>Dilate the mask by <paramref name="steps"/> pixels.</summary>
+    private static void Grow(bool[] mask, int w, int h, int steps)
+    {
+        for (var step = 0; step < steps; step++)
+        {
+            var next = (bool[])mask.Clone();
+            for (var i = 0; i < w * h; i++)
+            {
+                if (!mask[i]) continue;
+                int x = i % w, y = i / w;
+                if (x > 0) next[i - 1] = true;
+                if (x < w - 1) next[i + 1] = true;
+                if (y > 0) next[i - w] = true;
+                if (y < h - 1) next[i + w] = true;
+            }
+            Array.Copy(next, mask, mask.Length);
+        }
     }
 
     /// <summary>Walk up until the manifest turns up, so it runs from anywhere.</summary>
@@ -229,6 +420,28 @@ internal sealed record ArtSet
     /// <summary>Luma key: brightness below which a pixel is fully transparent.</summary>
     public int Floor { get; init; } = 44;
     public double Gain { get; init; } = 2.4;
+
+    /// <summary>
+    /// Gamma applied to colour, not to alpha. 1.0 leaves the art alone; higher
+    /// lifts the midtones, for art that is dark in itself rather than glowing.
+    /// </summary>
+    public double Lift { get; init; } = 1.0;
+
+    /// <summary>
+    /// Erase anything not connected to the digit, for art with a lit scene
+    /// behind it. Off by default — it ruins any digit built from separate
+    /// bright pieces. See <c>Program.KeepIslands</c>.
+    /// </summary>
+    public bool Islands { get; init; }
+
+    /// <summary>Alpha at which a pixel counts as solidly part of an island.</summary>
+    public int IslandSeed { get; init; } = 120;
+
+    /// <summary>Fraction of the largest island an island must reach to survive.</summary>
+    public double IslandKeep { get; init; } = 0.15;
+
+    /// <summary>Pixels to dilate the surviving mask, to recover the soft halo.</summary>
+    public int IslandGrow { get; init; } = 10;
 
     [JsonPropertyName("note")]
     public string? Note { get; init; }

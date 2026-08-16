@@ -11,8 +11,8 @@
     "name": "Ember",
     "source": "fire",
     "key": "chroma",
-    "chroma": "0xF505F6",
-    "note": "Burning stone on flat magenta. A luma key would have kept the background, since magenta is bright."
+    "chroma": "0xF403F7",
+    "note": "Burning stone on flat magenta. A luma key would have kept the background, since magenta is bright. Regenerated 2026-08-16; the key was resampled with it, since the screen drifts a little between renders."
   },
   {
     "name": "Fiesta",
@@ -20,5 +20,55 @@
     "key": "chroma",
     "chroma": "0xD208DB",
     "note": "Enamel and gold. A different magenta to Ember's, which is why the key colour is per-set rather than a constant."
+  },
+  {
+    "name": "Crusade",
+    "source": "crusade",
+    "key": "chroma",
+    "chroma": "0xCA09D4",
+    "note": "Gold medallions. A third magenta again — every batch comes off the generator slightly different, so each one is sampled rather than assumed."
+  },
+  {
+    "name": "Root",
+    "source": "root",
+    "key": "luma",
+    "floor": 30,
+    "gain": 4.0,
+    "lift": 1.4,
+    "note": "Woven roots on soil. Regenerated 2026-08-16 and re-measured with it, which changed every number here: the background is textured earth rather than the near-black of the first batch, so the old floor of 18 left a halo of dirt around each digit, and the new art is bright enough to carry a floor of 30 without losing the darker strands. Do not inherit settings across a regeneration — measure again."
+  },
+  {
+    "name": "Kitten",
+    "source": "kitten",
+    "key": "chroma",
+    "chroma": "0xE90CEB",
+    "note": "Cats. Fur is the hardest thing to key — the despill pass matters most here, since a magenta rim on white fur is glaring."
+  },
+  {
+    "name": "Flags",
+    "source": "flags",
+    "key": "chroma",
+    "chroma": "0xE607EA",
+    "note": "National flags as embroidered patches, gold-bordered, on magenta. The key is averaged over all ten clips rather than taken from one: the screen drifts between renders, and a patch has a hard edge where a wrong key shows as a pink seam."
+  },
+  {
+    "name": "Refinery",
+    "source": "refinery",
+    "key": "luma",
+    "floor": 10,
+    "gain": 6.0,
+    "lift": 1.6,
+    "note": "Industrial plant on black, regenerated 2026-08-16. The new batch has a genuinely clean background — the frame edges top out at a brightness of 8, where the first batch reached 222 — so the floor can sit low without letting anything through. The lift is still needed but less of it: the pipework is dark in colour and no amount of alpha can make a dark pixel light, but the new art is lit well enough that 2.2 washed it out. Islands must stay OFF here — the bright parts are the individual lamps, so keeping the largest would leave one arc of the number."
+  },
+  {
+    "name": "Disco",
+    "source": "disco",
+    "key": "luma",
+    "floor": 44,
+    "gain": 2.4,
+    "islands": true,
+    "islandSeed": 120,
+    "islandGrow": 10,
+    "note": "Chrome and neon on a lit dancefloor. This one is not a digit on a background, it is a digit in a scene: the stage lights behind it measure 252 where the digit measures 255, so no floor separates them. Shape does — the number is one big connected run and every light is its own small island. Hence islands."
   }
 ]
