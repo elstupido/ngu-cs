@@ -309,26 +309,6 @@ public sealed record Palette
             PopScale = 0.24,
         },
 
-        // String lights on white wire.
-        new Palette
-        {
-            Name = "Garland",
-            Art = "Garland",
-            Tint = 0x701A1414,
-            Magnitude = Color.FromRgb(0xE0, 0xDC, 0xCC),
-            Chrome = Color.FromRgb(0xF0, 0xEC, 0xE0),
-            Rollover = Color.FromRgb(0xFF, 0xE8, 0xB0),
-            HueBase = 44,
-            HueSpread = 40,
-            HueDrift = 0.5,
-            Saturation = 0.55,
-            Lightness = 0.86,
-            // Hung on a wire, so it swings.
-            WaveAmplitude = 3.6,
-            WaveSpeed = 1.8,
-            PopScale = 0.36,
-        },
-
         // Candles, potions and grimoires, gilded.
         new Palette
         {
