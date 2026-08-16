@@ -13,29 +13,43 @@ namespace Ngu;
 public partial class MainWindow : Window
 {
     /// <summary>
-    /// The number, exactly. <see cref="BigInteger"/> is in the base class
-    /// library, so it costs no dependency and has no ceiling — a <c>double</c>
-    /// reaches infinity inside a day of play and stays there, which for a game
-    /// about a number going up is fatal rather than merely imprecise.
-    /// </summary>
-    private BigInteger _value = BigInteger.Zero;
-
-    /// <summary>
-    /// Exact integer growth at a fixed rate: <c>v = v + v/divisor + base</c>.
-    /// That is what makes every digit real — a continuous model multiplies by an
-    /// irrational, so the low digits would be rounding noise dressed as score.
+    /// The number, exactly, and shifted left by <see cref="Shift"/> bits.
     /// </summary>
     /// <remarks>
-    /// Slowed 16x from the original. The shape of the curve is untouched because
-    /// <c>Base * Divisor</c> is held constant — that product is what sets the
-    /// curve, and the two terms only trade off against each other to set its
-    /// speed. Change one without the other and the whole game is retuned rather
-    /// than merely slowed.
+    /// <para><see cref="BigInteger"/> is in the base class library, so it costs
+    /// no dependency and has no ceiling — a <c>double</c> reaches infinity inside
+    /// a day of play and stays there, which for a game about a number going up is
+    /// fatal rather than merely imprecise.</para>
+    ///
+    /// <para>The shift is what allows a slow opening. Growth is
+    /// <c>v += v / divisor</c>, and at a pace slow enough to watch, the divisor is
+    /// around twenty thousand — so at a value of a hundred that division is
+    /// <b>zero</b> and the number never moves at all. The old formula carried a
+    /// <c>+ Base</c> term for exactly this reason, and because <c>Base</c> cannot
+    /// be less than one per tick it imposed a floor of sixty a second, which is
+    /// far too fast to see a digit change.</para>
+    ///
+    /// <para>Keeping the fraction below the ones column removes the floor without
+    /// giving up exactness: this is still integer arithmetic and every displayed
+    /// digit is real, rather than a continuous model multiplying by an irrational
+    /// and dressing the rounding noise up as score.</para>
     /// </remarks>
-    private static readonly BigInteger Divisor = 1 << 22;
-    private static readonly BigInteger Base = 5;
+    private BigInteger _scaled = BigInteger.One << Shift;
+
+    /// <summary>
+    /// Bits of fraction carried below the number. Enough that the smallest
+    /// increment anywhere on the curve is still comfortably non-zero at a value
+    /// of one, which is where the divisor is largest relative to the number.
+    /// </summary>
+    private const int Shift = 32;
+
+    /// <summary>The number as shown.</summary>
+    private BigInteger Value => _scaled >> Shift;
 
     private const double TickHz = 60.0;
+
+    /// <summary>log10(2), for reading a size off a bit length.</summary>
+    private const double LogTwo = 0.30102999566398;
 
     /// <summary>
     /// Nominal glyph size. The Viewbox scales whatever this produces to fill the
@@ -154,10 +168,10 @@ public partial class MainWindow : Window
     private void Tick(object? sender, EventArgs e)
     {
         var now = _clock.Elapsed.TotalSeconds;
-        var dt = Math.Min(now - _last, 0.1);
+        var dt = Math.Clamp(now - _last, 0, 0.1);
         _last = now;
 
-        _value += _value / Divisor + Base;
+        Grow(dt);
 
         if (_expanded)
         {
@@ -165,11 +179,11 @@ public partial class MainWindow : Window
             // ruinous with size — three orders of magnitude dearer than a tick
             // at a million digits. It is confined to this branch deliberately:
             // the summary view never calls it, so an idle widget never pays it.
-            ShowEveryDigit(_value.ToString());
+            ShowEveryDigit(Value.ToString());
             return;
         }
 
-        var (mantissa, magnitude) = Format(_value);
+        var (mantissa, magnitude) = Naming.Summarise(Value);
         Magnitude.Text = magnitude;
 
         // A rollover is the number gaining a digit — 999 to 1,000, and every
@@ -184,6 +198,41 @@ public partial class MainWindow : Window
         _flare.Opacity = _rollover * _rollover * 0.9;
 
         _glyphs.Animate(dt, now, _palette);
+    }
+
+    /// <summary>
+    /// Advance the number by <paramref name="dt"/> seconds, at whatever pace its
+    /// current size calls for.
+    /// </summary>
+    /// <remarks>
+    /// The size comes off <see cref="BigInteger.GetBitLength"/> rather than
+    /// <see cref="BigInteger.Log10"/>, and never off <c>ToString</c>. Bit length
+    /// is a read of the top word; the other two get dearer as the number grows,
+    /// and this runs sixty times a second for the life of the process. It is only
+    /// accurate to a sixth of a decade or so, which is far inside the resolution
+    /// of a curve that bends over tens of decades.
+    /// </remarks>
+    private void Grow(double dt)
+    {
+        if (dt <= 0)
+        {
+            return;
+        }
+
+        var decades = (_scaled.GetBitLength() - Shift) * LogTwo;
+
+        // How many digit changes a decade is worth depends on how many digits
+        // are on screen, which only varies below a hundred. The bit-length
+        // estimate is too coarse to place those two boundaries — a sixth of a
+        // decade of error, in a decade only nine changes wide — so while the
+        // number is that small, take it exactly. It costs nothing at that size.
+        var ticks = decades < 2.5 ? Pacing.TicksPerDecade(Value) : 900.0;
+        var divisor = Pacing.Divisor(Pacing.At(decades), ticks, dt);
+
+        // Truncating division only ever rounds the gain down, and by less than
+        // one part in the increment — invisible against a number this size, and
+        // it can never round to zero because of the fraction the shift carries.
+        _scaled += _scaled / new BigInteger(Math.Max(1.0, divisor));
     }
 
     /// <summary>Draw every digit, as type.</summary>
@@ -206,56 +255,6 @@ public partial class MainWindow : Window
         FullNumber.FontSize = FitFontSize(all.Length, Body.ActualWidth, Body.ActualHeight);
         FullNumber.Foreground = new SolidColorBrush(_palette.Rollover);
     }
-
-    /// <summary>
-    /// Three significant figures, and the magnitude spelled out in full —
-    /// "Thousand", not "k".
-    /// </summary>
-    /// <remarks>
-    /// Never calls <c>ToString()</c> to find the number's size. Decimal
-    /// conversion of a big integer is the operation that becomes ruinous as the
-    /// number grows — at a million digits it is three orders of magnitude dearer
-    /// than a tick, and doing it per frame is what makes an idle game seize up
-    /// years in. The digit count comes off the logarithm instead.
-    /// </remarks>
-    private static (string Mantissa, string Magnitude) Format(BigInteger value)
-    {
-        if (value < 1000)
-        {
-            return (value.ToString(), string.Empty);
-        }
-
-        var digits = (int)Math.Floor(BigInteger.Log10(value)) + 1;
-        var tier = (digits - 1) / 3;
-        var scaled = (double)value / Math.Pow(1000, tier);
-
-        // Rounding can push 999.9 over a tier boundary; promote rather than
-        // print "1000 Thousand".
-        if (scaled >= 999.5)
-        {
-            scaled /= 1000;
-            tier++;
-        }
-
-        var mantissa = scaled switch
-        {
-            >= 100 => scaled.ToString("F0"),
-            >= 10 => scaled.ToString("F1"),
-            _ => scaled.ToString("F2"),
-        };
-
-        return (mantissa, TierName(tier).ToUpperInvariant());
-    }
-
-    private static readonly string[] Tiers =
-    [
-        "", "Thousand", "Million", "Billion", "Trillion", "Quadrillion",
-        "Quintillion", "Sextillion", "Septillion", "Octillion", "Nonillion",
-        "Decillion",
-    ];
-
-    private static string TierName(int tier) =>
-        tier < Tiers.Length ? Tiers[tier] : $"e{tier * 3}";
 
     /// <summary>
     /// Grab anywhere and the whole widget moves. <see cref="Window.DragMove"/>
@@ -392,8 +391,11 @@ public partial class MainWindow : Window
         return Math.Max(size, Smallest);
     }
 
-    private int DigitCount() =>
-        _value.IsZero ? 1 : (int)Math.Floor(BigInteger.Log10(_value)) + 1;
+    private int DigitCount()
+    {
+        var value = Value;
+        return value.IsZero ? 1 : (int)Math.Floor(BigInteger.Log10(value)) + 1;
+    }
 
     /// <summary>Right-click cycles the skin, until there is a proper menu.</summary>
     protected override void OnMouseRightButtonUp(MouseButtonEventArgs e)

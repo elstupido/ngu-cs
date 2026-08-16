@@ -1,0 +1,171 @@
+using System.Numerics;
+
+namespace Ngu.Tune;
+
+/// <summary>
+/// Checks the magnitude names, and plays the whole game headless to find out
+/// how long the curve in <see cref="Pacing"/> actually takes.
+/// </summary>
+/// <remarks>
+/// The curve is tuned in wall-clock and runs for about a month, so it cannot be
+/// verified by watching it. This runs the same growth loop the widget runs, at a
+/// fixed step, and reports when each landmark falls — which turns "does this feel
+/// right" into a table anyone can argue with before waiting a month to find out.
+/// </remarks>
+internal static class Program
+{
+    private const int Shift = 32;
+    private const double LogTwo = 0.30102999566398;
+
+    private static int Main()
+    {
+        var failures = Names() + Summaries();
+        Simulate();
+        Console.WriteLine();
+        Console.WriteLine(failures == 0 ? "names: all ok" : $"names: {failures} FAILED");
+        return failures == 0 ? 0 : 1;
+    }
+
+    /// <summary>
+    /// The cases worth pinning: each one is a rule that is easy to get wrong.
+    /// </summary>
+    private static int Names()
+    {
+        (int Tier, string Expect)[] cases =
+        [
+            (0,    ""),
+            (1,    "Thousand"),
+            (2,    "Million"),
+            (11,   "Decillion"),          // z=10, the first compound
+            (14,   "Tredecillion"),       // tre offers s, deci will not take it
+            (18,   "Septendecillion"),    // septe offers n, deci takes it
+            (24,   "Tresvigintillion"),   // viginti takes the s
+            (27,   "Sesvigintillion"),    // se offers s or x, viginti takes s
+            (28,   "Septemvigintillion"), // ...and takes m from septe, not n
+            (87,   "Sexoctogintillion"),  // octoginta takes x instead
+            (101,  "Centillion"),
+            (1000, "Novenonagintanongentillion"),
+            (1001, "Millinillion"),       // composition begins
+        ];
+
+        var failed = 0;
+        Console.WriteLine("magnitude names");
+        foreach (var (tier, expect) in cases)
+        {
+            var got = Naming.Tier(tier);
+            var ok = got == expect;
+            if (!ok)
+            {
+                failed++;
+            }
+            Console.WriteLine(
+                $"  {(ok ? " " : "!")} 10^{tier * 3,-5} {(got.Length == 0 ? "(none)" : got)}" +
+                (ok ? "" : $"   EXPECTED {expect}"));
+        }
+        return failed;
+    }
+
+    /// <summary>
+    /// What the summary view actually reads at various sizes. The large ones
+    /// matter most: this used to produce "NaN" for anything past 10^308.
+    /// </summary>
+    private static int Summaries()
+    {
+        (BigInteger Value, string Expect)[] cases =
+        [
+            (0, "0"),
+            (42, "42"),
+            (999, "999"),
+            (1000, "1.00 THOUSAND"),
+            (BigInteger.Parse("4090000"), "4.09 MILLION"),
+            (BigInteger.Pow(10, 33), "1.00 DECILLION"),
+            (BigInteger.Pow(10, 303), "1.00 CENTILLION"),
+            (BigInteger.Pow(10, 308), "100 UNCENTILLION"),    // last value a double holds
+            (BigInteger.Pow(10, 309), "1.00 DUOCENTILLION"),  // first that used to be NaN
+            (BigInteger.Pow(10, 3003), "1.00 MILLINILLION"),
+        ];
+
+        var failed = 0;
+        Console.WriteLine();
+        Console.WriteLine("summary view");
+        foreach (var (value, expect) in cases)
+        {
+            var (mantissa, magnitude) = Naming.Summarise(value);
+            var got = (mantissa + " " + magnitude).Trim();
+            var ok = got == expect;
+            if (!ok)
+            {
+                failed++;
+            }
+            Console.WriteLine($"  {(ok ? " " : "!")} {got,-22}" + (ok ? "" : $"   EXPECTED {expect}"));
+        }
+        return failed;
+    }
+
+    /// <summary>Run the curve and report when each landmark is reached.</summary>
+    private static void Simulate()
+    {
+        (double Decades, string Name)[] landmarks =
+        [
+            (2, "100"),
+            (3, "Thousand"),
+            (6, "Million"),
+            (33, "Decillion"),
+            (63, "Vigintillion"),
+            (303, "Centillion"),
+            (1000, "10^1000"),
+            (2000, "10^2000"),
+            (3003, "Millillion"),
+        ];
+
+        var scaled = BigInteger.One << Shift;
+        var elapsed = 0.0;
+        var next = 0;
+
+        Console.WriteLine();
+        Console.WriteLine("pace curve");
+        Console.WriteLine($"  {"reaches",-14} {"after",-12} {"pace",8} {"per decade",12}");
+
+        while (next < landmarks.Length && elapsed < 400 * 86400)
+        {
+            var decades = (scaled.GetBitLength() - Shift) * LogTwo;
+
+            var ticks = decades < 2.5 ? Pacing.TicksPerDecade(scaled >> Shift) : 900.0;
+
+            // The opening runs at the widget's real rate. A decade is only nine
+            // digit changes wide down there, so each step is a large fraction of
+            // the number and a coarse step would measure the discretisation
+            // rather than the curve. It costs nothing — the whole opening is
+            // minutes. Everything after is stepped a second at a time, which
+            // covers a month in a few seconds of real work and stays inside a
+            // percent.
+            var step = decades < 3 ? 1.0 / 60.0 : 1.0;
+
+            if (decades >= landmarks[next].Decades)
+            {
+                var reached = Pacing.At(decades);
+                Console.WriteLine(
+                    $"  {landmarks[next].Name,-14} {Human(elapsed),-12}" +
+                    $" {reached,6:F2}/s {Human(Pacing.SecondsPerDecade(reached, ticks)),12}");
+                next++;
+                continue;
+            }
+
+            scaled += scaled / new BigInteger(Math.Max(1.0, Pacing.Divisor(Pacing.At(decades), ticks, step)));
+            elapsed += step;
+        }
+
+        if (next < landmarks.Length)
+        {
+            Console.WriteLine($"  (gave up before {landmarks[next].Name})");
+        }
+    }
+
+    private static string Human(double seconds) => seconds switch
+    {
+        < 90 => $"{seconds:F0}s",
+        < 5400 => $"{seconds / 60:F0}m",
+        < 172800 => $"{seconds / 3600:F1}h",
+        _ => $"{seconds / 86400:F1}d",
+    };
+}

@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>tune</AssemblyName>
+    <RootNamespace>Ngu.Tune</RootNamespace>
+  </PropertyGroup>
+
+  <!-- The real files from the game, not copies. A curve checked here and a
+       curve played there have to be the same curve, and neither of these has
+       any dependency on WPF, which is what lets them build headless. -->
+  <ItemGroup>
+    <Compile Include="..\..\Naming.cs" Link="Naming.cs" />
+    <Compile Include="..\..\Pacing.cs" Link="Pacing.cs" />
+  </ItemGroup>
+
+</Project>
