@@ -148,6 +148,27 @@ public sealed record Palette
             PopScale = 0.22,
         },
 
+        // Enamel and gold, southwestern. Chroma-keyed off a different magenta
+        // to Ember's — the key colour is per-set, not a constant.
+        new Palette
+        {
+            Name = "Fiesta",
+            Art = "Fiesta",
+            Tint = 0x6C141C22,
+            Magnitude = Color.FromRgb(0xE6, 0xC0, 0x74),
+            Chrome = Color.FromRgb(0xE6, 0xC8, 0x8C),
+            Rollover = Color.FromRgb(0xFF, 0xD2, 0x7A),
+            HueBase = 40,
+            HueSpread = 26,
+            HueDrift = 0.14,
+            Saturation = 0.60,
+            Lightness = 0.70,
+            // Solid enamel plaques rather than anything living, so they get a
+            // little more movement than the fire does.
+            WaveAmplitude = 2.4,
+            PopScale = 0.30,
+        },
+
         // Deep and cool. Type, and the one the acrylic flatters most.
         new Palette
         {

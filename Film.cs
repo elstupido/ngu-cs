@@ -51,29 +51,50 @@ internal sealed class Film
     /// <summary>An art set with nothing in it. Digits fall back to type.</summary>
     public static readonly Film None = new();
 
-    private static readonly Dictionary<string, Film> Cache = [];
+    private static string? _residentName;
+    private static Film _resident = None;
 
     /// <summary>
-    /// The art set named by a skin, loaded once and kept.
+    /// The art set named by a skin. Exactly one is ever held in memory.
     /// </summary>
     /// <remarks>
-    /// Cached because a set is several hundred decoded frames and skins are
-    /// cycled with a right-click — re-reading them from disk on every switch
-    /// would stall the widget for as long as it takes to decode them.
+    /// A set is 560 decoded frames, which is on the order of 80MB — so caching
+    /// every set that has been looked at means memory grows with the number of
+    /// skins that exist, forever, whether or not they are being used. With more
+    /// sets on the way that is the wrong shape entirely.
+    ///
+    /// So the cache holds one. Asking for a different set drops the last one,
+    /// and the cost is paid at the moment of switching rather than carried for
+    /// the life of the process. Total footprint is one set regardless of how
+    /// many skins ship.
+    ///
+    /// The other lever, if a single set is still too much, is the resolution the
+    /// frames were stored at — <c>tools\import-digit.ps1 -Height</c>. Memory is
+    /// the square of it.
     /// </remarks>
     public static Film For(string? art)
     {
         if (string.IsNullOrEmpty(art))
         {
+            // Dropped here too. A skin drawn as type has no reason to keep the
+            // previous skin's pictures alive.
+            _residentName = null;
+            _resident = None;
             return None;
         }
-        if (Cache.TryGetValue(art, out var cached))
+
+        if (_residentName == art)
         {
-            return cached;
+            return _resident;
         }
 
+        // Released before the next is read, so the two are never both resident.
+        _residentName = null;
+        _resident = None;
+
         var film = Load(Path.Combine(AppContext.BaseDirectory, "Assets", "Digits", art));
-        Cache[art] = film;
+        _residentName = art;
+        _resident = film;
         return film;
     }
 

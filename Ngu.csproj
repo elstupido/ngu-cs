@@ -12,6 +12,13 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <!-- The art tool is its own project. Without this its sources would be
+         swept up by the game's default globbing and compiled into the widget. -->
+    <Compile Remove="tools\**" />
+    <None Remove="tools\**" />
+  </ItemGroup>
+
+  <ItemGroup>
     <!-- Copied rather than embedded: the digit art is meant to be swapped and
          re-rendered while the game is running, and a resource baked into the
          assembly would need a rebuild for every take. -->

@@ -1,2 +1,8 @@
 bin/
 obj/
+
+# Digit frames are derived from art/sources — rebuild them with:
+#   dotnet run --project tools/BuildArt
+# They are hundreds of megabytes per set and every re-render would be kept
+# forever, so the clips are the source of record and these are not.
+Assets/Digits/

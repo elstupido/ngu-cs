@@ -1,0 +1,24 @@
+[
+  {
+    "name": "Cactus",
+    "source": "digits",
+    "key": "luma",
+    "floor": 44,
+    "gain": 2.4,
+    "note": "Neon on near-black. Brightness becomes alpha, so the glow fades to black and therefore to transparent, keeping the halo instead of stopping at a hard cutout."
+  },
+  {
+    "name": "Ember",
+    "source": "fire",
+    "key": "chroma",
+    "chroma": "0xF505F6",
+    "note": "Burning stone on flat magenta. A luma key would have kept the background, since magenta is bright."
+  },
+  {
+    "name": "Fiesta",
+    "source": "enamel",
+    "key": "chroma",
+    "chroma": "0xD208DB",
+    "note": "Enamel and gold. A different magenta to Ember's, which is why the key colour is per-set rather than a constant."
+  }
+]

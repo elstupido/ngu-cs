@@ -141,14 +141,7 @@ public partial class MainWindow : Window
             // ruinous with size — three orders of magnitude dearer than a tick
             // at a million digits. It is confined to this branch deliberately:
             // the summary view never calls it, so an idle widget never pays it.
-            var all = _value.ToString();
-            FullNumber.Text = all;
-            // Measured against the *container*, never against the TextBlock
-            // itself. A TextBlock auto-sizes to its content, so asking it how
-            // big it is answers with the size of the text you are trying to
-            // choose — the font would settle wherever it started and stay there.
-            FullNumber.FontSize = FitFontSize(all.Length, Body.ActualWidth, Body.ActualHeight);
-            FullNumber.Foreground = new SolidColorBrush(_palette.Rollover);
+            ShowEveryDigit(_value.ToString());
             return;
         }
 
@@ -167,6 +160,27 @@ public partial class MainWindow : Window
         _flare.Opacity = _rollover * _rollover * 0.9;
 
         _glyphs.Animate(dt, now, _palette);
+    }
+
+    /// <summary>Draw every digit, as type.</summary>
+    /// <remarks>
+    /// Type, always — the artwork is deliberately not used here. It was tried:
+    /// the digit art is roughly square, so wrapping it onto several rows reads
+    /// as a grid of pictures rather than as one number, which is the opposite of
+    /// what this view is for. Letterforms wrap into a block and stay a number.
+    ///
+    /// It also keeps this view cheap at any size, which matters because there is
+    /// no upper bound on how many digits there eventually are.
+    /// </remarks>
+    private void ShowEveryDigit(string all)
+    {
+        FullNumber.Text = all;
+        // Measured against the *container*, never against the TextBlock itself.
+        // A TextBlock auto-sizes to its content, so asking it how big it is
+        // answers with the size of the text you are trying to choose — the font
+        // would settle wherever it started and stay there.
+        FullNumber.FontSize = FitFontSize(all.Length, Body.ActualWidth, Body.ActualHeight);
+        FullNumber.Foreground = new SolidColorBrush(_palette.Rollover);
     }
 
     /// <summary>

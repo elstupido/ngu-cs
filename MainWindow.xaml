@@ -77,7 +77,13 @@
             the entire budget. The motion here is the number itself: the low
             digits genuinely change sixty times a second, and that is the point.
 
-            Monospace so the digits form a block instead of a ragged paragraph.
+            Sitka Banner, the same face as the summary view — a number should not
+            change typeface depending on how much of it you are looking at.
+
+            It is not a monospace font, but tabular figures make its digits equal
+            width, which is all a block of numerals actually needs. The same
+            setting is on the summary glyphs, and for the same reason: without it
+            the number shuffles sideways as it ticks.
 
             No font size here: it is computed every frame from the digit count
             and the space available, because both change. A Viewbox cannot do
@@ -87,7 +93,9 @@
         <TextBlock x:Name="FullNumber" Grid.Row="0" Grid.RowSpan="2"
                    Visibility="Collapsed"
                    TextWrapping="Wrap" TextAlignment="Center"
-                   FontFamily="Cascadia Mono"
+                   FontFamily="Sitka Banner"
+                   Typography.NumeralAlignment="Tabular"
+                   Typography.NumeralStyle="Lining"
                    VerticalAlignment="Center" />
 
         <TextBlock x:Name="CloseButton" Grid.Row="0"
