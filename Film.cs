@@ -44,7 +44,18 @@ internal sealed class Film
     private const double Fastest = 0.09;
     private const double Slowest = 1.10;
 
+    /// <summary>
+    /// Rate the idle loops play at, which is the rate they were authored at.
+    /// </summary>
+    private const double IdleFps = 24.0;
+
     private readonly Dictionary<char, IReadOnlyList<BitmapSource>> _clips = [];
+
+    /// <summary>
+    /// The digit at rest, looping, keyed by the digit itself rather than the one
+    /// being left — unlike <see cref="_clips"/>, an idle clip is a portrait.
+    /// </summary>
+    private readonly Dictionary<char, IReadOnlyList<BitmapSource>> _idle = [];
 
     /// <summary>Did we find any art at all?</summary>
     public bool Any => _clips.Count > 0;
@@ -100,37 +111,56 @@ internal sealed class Film
 
         for (var c = '0'; c <= '9'; c++)
         {
-            // A folder of numbered frames is a clip; a lone png is a still.
-            var folder = Path.Combine(root, c.ToString());
-            var frames = Directory.Exists(folder)
-                ? Directory.GetFiles(folder, "*.png").OrderBy(f => f).ToArray()
-                : File.Exists(Path.Combine(root, $"{c}.png"))
-                    ? [Path.Combine(root, $"{c}.png")]
-                    : [];
-
-            if (frames.Length == 0)
+            var clip = Sequence(Path.Combine(root, c.ToString()), Path.Combine(root, $"{c}.png"));
+            if (clip is not null)
             {
-                continue;
+                film._clips[c] = clip;
             }
 
-            var loaded = new List<BitmapSource>(frames.Length);
-            foreach (var path in frames)
+            // Optional, and per digit: a set with only some idle clips loops
+            // those and holds a still for the rest.
+            var idle = Sequence(Path.Combine(root, "idle", c.ToString()), null);
+            if (idle is not null)
             {
-                var image = new BitmapImage();
-                image.BeginInit();
-                image.UriSource = new Uri(path);
-                // Decoded once, up front, and detached from the file. Without
-                // this the frames are re-read from disk while the number ticks.
-                image.CacheOption = BitmapCacheOption.OnLoad;
-                image.EndInit();
-                image.Freeze();
-                loaded.Add(image);
+                film._idle[c] = idle;
             }
-
-            film._clips[c] = loaded;
         }
 
         return film;
+    }
+
+    /// <summary>
+    /// Decode a folder of numbered frames, or a lone png as a one-frame clip.
+    /// Null when there is neither.
+    /// </summary>
+    private static IReadOnlyList<BitmapSource>? Sequence(string folder, string? still)
+    {
+        var frames = Directory.Exists(folder)
+            ? Directory.GetFiles(folder, "*.png").OrderBy(f => f).ToArray()
+            : still is not null && File.Exists(still)
+                ? [still]
+                : [];
+
+        if (frames.Length == 0)
+        {
+            return null;
+        }
+
+        var loaded = new List<BitmapSource>(frames.Length);
+        foreach (var path in frames)
+        {
+            var image = new BitmapImage();
+            image.BeginInit();
+            image.UriSource = new Uri(path);
+            // Decoded once, up front, and detached from the file. Without
+            // this the frames are re-read from disk while the number ticks.
+            image.CacheOption = BitmapCacheOption.OnLoad;
+            image.EndInit();
+            image.Freeze();
+            loaded.Add(image);
+        }
+
+        return loaded;
     }
 
     /// <summary>
@@ -156,21 +186,43 @@ internal sealed class Film
             return null;
         }
 
-        // The clips only cover +1. Anything else has no art, so it cuts — and
-        // the still for a digit is the first frame of its own clip.
+        // The clips only cover +1. Anything else has no art, so it cuts.
         var stepped = char.IsDigit(from) && (from - '0' + 1) % 10 == to - '0';
-        if (!stepped || !_clips.TryGetValue(from, out var clip) || clip.Count == 1)
+        IReadOnlyList<BitmapSource>? clip = null;
+        if (stepped && _clips.TryGetValue(from, out var found) && found.Count > 1)
         {
-            return arriving[0];
+            clip = found;
         }
 
-        var duration = Math.Clamp(interval, Fastest, Slowest);
-        var progress = Math.Clamp(age / duration, 0, 1);
+        var duration = clip is null ? 0 : Math.Clamp(interval, Fastest, Slowest);
 
-        // Plays once and holds on the last frame rather than looping: a digit
-        // sitting unchanged for an hour should be still, not twitching. The last
-        // frame already shows `to`, which is why it can be held.
-        var index = (int)Math.Floor(progress * clip.Count);
-        return clip[Math.Min(index, clip.Count - 1)];
+        if (clip is not null && age < duration)
+        {
+            var index = (int)Math.Floor(age / duration * clip.Count);
+            return clip[Math.Min(index, clip.Count - 1)];
+        }
+
+        // The change is over, so the digit is at rest. Loop its idle clip if it
+        // has one — and most digits in a long number are at rest almost always,
+        // since only the last few positions turn over at any speed.
+        //
+        // The loop is played straight rather than ping-ponged. The seam measures
+        // about twice a normal frame-to-frame step, which is a hitch rather than
+        // a cut, and reversing is worse for this art in particular: flame and
+        // smoke running backwards read as broken in a way that a small hitch
+        // does not.
+        //
+        // Nothing needs to stagger the digits. Each one's age is the time since
+        // it last changed, so they fall out of phase by themselves.
+        if (_idle.TryGetValue(to, out var idle) && idle.Count > 1)
+        {
+            // long, not int: age is seconds since this digit last changed, and a
+            // leading digit on a widget left running holds for a very long time.
+            var elapsed = (long)((age - duration) * IdleFps);
+            return idle[(int)(elapsed % idle.Count)];
+        }
+
+        // No idle art. Hold the still, which is where the digit starts.
+        return clip is null ? arriving[0] : clip[clip.Count - 1];
     }
 }

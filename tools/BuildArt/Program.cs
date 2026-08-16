@@ -103,8 +103,43 @@ internal static class Program
 
                 var pruned = set.Islands ? KeepIslands(target, set) : 0;
 
+                // An idle clip is the digit at rest rather than changing, and it
+                // loops for as long as the digit holds. Optional: a set without
+                // them simply holds a still, which is what every set did before
+                // they existed.
+                var idleClip = Directory
+                    .EnumerateFiles(source, $"*_{digit}_idle.mp4")
+                    .OrderBy(f => f)
+                    .FirstOrDefault();
+
+                var idleFrames = 0;
+                if (idleClip is not null)
+                {
+                    var idleTarget = Path.Combine(repo, "Assets", "Digits", set.Name, "idle", digit.ToString());
+                    if (Directory.Exists(idleTarget))
+                    {
+                        foreach (var stale in Directory.EnumerateFiles(idleTarget, "*.png"))
+                        {
+                            File.Delete(stale);
+                        }
+                    }
+                    Directory.CreateDirectory(idleTarget);
+
+                    idleFrames = Convert(idleClip, idleTarget, set, height);
+                    if (idleFrames == 0)
+                    {
+                        Console.Error.WriteLine($"   {digit}: ffmpeg produced no idle frames");
+                        return 1;
+                    }
+                    if (set.Islands)
+                    {
+                        KeepIslands(idleTarget, set);
+                    }
+                }
+
                 Console.WriteLine(
                     $"   {digit}: {frames} frames  <- {Path.GetFileName(clip)}" +
+                    (idleClip is not null ? $"  + {idleFrames} idle" : "") +
                     (set.Islands ? $"   ({pruned} stray islands dropped)" : ""));
                 built++;
             }
