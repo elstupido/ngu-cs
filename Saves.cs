@@ -1,0 +1,106 @@
+using System.IO;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+
+namespace Ngu;
+
+/// <summary>Everything that has to survive the widget being closed.</summary>
+/// <remarks>
+/// No <c>required</c> members and every property has a default, so a truncated
+/// or hand-edited file loses only the fields it mangled. Losing a month of
+/// progress because one line of JSON went bad is not a trade worth making for
+/// stricter parsing.
+/// </remarks>
+internal sealed record Save
+{
+    /// <summary>Format of this file, so a later one can migrate rather than guess.</summary>
+    public int Version { get; init; } = 1;
+
+    /// <summary>
+    /// The number, in decimal, and <b>shifted</b> — the raw internal value
+    /// including the fractional bits below the ones column.
+    /// </summary>
+    /// <remarks>
+    /// Storing what is on screen instead would throw the fraction away on every
+    /// resume, and it would do it precisely where the increment is smallest — in
+    /// the long tail, where a single tick is a vanishing part of the ones column
+    /// and rounding it off could undo hours.
+    /// </remarks>
+    public string Scaled { get; init; } = "";
+
+    public string Skin { get; init; } = "";
+
+    // The widget's resting place. A desktop widget that reopens somewhere else
+    // has not really picked up where it left off.
+    public double Left { get; init; } = double.NaN;
+    public double Top { get; init; } = double.NaN;
+    public double Width { get; init; }
+    public double Height { get; init; }
+}
+
+/// <summary>Reading and writing the save file.</summary>
+internal static class Saves
+{
+    /// <summary>
+    /// <c>%APPDATA%\ngu\save.json</c> — roaming, per user, and nowhere near the
+    /// install directory, which on Steam is not reliably writable.
+    /// </summary>
+    public static string Path { get; } = System.IO.Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
+        "ngu",
+        "save.json");
+
+    /// <summary>The saved game, or null if there is not a usable one.</summary>
+    /// <remarks>
+    /// Any failure returns null and the game starts fresh. A widget that refuses
+    /// to open because of a bad save is worse than one that lost its number.
+    /// </remarks>
+    public static Save? Load()
+    {
+        try
+        {
+            return File.Exists(Path)
+                ? JsonSerializer.Deserialize(File.ReadAllText(Path), SaveContext.Default.Save)
+                : null;
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    /// <summary>Write the save, atomically.</summary>
+    /// <remarks>
+    /// Straight to the real path would mean that a crash, a power cut or a kill
+    /// partway through leaves a half-written file — and since this runs every few
+    /// seconds, the window for that is always open. Writing beside it and then
+    /// moving over the top makes the swap atomic on the volume, so the file on
+    /// disk is always either the previous save or the new one, never a torn mix.
+    /// </remarks>
+    public static void Write(Save save)
+    {
+        try
+        {
+            var folder = System.IO.Path.GetDirectoryName(Path)!;
+            Directory.CreateDirectory(folder);
+
+            var temporary = Path + ".new";
+            File.WriteAllText(temporary, JsonSerializer.Serialize(save, SaveContext.Default.Save));
+            File.Move(temporary, Path, overwrite: true);
+        }
+        catch
+        {
+            // A failed save is not worth taking the game down for. The next one
+            // is a few seconds away and will most likely succeed.
+        }
+    }
+}
+
+/// <summary>
+/// Source-generated serialisation, so this keeps working if the game is ever
+/// published trimmed or ahead-of-time — reflection-based JSON is exactly what
+/// breaks first under both.
+/// </summary>
+[JsonSourceGenerationOptions(WriteIndented = true)]
+[JsonSerializable(typeof(Save))]
+internal partial class SaveContext : JsonSerializerContext;

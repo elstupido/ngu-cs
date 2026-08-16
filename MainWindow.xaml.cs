@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
 using System.Numerics;
@@ -105,6 +106,18 @@ public partial class MainWindow : Window
         _glyphs = new Glyphs(Digits);
         Digits.Effect = _flare;
 
+        // Before the window is shown, so the restored skin is the one
+        // SourceInitialized goes on to apply and the widget never appears in the
+        // wrong place and then jumps.
+        Restore();
+
+        // Covers signing out and shutting down, which do not always come through
+        // as an ordinary close.
+        if (Application.Current is { } app)
+        {
+            app.SessionEnding += (_, _) => Saves.Write(Snapshot());
+        }
+
         SourceInitialized += (_, _) =>
         {
             // WPF's composition target paints an opaque colour behind
@@ -173,6 +186,13 @@ public partial class MainWindow : Window
 
         Grow(dt);
 
+        _sinceSave += dt;
+        if (_sinceSave >= SaveEvery)
+        {
+            _sinceSave = 0;
+            SaveInBackground();
+        }
+
         if (_expanded)
         {
             // `ToString()` on a big integer is the one operation that becomes
@@ -198,6 +218,146 @@ public partial class MainWindow : Window
         _flare.Opacity = _rollover * _rollover * 0.9;
 
         _glyphs.Animate(dt, now, _palette);
+    }
+
+    // ========================================================================
+    //  Saving
+    // ========================================================================
+
+    /// <summary>
+    /// Seconds between automatic saves.
+    /// </summary>
+    /// <remarks>
+    /// Closing the widget saves, but that only covers the polite exits. A kill
+    /// from Task Manager, a power cut or a blue screen never reach a close
+    /// handler, so the file has to be kept current regardless. Fifteen seconds
+    /// costs a few kilobytes and caps the worst case at a fraction of a percent
+    /// of one decade, which at the fastest the game ever runs is about thirty
+    /// digit changes.
+    /// </remarks>
+    private const double SaveEvery = 15.0;
+
+    private double _sinceSave;
+
+    /// <summary>Non-zero while a save is in flight, so they cannot overlap.</summary>
+    private int _saving;
+
+    /// <summary>The current state, read on the UI thread.</summary>
+    private Save Snapshot()
+    {
+        // Expanding grows the window about its centre, so while it is expanded
+        // the live bounds are the wrong ones to keep. Undo that here rather than
+        // restoring to a size the player never chose.
+        var width = _expanded ? _compactSize.Width : Width;
+        var height = _expanded ? _compactSize.Height : Height;
+
+        return new Save
+        {
+            Scaled = _scaled.ToString(),
+            Skin = _palette.Name,
+            Left = Left + (Width - width) / 2,
+            Top = Top + (Height - height) / 2,
+            Width = width,
+            Height = height,
+        };
+    }
+
+    /// <summary>
+    /// Write the save without blocking the number.
+    /// </summary>
+    /// <remarks>
+    /// The state is read here, on the UI thread, and the serialising and the
+    /// disk write happen off it. At the far end of the curve the number is
+    /// thousands of digits long, and turning that into decimal on the dispatcher
+    /// every fifteen seconds would show up as a hitch in the one thing the player
+    /// is looking at.
+    /// </remarks>
+    private void SaveInBackground()
+    {
+        if (Interlocked.Exchange(ref _saving, 1) == 1)
+        {
+            return;
+        }
+
+        var snapshot = Snapshot();
+        Task.Run(() =>
+        {
+            try
+            {
+                Saves.Write(snapshot);
+            }
+            finally
+            {
+                Volatile.Write(ref _saving, 0);
+            }
+        });
+    }
+
+    /// <summary>Pick up exactly where the last run left off.</summary>
+    private void Restore()
+    {
+        if (Saves.Load() is not { } save)
+        {
+            return;
+        }
+
+        // The number resumes at its stored value rather than being credited for
+        // the time the widget was shut. "Where it left off" is meant literally.
+        if (BigInteger.TryParse(save.Scaled, out var scaled) && scaled > 0)
+        {
+            _scaled = scaled;
+        }
+
+        if (!string.IsNullOrEmpty(save.Skin))
+        {
+            _palette = Palette.ByName(save.Skin);
+        }
+
+        if (save.Width >= 200 && save.Height >= 100)
+        {
+            Width = save.Width;
+            Height = save.Height;
+        }
+
+        // Only if that place still exists. Monitors get unplugged and
+        // resolutions change, and a widget restored onto a screen that is no
+        // longer there is a widget the player cannot reach to close.
+        if (OnScreen(save.Left, save.Top, Width, Height))
+        {
+            WindowStartupLocation = WindowStartupLocation.Manual;
+            Left = save.Left;
+            Top = save.Top;
+        }
+    }
+
+    /// <summary>Is enough of this rectangle on a monitor to grab hold of?</summary>
+    private static bool OnScreen(double left, double top, double width, double height)
+    {
+        if (double.IsNaN(left) || double.IsNaN(top))
+        {
+            return false;
+        }
+
+        var screenLeft = SystemParameters.VirtualScreenLeft;
+        var screenTop = SystemParameters.VirtualScreenTop;
+        var screenRight = screenLeft + SystemParameters.VirtualScreenWidth;
+        var screenBottom = screenTop + SystemParameters.VirtualScreenHeight;
+
+        // A corner is not enough; insist on a decent patch of the widget being
+        // visible, so it can always be dragged somewhere better.
+        const double Grabbable = 80;
+        return left + width - Grabbable > screenLeft
+            && left + Grabbable < screenRight
+            && top + height - Grabbable > screenTop
+            && top + Grabbable < screenBottom;
+    }
+
+    protected override void OnClosing(CancelEventArgs e)
+    {
+        // Synchronous, deliberately. The process is about to go away and a
+        // backgrounded write would race it — this is the save that has to land.
+        Saves.Write(Snapshot());
+        base.OnClosing(e);
     }
 
     /// <summary>
