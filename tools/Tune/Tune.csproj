@@ -15,6 +15,7 @@
   <ItemGroup>
     <Compile Include="..\..\Naming.cs" Link="Naming.cs" />
     <Compile Include="..\..\Pacing.cs" Link="Pacing.cs" />
+    <Compile Include="..\..\Difficulty.cs" Link="Difficulty.cs" />
   </ItemGroup>
 
 </Project>

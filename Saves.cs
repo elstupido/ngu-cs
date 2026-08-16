@@ -30,6 +30,12 @@ internal sealed record Save
 
     public string Skin { get; init; } = "";
 
+    /// <summary>
+    /// Which difficulty is set. Absent from an older save, which falls back to
+    /// Normal — the setting the existing number was already growing at.
+    /// </summary>
+    public string Difficulty { get; init; } = "";
+
     // The widget's resting place. A desktop widget that reopens somewhere else
     // has not really picked up where it left off.
     public double Left { get; init; } = double.NaN;
@@ -101,6 +107,15 @@ internal static class Saves
 /// published trimmed or ahead-of-time — reflection-based JSON is exactly what
 /// breaks first under both.
 /// </summary>
-[JsonSourceGenerationOptions(WriteIndented = true)]
+/// <remarks>
+/// <c>AllowNamedFloatingPointLiterals</c> because the position defaults to NaN,
+/// which plain JSON has no way to write. Without it a NaN coordinate makes the
+/// whole write throw — and since the write swallows its errors so a failed save
+/// cannot take the game down, that would lose the number silently, which is the
+/// worst possible way to lose it.
+/// </remarks>
+[JsonSourceGenerationOptions(
+    WriteIndented = true,
+    NumberHandling = JsonNumberHandling.AllowNamedFloatingPointLiterals)]
 [JsonSerializable(typeof(Save))]
 internal partial class SaveContext : JsonSerializerContext;

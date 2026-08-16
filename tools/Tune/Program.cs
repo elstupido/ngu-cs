@@ -20,10 +20,51 @@ internal static class Program
     private static int Main()
     {
         var failures = Names() + Summaries();
-        Simulate();
+        Simulate(Difficulty.Default);
+        Difficulties();
         Console.WriteLine();
         Console.WriteLine(failures == 0 ? "names: all ok" : $"names: {failures} FAILED");
         return failures == 0 ? 0 : 1;
+    }
+
+    /// <summary>
+    /// How long the whole game runs at each setting, so the blurb in the menu
+    /// can be checked rather than guessed at.
+    /// </summary>
+    private static void Difficulties()
+    {
+        Console.WriteLine();
+        Console.WriteLine("difficulty");
+        foreach (var d in Difficulty.All)
+        {
+            var days = RunTo(3003, d) / 86400;
+            Console.WriteLine($"  {d.Name,-10} x{d.Speed,-5:F2} {days,6:F1} days to Millillion   \"{d.Note}\"");
+        }
+    }
+
+    /// <summary>Seconds of play to reach a given size, at a given setting.</summary>
+    private static double RunTo(double target, Difficulty difficulty)
+    {
+        var scaled = BigInteger.One << Shift;
+        var elapsed = 0.0;
+
+        while (elapsed < 3000 * 86400)
+        {
+            var decades = (scaled.GetBitLength() - Shift) * LogTwo;
+            if (decades >= target)
+            {
+                return elapsed;
+            }
+
+            var ticks = decades < 2.5 ? Pacing.TicksPerDecade(scaled >> Shift) : 900.0;
+            var pace = Pacing.At(decades) * difficulty.Speed;
+            var step = decades < 3 ? 1.0 / 60.0 : 1.0;
+
+            scaled += scaled / new BigInteger(Math.Max(1.0, Pacing.Divisor(pace, ticks, step)));
+            elapsed += step;
+        }
+
+        return double.NaN;
     }
 
     /// <summary>
@@ -103,7 +144,7 @@ internal static class Program
     }
 
     /// <summary>Run the curve and report when each landmark is reached.</summary>
-    private static void Simulate()
+    private static void Simulate(Difficulty difficulty)
     {
         (double Decades, string Name)[] landmarks =
         [
@@ -123,7 +164,7 @@ internal static class Program
         var next = 0;
 
         Console.WriteLine();
-        Console.WriteLine("pace curve");
+        Console.WriteLine($"pace curve ({difficulty.Name})");
         Console.WriteLine($"  {"reaches",-14} {"after",-12} {"pace",8} {"per decade",12}");
 
         while (next < landmarks.Length && elapsed < 400 * 86400)
@@ -143,7 +184,7 @@ internal static class Program
 
             if (decades >= landmarks[next].Decades)
             {
-                var reached = Pacing.At(decades);
+                var reached = Pacing.At(decades) * difficulty.Speed;
                 Console.WriteLine(
                     $"  {landmarks[next].Name,-14} {Human(elapsed),-12}" +
                     $" {reached,6:F2}/s {Human(Pacing.SecondsPerDecade(reached, ticks)),12}");
@@ -151,7 +192,8 @@ internal static class Program
                 continue;
             }
 
-            scaled += scaled / new BigInteger(Math.Max(1.0, Pacing.Divisor(Pacing.At(decades), ticks, step)));
+            var pace = Pacing.At(decades) * difficulty.Speed;
+            scaled += scaled / new BigInteger(Math.Max(1.0, Pacing.Divisor(pace, ticks, step)));
             elapsed += step;
         }
 

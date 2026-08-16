@@ -13,6 +13,134 @@
 
         MouseLeftButtonDown="OnDrag">
 
+    <Window.Resources>
+        <!--
+            The menu is fully templated rather than merely recoloured.
+
+            Setting Background and Foreground on a ContextMenu only dresses the
+            outer popup. Every submenu is a separate Popup built by the MenuItem's
+            own template, and it keeps the system chrome — so a dark parent opened
+            onto a white child with the light text still applied, which is
+            unreadable, and the stock checkmark and icon columns came along too.
+            There is no half-measure available here: either take the system menu
+            as it comes, or template it.
+        -->
+        <SolidColorBrush x:Key="MenuBack" Color="#F2161A20" />
+        <SolidColorBrush x:Key="MenuEdge" Color="#26FFFFFF" />
+        <SolidColorBrush x:Key="MenuInk" Color="#EDF1F6" />
+        <SolidColorBrush x:Key="MenuHot" Color="#33FFFFFF" />
+
+        <!-- The panel a menu's children sit in, shared by the context menu and
+             by every submenu, so the two can never drift apart. -->
+        <ControlTemplate x:Key="MenuBody" TargetType="ContentControl">
+            <Border Background="{StaticResource MenuBack}"
+                    BorderBrush="{StaticResource MenuEdge}"
+                    BorderThickness="1" CornerRadius="6" Padding="4">
+                <ContentPresenter />
+            </Border>
+        </ControlTemplate>
+
+        <Style x:Key="Row" TargetType="MenuItem">
+            <Setter Property="Foreground" Value="{StaticResource MenuInk}" />
+            <Setter Property="FontFamily" Value="Segoe UI" />
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="Height" Value="26" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="MenuItem">
+                        <Border x:Name="Row" Background="Transparent" CornerRadius="4" Padding="7,0">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="16" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="14" />
+                                </Grid.ColumnDefinitions>
+
+                                <!-- Which skin, which difficulty. The whole
+                                     reason this column is here. -->
+                                <TextBlock x:Name="Tick" Grid.Column="0" Text="✓"
+                                           FontSize="11" Opacity="0.9"
+                                           Foreground="{TemplateBinding Foreground}"
+                                           VerticalAlignment="Center" Visibility="Collapsed" />
+
+                                <ContentPresenter Grid.Column="1" ContentSource="Header"
+                                                  RecognizesAccessKey="True"
+                                                  VerticalAlignment="Center" />
+
+                                <!-- The difficulty blurb rides in on
+                                     InputGestureText, quieter than the name. -->
+                                <TextBlock Grid.Column="2"
+                                           Text="{TemplateBinding InputGestureText}"
+                                           Foreground="{TemplateBinding Foreground}"
+                                           Opacity="0.45" Margin="20,0,4,0"
+                                           VerticalAlignment="Center" />
+
+                                <Path x:Name="Arrow" Grid.Column="3"
+                                      Data="M0,0 L4,4 L0,8 Z"
+                                      Fill="{TemplateBinding Foreground}" Opacity="0.6"
+                                      HorizontalAlignment="Right" VerticalAlignment="Center"
+                                      Visibility="Collapsed" />
+
+                                <Popup x:Name="PART_Popup" AllowsTransparency="True"
+                                       Placement="Right" HorizontalOffset="2"
+                                       Focusable="False" PopupAnimation="Fade"
+                                       IsOpen="{Binding IsSubmenuOpen, RelativeSource={RelativeSource TemplatedParent}}">
+                                    <ContentControl Template="{StaticResource MenuBody}">
+                                        <StackPanel IsItemsHost="True"
+                                                    KeyboardNavigation.DirectionalNavigation="Cycle" />
+                                    </ContentControl>
+                                </Popup>
+                            </Grid>
+                        </Border>
+
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="Tick" Property="Visibility" Value="Visible" />
+                            </Trigger>
+                            <Trigger Property="HasItems" Value="True">
+                                <Setter TargetName="Arrow" Property="Visibility" Value="Visible" />
+                            </Trigger>
+                            <Trigger Property="IsHighlighted" Value="True">
+                                <Setter TargetName="Row" Property="Background"
+                                        Value="{StaticResource MenuHot}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="Slab" TargetType="ContextMenu">
+            <!-- Transparency has to be on for the rounded corners to be corners
+                 rather than dark triangles on whatever is behind. -->
+            <Setter Property="HasDropShadow" Value="True" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ContextMenu">
+                        <ContentControl Template="{StaticResource MenuBody}">
+                            <StackPanel IsItemsHost="True"
+                                        KeyboardNavigation.DirectionalNavigation="Cycle" />
+                        </ContentControl>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
+
+    <Window.ContextMenu>
+        <!--
+            Both submenus are filled in from code, from `Palette.All` and
+            `Difficulty.All`. Listing them here instead would mean a new skin
+            silently never appearing in the menu, which is exactly the trap
+            `Palette.Next` was already fixed for once.
+        -->
+        <ContextMenu x:Name="Menu" Style="{StaticResource Slab}">
+            <MenuItem x:Name="SkinMenu" Header="Skin" Style="{StaticResource Row}" />
+            <MenuItem x:Name="DifficultyMenu" Header="Difficulty" Style="{StaticResource Row}" />
+        </ContextMenu>
+    </Window.ContextMenu>
+
     <!--
         `AllowsTransparency` is off on purpose, and it is what makes the body
         possible. Real acrylic is a backdrop DWM puts behind a *composited*

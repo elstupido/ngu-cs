@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Numerics;
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
@@ -65,6 +66,7 @@ public partial class MainWindow : Window
     private readonly Stopwatch _clock = Stopwatch.StartNew();
     private readonly Glyphs _glyphs;
     private Palette _palette = Palette.Default;
+    private Difficulty _difficulty = Difficulty.Default;
 
     private double _last;
 
@@ -110,6 +112,7 @@ public partial class MainWindow : Window
         // SourceInitialized goes on to apply and the widget never appears in the
         // wrong place and then jumps.
         Restore();
+        BuildMenu();
 
         // Covers signing out and shutting down, which do not always come through
         // as an ordinary close.
@@ -255,6 +258,7 @@ public partial class MainWindow : Window
         {
             Scaled = _scaled.ToString(),
             Skin = _palette.Name,
+            Difficulty = _difficulty.Name,
             Left = Left + (Width - width) / 2,
             Top = Top + (Height - height) / 2,
             Width = width,
@@ -311,6 +315,11 @@ public partial class MainWindow : Window
         if (!string.IsNullOrEmpty(save.Skin))
         {
             _palette = Palette.ByName(save.Skin);
+        }
+
+        if (!string.IsNullOrEmpty(save.Difficulty))
+        {
+            _difficulty = Ngu.Difficulty.ByName(save.Difficulty);
         }
 
         if (save.Width >= 200 && save.Height >= 100)
@@ -387,7 +396,11 @@ public partial class MainWindow : Window
         // decade of error, in a decade only nine changes wide — so while the
         // number is that small, take it exactly. It costs nothing at that size.
         var ticks = decades < 2.5 ? Pacing.TicksPerDecade(Value) : 900.0;
-        var divisor = Pacing.Divisor(Pacing.At(decades), ticks, dt);
+
+        // Difficulty scales the whole curve rather than bending it, so the shape
+        // of the game is the same at every setting — only its length changes.
+        var pace = Pacing.At(decades) * _difficulty.Speed;
+        var divisor = Pacing.Divisor(pace, ticks, dt);
 
         // Truncating division only ever rounds the gain down, and by less than
         // one part in the increment — invisible against a number this size, and
@@ -557,12 +570,73 @@ public partial class MainWindow : Window
         return value.IsZero ? 1 : (int)Math.Floor(BigInteger.Log10(value)) + 1;
     }
 
-    /// <summary>Right-click cycles the skin, until there is a proper menu.</summary>
-    protected override void OnMouseRightButtonUp(MouseButtonEventArgs e)
+    // ========================================================================
+    //  The menu
+    // ========================================================================
+
+    /// <summary>
+    /// Fill in both submenus from the arrays that define them.
+    /// </summary>
+    /// <remarks>
+    /// Built rather than declared in XAML, so that adding a skin to
+    /// <see cref="Palette.All"/> is still all that adding a skin takes. A
+    /// hand-written list here would be a second place to forget, and this
+    /// codebase has already been bitten once by a skin that existed but could
+    /// never be reached.
+    /// </remarks>
+    private void BuildMenu()
     {
-        _palette = _palette.Next();
-        ApplyPalette();
-        e.Handled = true;
+        foreach (var palette in Palette.All)
+        {
+            var item = new MenuItem
+            {
+                Header = palette.Name,
+                IsCheckable = true,
+                Style = (Style)Resources["Row"],
+            };
+            item.Click += (_, _) =>
+            {
+                _palette = palette;
+                ApplyPalette();
+                MarkMenu();
+            };
+            SkinMenu.Items.Add(item);
+        }
+
+        foreach (var difficulty in Difficulty.All)
+        {
+            var item = new MenuItem
+            {
+                Header = difficulty.Name,
+                // The setting does nothing but change how long the wait is, so
+                // it says so rather than pretending to be a difficulty.
+                InputGestureText = difficulty.Note,
+                IsCheckable = true,
+                Style = (Style)Resources["Row"],
+            };
+            item.Click += (_, _) =>
+            {
+                _difficulty = difficulty;
+                MarkMenu();
+                SaveInBackground();
+            };
+            DifficultyMenu.Items.Add(item);
+        }
+
+        MarkMenu();
+    }
+
+    /// <summary>Tick whichever entries are currently in force.</summary>
+    private void MarkMenu()
+    {
+        for (var i = 0; i < SkinMenu.Items.Count; i++)
+        {
+            ((MenuItem)SkinMenu.Items[i]!).IsChecked = ReferenceEquals(Palette.All[i], _palette);
+        }
+        for (var i = 0; i < DifficultyMenu.Items.Count; i++)
+        {
+            ((MenuItem)DifficultyMenu.Items[i]!).IsChecked = ReferenceEquals(Difficulty.All[i], _difficulty);
+        }
     }
 
     private void OnClose(object sender, MouseButtonEventArgs e)
