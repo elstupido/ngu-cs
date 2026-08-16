@@ -29,7 +29,14 @@ internal static class Program
     private static int Main(string[] args)
     {
         var only = Arg(args, "--set");
-        var height = int.TryParse(Arg(args, "--height"), out var h) ? h : 200;
+
+        // 140, not 200. The widget draws a digit at about 110 pixels, or 165 on
+        // a 150% display, so 200 was storing detail that was only ever thrown
+        // away on the way to the screen. Compared side by side at both of those
+        // sizes there is no visible difference, and it takes the whole art
+        // library from 900MB to about 490MB — which is most of what makes a
+        // portable build sendable.
+        var height = int.TryParse(Arg(args, "--height"), out var h) ? h : 140;
 
         var repo = FindRepoRoot();
         if (repo is null)
