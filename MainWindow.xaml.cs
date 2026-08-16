@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.IO;
 using System.Numerics;
 using System.Windows;
 using System.Windows.Input;
@@ -24,8 +25,15 @@ public partial class MainWindow : Window
     /// That is what makes every digit real — a continuous model multiplies by an
     /// irrational, so the low digits would be rounding noise dressed as score.
     /// </summary>
-    private static readonly BigInteger Divisor = 1 << 18;
-    private static readonly BigInteger Base = 80;
+    /// <remarks>
+    /// Slowed 8x. The shape of the curve is untouched because
+    /// <c>Base * Divisor</c> is held constant — that product is what sets the
+    /// curve, and the two terms only trade off against each other to set its
+    /// speed. Change one without the other and the whole game is retuned rather
+    /// than merely slowed.
+    /// </remarks>
+    private static readonly BigInteger Divisor = 1 << 21;
+    private static readonly BigInteger Base = 10;
 
     private const double TickHz = 60.0;
 
@@ -41,7 +49,7 @@ public partial class MainWindow : Window
     private readonly DispatcherTimer _timer = new(DispatcherPriority.Render);
     private readonly Stopwatch _clock = Stopwatch.StartNew();
     private readonly Glyphs _glyphs;
-    private Palette _palette = Palette.For(Skin.Dark);
+    private Palette _palette = Palette.Default;
 
     private double _last;
 
@@ -108,6 +116,10 @@ public partial class MainWindow : Window
 
     private void ApplyPalette()
     {
+        // Art if the skin has any, type if not. The widget works either way, so
+        // a missing or half-finished set degrades to Sitka rather than nothing.
+        _glyphs.Film = Film.For(_palette.Art);
+
         Acrylic.Apply(this, _palette.Tint);
         Magnitude.Foreground = new SolidColorBrush(_palette.Magnitude);
         CloseButton.Foreground = new SolidColorBrush(_palette.Chrome);
