@@ -2,81 +2,100 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="ngu"
-        Width="560" Height="180"
+        Width="360" Height="180"
         WindowStartupLocation="CenterScreen"
 
-        AllowsTransparency="True"
         WindowStyle="None"
         Background="Transparent"
+        AllowsTransparency="False"
         Topmost="True"
-        ShowInTaskbar="True"
         ResizeMode="NoResize"
 
         MouseLeftButtonDown="OnDrag">
 
     <!--
-        `AllowsTransparency` is the entire reason this is a WPF app.
-
-        It gives per-pixel window alpha as a property. Every pixel below is
-        composited with its own alpha against the desktop: the soft edge of the
-        ellipse, the glow, the gradient. Getting that on the previous stack meant
-        rendering to an offscreen texture, reading it back to the CPU every frame
-        and hand-feeding it to UpdateLayeredWindow.
-
-        The one documented cost is that this window is software-rendered rather
-        than GPU-composited. At 560x180 that is nothing, and it is also why none
-        of the compositor corruption applies: there is no live GPU surface for
-        DWM to rebuild.
+        `AllowsTransparency` is off on purpose, and it is what makes the body
+        possible. Real acrylic is a backdrop DWM puts behind a *composited*
+        window; a layered window has no composited surface to put anything
+        behind, so the material would be applied to the raw window rectangle
+        instead. Nothing here draws the body — DWM is the body. See `Acrylic`.
     -->
 
-    <Grid>
-        <!-- The body. A real ellipse, so there are no corners to clip away and
-             no window region to keep in step with anything. -->
-        <Ellipse x:Name="Body">
-            <Ellipse.Fill>
-                <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
-                    <GradientStop Offset="0"   Color="#D92C2E40" />
-                    <GradientStop Offset="1"   Color="#B00A0A10" />
-                </LinearGradientBrush>
-            </Ellipse.Fill>
-            <Ellipse.Stroke>
-                <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
-                    <GradientStop Offset="0"   Color="#B0A9B4D6" />
-                    <GradientStop Offset="1"   Color="#308590C0" />
-                </LinearGradientBrush>
-            </Ellipse.Stroke>
-            <Ellipse.StrokeThickness>2</Ellipse.StrokeThickness>
-            <Ellipse.Effect>
-                <!-- The halo, which on the previous stack was the single worst
-                     source of compositor trouble: bright colour at low alpha. -->
-                <DropShadowEffect BlurRadius="22" ShadowDepth="0"
-                                  Color="#8FA6D8" Opacity="0.45" />
-            </Ellipse.Effect>
-        </Ellipse>
+    <Grid x:Name="Body" Margin="26,14,26,12">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
 
-        <!-- The number. One TextBlock per glyph goes in here later; for the
-             spike it is a single run, because what is being proven is the
-             window, not the typography. -->
-        <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
-            <TextBlock x:Name="Value"
-                       Text="0"
-                       FontFamily="Consolas" FontSize="54" FontWeight="Bold"
-                       Foreground="#F0F3FF"
-                       HorizontalAlignment="Center" />
+        <!--
+            The number, as large as it will go.
+
+            A Viewbox rather than a chosen font size: the number is the point of
+            the game, so it should be as big as the widget can hold, whatever
+            size the widget is and however many characters it holds.
+
+            `StretchDirection` is left at its default of `Both` deliberately —
+            `DownOnly` would shrink the digits to fit a small widget but never
+            grow them to fill a large one, so the number would sit marooned in
+            the middle of any window bigger than its nominal size.
+        -->
+        <Viewbox x:Name="DigitsBox" Grid.Row="0" Stretch="Uniform"
+                 HorizontalAlignment="Center" VerticalAlignment="Center">
+            <!-- One TextBlock per character, so each can be moved, scaled and
+                 coloured on its own. A single run cannot pop one digit. -->
+            <StackPanel x:Name="Digits" Orientation="Horizontal" />
+        </Viewbox>
+
+        <!--
+            The magnitude, deliberately quiet. It is a label on the number, not
+            a second number.
+
+            In its own Viewbox because the names get long — genuinely long. The
+            mantissa is never more than four characters, so the number itself
+            never needs to shrink; this is the part that does. Conway-Wechsler
+            composition runs to "quattuorquinquagintaquadringentillion", which is
+            37 letters and would leave the widget at any sane font size.
+
+            `DownOnly` so short names stay at their natural 17px rather than
+            being blown up to fill the width, and a fixed row height so a long
+            name shrinks instead of stealing space from the number above it.
+        -->
+        <Viewbox x:Name="MagnitudeBox" Grid.Row="1" Height="21" Stretch="Uniform" StretchDirection="DownOnly"
+                 HorizontalAlignment="Center">
             <TextBlock x:Name="Magnitude"
                        Text=""
-                       FontFamily="Consolas" FontSize="26"
-                       Foreground="#AFC0E8"
-                       HorizontalAlignment="Center" />
-        </StackPanel>
+                       FontFamily="Sitka Display" FontSize="17"
+                       Opacity="0.72" />
+        </Viewbox>
 
-        <!-- Close. Enough chrome to quit without Task Manager. -->
-        <TextBlock Text="✕"
-                   FontFamily="Segoe UI" FontSize="14"
-                   Foreground="#88FFFFFF"
+        <!--
+            Every digit, for when the summary is not enough.
+
+            One TextBlock rather than one per glyph, unlike the compact view. At
+            a few thousand digits the per-glyph effects stop being effects and
+            become noise, and animating that many visuals every frame would eat
+            the entire budget. The motion here is the number itself: the low
+            digits genuinely change sixty times a second, and that is the point.
+
+            Monospace so the digits form a block instead of a ragged paragraph.
+
+            No font size here: it is computed every frame from the digit count
+            and the space available, because both change. A Viewbox cannot do
+            this job — it hands its child infinite width, so the text would never
+            wrap and would simply be scaled down to an unreadable single line.
+        -->
+        <TextBlock x:Name="FullNumber" Grid.Row="0" Grid.RowSpan="2"
+                   Visibility="Collapsed"
+                   TextWrapping="Wrap" TextAlignment="Center"
+                   FontFamily="Cascadia Mono"
+                   VerticalAlignment="Center" />
+
+        <TextBlock x:Name="CloseButton" Grid.Row="0"
+                   Text="✕"
+                   FontFamily="Segoe UI" FontSize="12"
                    HorizontalAlignment="Right" VerticalAlignment="Top"
-                   Margin="0,26,58,0"
-                   Cursor="Hand"
+                   Margin="0,-6,-14,0"
+                   Cursor="Hand" Opacity="0.5"
                    MouseLeftButtonDown="OnClose" />
     </Grid>
 </Window>
