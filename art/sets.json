@@ -52,6 +52,27 @@
     "note": "National flags as embroidered patches, gold-bordered, on magenta. The key is averaged over all ten clips rather than taken from one: the screen drifts between renders, and a patch has a hard edge where a wrong key shows as a pink seam."
   },
   {
+    "name": "Ferro",
+    "source": "ferro",
+    "key": "chroma",
+    "chroma": "0xD20ADC",
+    "note": "Spiked black ferrofluid on magenta. The hardest chroma in the set: black against magenta means every antialiased edge pixel is a dark purple blend far enough from the screen colour to survive the key, and these digits are nearly all edge. The despill is what saves it — those pixels have red and blue over green, so they get pulled back toward green and land dark enough to disappear against the widget."
+  },
+  {
+    "name": "Track",
+    "source": "track",
+    "key": "chroma",
+    "chroma": "0xE509E1",
+    "note": "Racetracks seen from above, with cars on them."
+  },
+  {
+    "name": "Sand",
+    "source": "sand",
+    "key": "chroma",
+    "chroma": "0xD808E6",
+    "note": "Sandcastles. Another magenta again, a ninth distinct one — the screen drifts between renders and is sampled per set rather than shared."
+  },
+  {
     "name": "Refinery",
     "source": "refinery",
     "key": "luma",

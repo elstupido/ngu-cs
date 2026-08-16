@@ -289,6 +289,65 @@ public sealed record Palette
             PopScale = 0.44,
         },
 
+        // Spiked black ferrofluid — and the only art here that is darker than
+        // the widget, so the slab is inverted to suit it. Black digits on a dark
+        // backdrop are invisible however cleanly they key, and no amount of
+        // lifting fixes art whose whole subject is being black.
+        new Palette
+        {
+            Name = "Ferro",
+            Art = "Ferro",
+            Tint = 0x5CF2DEE4,
+            Magnitude = Color.FromRgb(0x3A, 0x34, 0x48),
+            Chrome = Color.FromRgb(0x26, 0x22, 0x32),
+            Rollover = Color.FromRgb(0x6A, 0x48, 0xB0),
+            HueBase = 268,
+            HueSpread = 18,
+            HueDrift = 0.12,
+            Saturation = 0.35,
+            Lightness = 0.22,
+            // It is a liquid, whatever it looks like.
+            WaveAmplitude = 3.0,
+            PopScale = 0.34,
+        },
+
+        // Racetracks from above, with cars going round them.
+        new Palette
+        {
+            Name = "Track",
+            Art = "Track",
+            Tint = 0x6E1C1816,
+            Magnitude = Color.FromRgb(0xDC, 0xD4, 0xAC),
+            Chrome = Color.FromRgb(0xD4, 0xD4, 0xD8),
+            Rollover = Color.FromRgb(0xFF, 0xE0, 0x60),
+            HueBase = 52,
+            HueSpread = 14,
+            HueDrift = 0.10,
+            Saturation = 0.45,
+            Lightness = 0.74,
+            // Laid tarmac. It does not move; the cars on it do.
+            WaveAmplitude = 1.2,
+            PopScale = 0.26,
+        },
+
+        // Sandcastles.
+        new Palette
+        {
+            Name = "Sand",
+            Art = "Sand",
+            Tint = 0x6612202A,
+            Magnitude = Color.FromRgb(0xD4, 0xB4, 0x84),
+            Chrome = Color.FromRgb(0xE0, 0xC8, 0xA0),
+            Rollover = Color.FromRgb(0xFF, 0xD0, 0x90),
+            HueBase = 36,
+            HueSpread = 16,
+            HueDrift = 0.08,
+            Saturation = 0.42,
+            Lightness = 0.68,
+            WaveAmplitude = 1.6,
+            PopScale = 0.28,
+        },
+
         // Deep and cool. Type, and the one the acrylic flatters most.
         new Palette
         {

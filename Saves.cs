@@ -51,10 +51,20 @@ internal static class Saves
     /// <c>%APPDATA%\ngu\save.json</c> — roaming, per user, and nowhere near the
     /// install directory, which on Steam is not reliably writable.
     /// </summary>
-    public static string Path { get; } = System.IO.Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
-        "ngu",
-        "save.json");
+    /// <remarks>
+    /// <c>NGU_SAVE</c> points it somewhere else. That exists because testing
+    /// this needs a real save file to write to, and without an override the only
+    /// file to hand is the player's — which is how a month of someone's actual
+    /// number got overwritten by a fixture five times in one afternoon. Anything
+    /// that exercises saving sets this first.
+    /// </remarks>
+    public static string Path { get; } =
+        Environment.GetEnvironmentVariable("NGU_SAVE") is { Length: > 0 } elsewhere
+            ? elsewhere
+            : System.IO.Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
+                "ngu",
+                "save.json");
 
     /// <summary>The saved game, or null if there is not a usable one.</summary>
     /// <remarks>
