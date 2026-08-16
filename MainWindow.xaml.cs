@@ -608,9 +608,6 @@ public partial class MainWindow : Window
             var item = new MenuItem
             {
                 Header = difficulty.Name,
-                // The setting does nothing but change how long the wait is, so
-                // it says so rather than pretending to be a difficulty.
-                InputGestureText = difficulty.Note,
                 IsCheckable = true,
                 Style = (Style)Resources["Row"],
             };

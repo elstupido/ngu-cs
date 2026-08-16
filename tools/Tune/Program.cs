@@ -38,7 +38,7 @@ internal static class Program
         foreach (var d in Difficulty.All)
         {
             var days = RunTo(3003, d) / 86400;
-            Console.WriteLine($"  {d.Name,-10} x{d.Speed,-5:F2} {days,6:F1} days to Millillion   \"{d.Note}\"");
+            Console.WriteLine($"  {d.Name,-10} x{d.Speed,-5:F2} {days,6:F1} days to Millillion");
         }
     }
 

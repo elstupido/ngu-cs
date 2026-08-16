@@ -26,20 +26,17 @@ public sealed record Difficulty
     /// <summary>Multiplies the pace. Above one is faster, below one is slower.</summary>
     public required double Speed { get; init; }
 
-    /// <summary>Shown beside the name in the menu, so the joke is legible.</summary>
-    public required string Note { get; init; }
-
     /// <summary>
-    /// The notes are what <c>tools\Tune</c> measures, not guesses — it runs each
-    /// setting to the end and prints the days. Retune the curve and re-run it,
-    /// because these will be wrong afterwards.
+    /// What each of these costs in real time is measured by <c>tools\Tune</c>,
+    /// which runs every setting to the end. Nothing in the game says so — the
+    /// player finds out the way they would in a shooter.
     /// </summary>
     public static readonly IReadOnlyList<Difficulty> All =
     [
-        new Difficulty { Name = "Easy",      Speed = 2.00, Note = "under three weeks" },
-        new Difficulty { Name = "Normal",    Speed = 1.00, Note = "about a month" },
-        new Difficulty { Name = "Hard",      Speed = 0.50, Note = "a couple of months" },
-        new Difficulty { Name = "Nightmare", Speed = 0.25, Note = "the best part of five months" },
+        new Difficulty { Name = "Easy",      Speed = 2.00 },
+        new Difficulty { Name = "Normal",    Speed = 1.00 },
+        new Difficulty { Name = "Hard",      Speed = 0.50 },
+        new Difficulty { Name = "Nightmare", Speed = 0.25 },
     ];
 
     /// <summary>Normal, and the one the pace curve is written against.</summary>
