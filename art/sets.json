@@ -52,6 +52,34 @@
     "note": "National flags as embroidered patches, gold-bordered, on magenta. The key is averaged over all ten clips rather than taken from one: the screen drifts between renders, and a patch has a hard edge where a wrong key shows as a pink seam."
   },
   {
+    "name": "City",
+    "source": "city",
+    "key": "chroma",
+    "chroma": "0xE606EB",
+    "note": "A city at night, lit windows and all."
+  },
+  {
+    "name": "Garland",
+    "source": "garland",
+    "key": "chroma",
+    "chroma": "0xE20ECF",
+    "note": "String lights on white wire. The pinkest screen of the lot — blue reads CF here against EB everywhere else, which is exactly why these are sampled per set and never shared. White art on magenta also leans hardest on the despill: every antialiased edge is a white-to-magenta blend, which is pink, and pink fringing on white wire would be obvious."
+  },
+  {
+    "name": "Arcane",
+    "source": "arcane",
+    "key": "chroma",
+    "chroma": "0xE106E7",
+    "note": "Gilded arcana — candles, potions and grimoires."
+  },
+  {
+    "name": "Cosmos",
+    "source": "cosmos",
+    "key": "chroma",
+    "chroma": "0xE105E9",
+    "note": "Stars and moons in gold on midnight blue."
+  },
+  {
     "name": "Ferro",
     "source": "ferro",
     "key": "chroma",

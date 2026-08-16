@@ -7,8 +7,21 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>Assets\ngu.ico</ApplicationIcon>
     <AssemblyName>ngu</AssemblyName>
     <RootNamespace>Ngu</RootNamespace>
+
+    <!-- Shown in Explorer's details pane, in Task Manager, and by anything that
+         reads file properties. Left blank it says "ngu" and nothing else, which
+         is most of looking like a bum. -->
+    <Product>ngu</Product>
+    <!-- This one becomes FileDescription, which is the string Task Manager and
+         Explorer show as the name. "ngu" there is barely better than blank. -->
+    <AssemblyTitle>number go up</AssemblyTitle>
+    <Description>number go up</Description>
+    <Company>elstupido</Company>
+    <Copyright>GPL-3.0-or-later</Copyright>
+    <Version>0.1.0</Version>
   </PropertyGroup>
 
   <ItemGroup>

@@ -289,6 +289,84 @@ public sealed record Palette
             PopScale = 0.44,
         },
 
+        // A city at night. Dark structure carried by lit windows, so the slab
+        // stays deep and cool and lets the lights do the work.
+        new Palette
+        {
+            Name = "City",
+            Art = "City",
+            Tint = 0x6C20120E,
+            Magnitude = Color.FromRgb(0x94, 0xB0, 0xD8),
+            Chrome = Color.FromRgb(0xB8, 0xC8, 0xE0),
+            Rollover = Color.FromRgb(0x70, 0xC0, 0xFF),
+            HueBase = 210,
+            HueSpread = 24,
+            HueDrift = 0.14,
+            Saturation = 0.45,
+            Lightness = 0.74,
+            // Buildings do not sway.
+            WaveAmplitude = 0.8,
+            PopScale = 0.24,
+        },
+
+        // String lights on white wire.
+        new Palette
+        {
+            Name = "Garland",
+            Art = "Garland",
+            Tint = 0x701A1414,
+            Magnitude = Color.FromRgb(0xE0, 0xDC, 0xCC),
+            Chrome = Color.FromRgb(0xF0, 0xEC, 0xE0),
+            Rollover = Color.FromRgb(0xFF, 0xE8, 0xB0),
+            HueBase = 44,
+            HueSpread = 40,
+            HueDrift = 0.5,
+            Saturation = 0.55,
+            Lightness = 0.86,
+            // Hung on a wire, so it swings.
+            WaveAmplitude = 3.6,
+            WaveSpeed = 1.8,
+            PopScale = 0.36,
+        },
+
+        // Candles, potions and grimoires, gilded.
+        new Palette
+        {
+            Name = "Arcane",
+            Art = "Arcane",
+            Tint = 0x6E121810,
+            Magnitude = Color.FromRgb(0xC8, 0xB0, 0x70),
+            Chrome = Color.FromRgb(0xD8, 0xC8, 0x98),
+            Rollover = Color.FromRgb(0xFF, 0xD8, 0x80),
+            HueBase = 46,
+            HueSpread = 20,
+            HueDrift = 0.10,
+            Saturation = 0.50,
+            Lightness = 0.68,
+            WaveAmplitude = 1.8,
+            PopScale = 0.28,
+        },
+
+        // Stars and moons in gold on midnight blue.
+        new Palette
+        {
+            Name = "Cosmos",
+            Art = "Cosmos",
+            Tint = 0x7024100C,
+            Magnitude = Color.FromRgb(0xD0, 0xC0, 0x80),
+            Chrome = Color.FromRgb(0xC8, 0xD0, 0xE8),
+            Rollover = Color.FromRgb(0xFF, 0xE0, 0xA0),
+            HueBase = 48,
+            HueSpread = 26,
+            HueDrift = 0.16,
+            Saturation = 0.48,
+            Lightness = 0.76,
+            // Slow, like something very far away.
+            WaveAmplitude = 2.0,
+            WaveSpeed = 1.2,
+            PopScale = 0.30,
+        },
+
         // Spiked black ferrofluid — and the only art here that is darker than
         // the widget, so the slab is inverted to suit it. Black digits on a dark
         // backdrop are invisible however cleanly they key, and no amount of
