@@ -523,6 +523,106 @@ public partial class MainWindow : Window
         DragMove();
     }
 
+    // ========================================================================
+    //  Resizing
+    // ========================================================================
+
+    /// <summary>Which edge is being dragged, and where from.</summary>
+    private string? _grip;
+    private Point _gripFrom;
+    private Rect _gripStart;
+
+    /// <summary>
+    /// Take hold of an edge.
+    /// </summary>
+    /// <remarks>
+    /// Marking the event handled is what keeps this from also starting a window
+    /// drag: <c>OnDrag</c> is attached to the window and would otherwise see the
+    /// same press bubbling up, and a handled event does not reach it. It is also
+    /// what stops the release counting as a click and toggling the view, since
+    /// the press never reaches <c>OnDrag</c> to record itself.
+    /// </remarks>
+    private void OnGripDown(object sender, MouseButtonEventArgs e)
+    {
+        if (sender is not FrameworkElement grip || grip.Tag is not string edge)
+        {
+            return;
+        }
+
+        _grip = edge;
+        _gripStart = new Rect(Left, Top, Width, Height);
+        _gripFrom = OnScreen(e);
+        grip.CaptureMouse();
+        e.Handled = true;
+    }
+
+    /// <summary>
+    /// Where the pointer is on the desktop, in the same units as
+    /// <see cref="Window.Left"/>.
+    /// </summary>
+    /// <remarks>
+    /// Position within the window plus the window's own position. It has to be
+    /// screen-relative: dragging a left or top edge moves the window as it
+    /// resizes, so a window-relative reading changes even when the pointer has
+    /// not, and the drag either drifts or runs away. This composes to the same
+    /// answer whatever the window is doing.
+    /// </remarks>
+    private Point OnScreen(MouseEventArgs e)
+    {
+        var local = e.GetPosition(this);
+        return new Point(Left + local.X, Top + local.Y);
+    }
+
+    private void OnGripMove(object sender, MouseEventArgs e)
+    {
+        if (_grip is null || !ReferenceEquals(Mouse.Captured, sender))
+        {
+            return;
+        }
+
+        var now = OnScreen(e);
+        var dx = now.X - _gripFrom.X;
+        var dy = now.Y - _gripFrom.Y;
+
+        // Measured from where the drag began rather than from the last move, so
+        // dragging past the minimum and back again lands exactly where it should
+        // instead of accumulating the difference.
+        if (_grip.Contains('E'))
+        {
+            Width = Math.Max(MinWidth, _gripStart.Width + dx);
+        }
+        if (_grip.Contains('S'))
+        {
+            Height = Math.Max(MinHeight, _gripStart.Height + dy);
+        }
+        if (_grip.Contains('W'))
+        {
+            Width = Math.Max(MinWidth, _gripStart.Width - dx);
+            Left = _gripStart.X + (_gripStart.Width - Width);
+        }
+        if (_grip.Contains('N'))
+        {
+            Height = Math.Max(MinHeight, _gripStart.Height - dy);
+            Top = _gripStart.Y + (_gripStart.Height - Height);
+        }
+
+        e.Handled = true;
+    }
+
+    private void OnGripUp(object sender, MouseButtonEventArgs e)
+    {
+        if (sender is FrameworkElement grip)
+        {
+            grip.ReleaseMouseCapture();
+        }
+        _grip = null;
+        e.Handled = true;
+
+        // The size is part of the save, and having just changed it deliberately
+        // is a good moment to keep it rather than waiting out the timer.
+        SaveInBackground();
+    }
+
     protected override void OnMouseLeftButtonUp(MouseButtonEventArgs e)
     {
         var wasClick = _pressed is not null && !_dragging;
@@ -553,25 +653,39 @@ public partial class MainWindow : Window
     /// How many significant figures the current window has room for, with the
     /// digits held at <see cref="GlyphCap"/>.
     /// </summary>
+    /// <summary>
+    /// Nominal width of one digit and of the decimal point, as fractions of the
+    /// nominal glyph height.
+    /// </summary>
     /// <remarks>
-    /// <para>Worked out from what the layout actually produced rather than from
-    /// an assumed glyph shape, because the art is not one shape: Cactus is
-    /// square, most sets are 0.857, Kitten is 0.714, and a type-only skin is
-    /// narrower still. Measuring sidesteps all of it.</para>
+    /// <para><b>Fixed on purpose, rather than measured from the skin in use.</b>
+    /// The art is not one shape — Cactus is square, most sets are 0.857, Kitten
+    /// 0.714, and a type-only skin narrower than any of them — so measuring the
+    /// live glyphs made the figure count depend on the skin. It filled every
+    /// window beautifully and meant switching skin silently changed how precisely
+    /// the number was quoted, which is worse than a little wasted margin.</para>
     ///
-    /// <para>The Viewbox scales uniformly, so when width is the binding
-    /// constraint the rendered digit height is
-    /// <c>naturalHeight * viewport / naturalWidth</c>. Setting that equal to the
-    /// cap gives a width budget, and the budget minus the punctuation, divided by
-    /// one digit, is how many digits fit. Digits and punctuation are taken
-    /// separately — see <see cref="Glyphs.Remeasure"/> — because averaging a
-    /// decimal point in with the digits under-counts by about one figure and
-    /// leaves the glyphs sitting above the cap.</para>
+    /// <para>1.0 is the widest art there is, so no skin can overflow the cap:
+    /// every one renders at or below <see cref="GlyphCap"/>, and the narrower
+    /// sets simply sit in a little more space. Going over the cap would be the
+    /// real failure; sitting under it is only ever cosmetic.</para>
+    ///
+    /// <para>0.17 for the point is measured — 21.2 against a glyph height of
+    /// 129.6 — and is kept separate from the digits because a point is a fraction
+    /// of a digit's width. Averaging the two together under-counts by about a
+    /// figure.</para>
+    /// </remarks>
+    private const double NominalDigit = 1.00;
+    private const double NominalPoint = 0.17;
+
+    /// <remarks>
+    /// The Viewbox scales uniformly, so when width is the binding constraint the
+    /// rendered digit height is <c>glyphHeight * viewport / runWidth</c>. Setting
+    /// that equal to the cap gives a width budget; the budget less the point,
+    /// divided by one digit, is how many digits fit.
     /// </remarks>
     private int FitFigures()
     {
-        _glyphs.Remeasure();
-
         // Measured against the *container*, never against the Viewbox. The
         // Viewbox is centre-aligned, so it sizes itself to its scaled content
         // rather than to the space it was offered — asking it how wide it is
@@ -579,32 +693,28 @@ public partial class MainWindow : Window
         // calculation self-fulfilling and pins the figure count wherever it
         // started. Same trap FitFontSize documents for the expanded view.
         var viewport = Body.ActualWidth;
-        var rowHeight = Body.RowDefinitions[0].ActualHeight;
-        var natural = _glyphs.NaturalWidth;
-        var digitWidth = _glyphs.DigitWidth;
-        var naturalHeight = Digits.ActualHeight;
 
-        // Nothing laid out yet, or nothing to measure. Keep what we had.
-        if (viewport <= 1 || natural <= 1 || digitWidth <= 1 || naturalHeight <= 1)
+        // Nothing laid out yet. Keep what we had.
+        if (viewport <= 1)
         {
             return _figures;
         }
 
-        // The cap is however tall a digit is allowed to be *here*: never more
-        // than GlyphCap, and no more than the row can hold. Falling back to the
-        // fewest figures whenever the row was short was the first attempt and it
-        // is brittle — at the default 180 tall the row measures 120.2, a fraction
-        // above the cap, so trimming a couple of pixels off the height would snap
-        // the display from nine figures to four. Fitting to the height that
-        // exists instead means a wide, shallow window fills up with figures at
-        // whatever size it can manage, which is the sensible reading of both
-        // "never bigger than 120" and "fit the window".
-        var cap = Math.Min(GlyphCap, rowHeight);
-        var budget = naturalHeight * viewport / cap;
-        var punctuation = natural - digitWidth * _glyphs.DigitsShown;
+        // Width alone, deliberately. Letting the row height lower the cap when
+        // the window was shallow made this non-monotonic: measured, 130x72 gave
+        // two figures where 200x120 gave one, because a shorter row meant a
+        // smaller cap meant more glyphs across. Making a window smaller should
+        // never show more of the number. Height still does its job — the Viewbox
+        // shrinks the digits to fit it — it just no longer votes on how many
+        // there are.
+        //
+        // The nominal height of one glyph, which is what Glyphs.Resize gives the
+        // Image. Everything here is in those same pre-Viewbox units.
+        var glyphHeight = GlyphSize * 1.35;
+        var budget = glyphHeight * viewport / GlyphCap;
 
         return _figures = Math.Clamp(
-            (int)Math.Floor((budget - punctuation) / digitWidth),
+            (int)Math.Floor((budget - glyphHeight * NominalPoint) / (glyphHeight * NominalDigit)),
             Naming.FewestFigures,
             Naming.MostFigures);
     }

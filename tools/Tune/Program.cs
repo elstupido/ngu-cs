@@ -117,8 +117,9 @@ internal static class Program
             (0, "0"),
             (42, "42"),
             (999, "999"),
-            // Four significant figures, so always five characters. The window
-            // width in MainWindow.xaml is sized against exactly that.
+            // Four figures: what the default 570-wide window asks for. Passed as
+            // a literal rather than as FewestFigures, which is the floor for a
+            // window shrunk right down and is a different number.
             (1000, "1.000 THOUSAND"),
             (BigInteger.Parse("4090000"), "4.090 MILLION"),
             (BigInteger.Parse("409120000"), "409.1 MILLION"),
@@ -132,19 +133,33 @@ internal static class Program
 
         var failed = 0;
         Console.WriteLine();
-        Console.WriteLine("summary view (at the fewest figures)");
+        Console.WriteLine("summary view (at four figures, the default window)");
 
-        // The figure count is a display decision, so check the range holds up at
-        // every width the window can ask for, not just the narrow end.
-        var wide = BigInteger.Parse("409123456789012345678");
-        for (var f = Naming.FewestFigures; f <= Naming.MostFigures; f++)
+        // The figure count is a display decision, so check the whole range the
+        // window can ask for, not just one end.
+        //
+        // Asking for fewer figures than the mantissa's integer part cannot be
+        // honoured: the magnitude names step in thousands, so the mantissa spans
+        // 1 to 999, and 409 Quintillion has no shorter honest form -- there is no
+        // name for a hundred quintillion to hang the other two digits on. Below
+        // that floor the decimals just run out, which is the intended behaviour
+        // and is what lets the window shrink to a single digit when the mantissa
+        // happens to be a single digit.
+        var wide = BigInteger.Parse("409123456789012345678");   // mantissa 409, floor of 3
+        var narrow = BigInteger.Parse("4091234567890123456");   // mantissa 4.09, floor of 1
+        foreach (var value in new[] { wide, narrow })
         {
-            var (m, _) = Naming.Summarise(wide, f);
-            var significant = m.Replace(".", "").TrimStart('0').Length;
-            if (significant != f)
+            for (var f = Naming.FewestFigures; f <= Naming.MostFigures; f++)
             {
-                failed++;
-                Console.WriteLine($"  ! {f} figures asked, {significant} shown: {m}");
+                var (m, _) = Naming.Summarise(value, f);
+                var significant = m.Replace(".", "").TrimStart('0').Length;
+                var floor = m.Split('.')[0].Length;
+                var want = Math.Max(f, floor);
+                if (significant != want)
+                {
+                    failed++;
+                    Console.WriteLine($"  ! asked {f}, floor {floor}, got {significant}: {m}");
+                }
             }
         }
 
@@ -152,7 +167,7 @@ internal static class Program
         {
             // Four figures explicitly: the running game picks this from the
             // window width, but a test wants a fixed answer.
-            var (mantissa, magnitude) = Naming.Summarise(value, Naming.FewestFigures);
+            var (mantissa, magnitude) = Naming.Summarise(value, 4);
             var got = (mantissa + " " + magnitude).Trim();
             var ok = got == expect;
             if (!ok)

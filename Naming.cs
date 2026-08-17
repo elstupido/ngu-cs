@@ -104,11 +104,19 @@ internal static class Naming
     /// reach it; on the current curve it arrives on the second day.</para>
     /// </remarks>
     /// <summary>
-    /// Fewest significant figures the summary ever shows. Three left the number
-    /// oddly static: its last figure turned over about twice a second at the
-    /// game's quickest and nothing else moved at all.
+    /// Fewest significant figures the summary will show, for a window shrunk
+    /// right down.
     /// </summary>
-    public const int FewestFigures = 4;
+    /// <remarks>
+    /// One, though what actually appears is one to three digits depending on
+    /// where in the decade the number sits. The magnitude names go up in
+    /// thousands, so the mantissa spans 1 to 999 — and 409 Quintillion cannot be
+    /// shown to one significant figure without lying about it, because there is
+    /// no name for a hundred quintillion to hang the other two digits on. So the
+    /// floor is the integer part, and asking for fewer figures than that simply
+    /// drops the decimals.
+    /// </remarks>
+    public const int FewestFigures = 1;
 
     /// <summary>
     /// Most significant figures the summary will show, however wide the window.

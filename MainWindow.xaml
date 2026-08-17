@@ -1,4 +1,4 @@
-<Window x:Class="Ngu.MainWindow"
+﻿<Window x:Class="Ngu.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="ngu"
@@ -9,8 +9,8 @@
         Background="Transparent"
         AllowsTransparency="False"
         Topmost="True"
-        ResizeMode="CanResize"
-        MinWidth="220" MinHeight="110"
+        ResizeMode="NoResize"
+        MinWidth="120" MinHeight="72"
 
         MouseLeftButtonDown="OnDrag">
 
@@ -140,18 +140,28 @@
         behind, so the material would be applied to the raw window rectangle
         instead. Nothing here draws the body — DWM is the body. See `Acrylic`.
 
-        The 570 width above is only a starting size — the window is resizable,
-        and both views share whatever size it is. It is chosen as the width that
-        renders four significant figures at about 120px on Cactus, whose art is
-        square where every other set is 0.857 or narrower and so runs out of
-        width first.
+        `ResizeMode` stays `NoResize`, and the window is still resizable — by the
+        grips at the bottom of this file rather than by the OS.
 
-        120px is a *cap*, not a target. Made wider, the digits do not grow past
-        it; the surplus buys more significant figures instead. Made narrower,
-        they shrink to fit and the figure count falls back to four. See
-        `FitFigures`.
+        This is not stubbornness. Setting `CanResize` adds `WS_THICKFRAME`, and
+        the glass goes with it: the window gains a non-client area that WPF and
+        DWM disagree about, and the extended frame stops coming through. Tried
+        with `WindowChrome` too, including `GlassFrameThickness="-1"`, which is
+        supposed to be the supported way to have both — still no glass. Rather
+        than keep guessing at the frame, nothing about the frame changes at all
+        and the resizing is done in WPF, where it cannot reach the compositor.
+
+        The 570 width above is only a starting size now. It is the width that
+        renders four significant figures at about 120px, sized against Cactus,
+        whose art is square where every other set is 0.857 or narrower and so
+        runs out of width first.
+
+        120px is a *cap*, not a target. Wider, and the digits do not grow past
+        it — the surplus buys more significant figures. Narrower, and they shrink
+        to fit and the count falls back toward one. See `FitFigures`.
     -->
 
+    <Grid>
     <Grid x:Name="Body" Margin="26,14,26,12">
         <Grid.RowDefinitions>
             <RowDefinition Height="*" />
@@ -236,5 +246,44 @@
                    Margin="0,-6,-14,0"
                    Cursor="Hand" Opacity="0.5"
                    MouseLeftButtonDown="OnClose" />
+    </Grid>
+
+    <!--
+        Resize grips: eight invisible strips around the edge, handled in WPF.
+
+        The window keeps exactly the styles the acrylic works with — no
+        WS_THICKFRAME, no WindowChrome, nothing the compositor can notice. All
+        these do is set Left, Top, Width and Height, which is ordinary WPF layout.
+
+        Declared after Body so they sit on top of it, and corners after edges so a
+        corner wins where they overlap. Fill has to be an explicit Transparent
+        rather than absent: a Shape with a null Fill is invisible to hit-testing,
+        which would make every one of these do nothing at all.
+    -->
+    <Rectangle Tag="W" Width="6" Fill="Transparent" Cursor="SizeWE"
+               HorizontalAlignment="Left" VerticalAlignment="Stretch"
+               MouseLeftButtonDown="OnGripDown" MouseMove="OnGripMove" MouseLeftButtonUp="OnGripUp" />
+    <Rectangle Tag="E" Width="6" Fill="Transparent" Cursor="SizeWE"
+               HorizontalAlignment="Right" VerticalAlignment="Stretch"
+               MouseLeftButtonDown="OnGripDown" MouseMove="OnGripMove" MouseLeftButtonUp="OnGripUp" />
+    <Rectangle Tag="N" Height="6" Fill="Transparent" Cursor="SizeNS"
+               HorizontalAlignment="Stretch" VerticalAlignment="Top"
+               MouseLeftButtonDown="OnGripDown" MouseMove="OnGripMove" MouseLeftButtonUp="OnGripUp" />
+    <Rectangle Tag="S" Height="6" Fill="Transparent" Cursor="SizeNS"
+               HorizontalAlignment="Stretch" VerticalAlignment="Bottom"
+               MouseLeftButtonDown="OnGripDown" MouseMove="OnGripMove" MouseLeftButtonUp="OnGripUp" />
+
+    <Rectangle Tag="NW" Width="14" Height="14" Fill="Transparent" Cursor="SizeNWSE"
+               HorizontalAlignment="Left" VerticalAlignment="Top"
+               MouseLeftButtonDown="OnGripDown" MouseMove="OnGripMove" MouseLeftButtonUp="OnGripUp" />
+    <Rectangle Tag="NE" Width="14" Height="14" Fill="Transparent" Cursor="SizeNESW"
+               HorizontalAlignment="Right" VerticalAlignment="Top"
+               MouseLeftButtonDown="OnGripDown" MouseMove="OnGripMove" MouseLeftButtonUp="OnGripUp" />
+    <Rectangle Tag="SW" Width="14" Height="14" Fill="Transparent" Cursor="SizeNESW"
+               HorizontalAlignment="Left" VerticalAlignment="Bottom"
+               MouseLeftButtonDown="OnGripDown" MouseMove="OnGripMove" MouseLeftButtonUp="OnGripUp" />
+    <Rectangle Tag="SE" Width="14" Height="14" Fill="Transparent" Cursor="SizeNWSE"
+               HorizontalAlignment="Right" VerticalAlignment="Bottom"
+               MouseLeftButtonDown="OnGripDown" MouseMove="OnGripMove" MouseLeftButtonUp="OnGripUp" />
     </Grid>
 </Window>
