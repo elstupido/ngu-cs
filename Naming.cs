@@ -103,12 +103,35 @@ internal static class Naming
     /// Centillion. That was survivable only because nothing could previously
     /// reach it; on the current curve it arrives on the second day.</para>
     /// </remarks>
-    public static (string Mantissa, string Magnitude) Summarise(BigInteger value)
+    /// <summary>
+    /// Fewest significant figures the summary ever shows. Three left the number
+    /// oddly static: its last figure turned over about twice a second at the
+    /// game's quickest and nothing else moved at all.
+    /// </summary>
+    public const int FewestFigures = 4;
+
+    /// <summary>
+    /// Most significant figures the summary will show, however wide the window.
+    /// </summary>
+    /// <remarks>
+    /// Bounded by arithmetic, not by taste. The mantissa comes from
+    /// <c>Math.Pow(10, log10(value) - tier*3)</c>, and that round trip through a
+    /// double loses precision as the exponent grows. Measured against the exact
+    /// decimal digits from 10^6 to 10^5000, the worst case is <b>11 trustworthy
+    /// figures</b>, at 10^3003. Nine leaves two figures of margin. Going past
+    /// this would not show more of the number — it would show rounding noise with
+    /// a confident number of digits after it.
+    /// </remarks>
+    public const int MostFigures = 9;
+
+    public static (string Mantissa, string Magnitude) Summarise(BigInteger value, int figures)
     {
         if (value < 1000)
         {
             return (value.ToString(), string.Empty);
         }
+
+        figures = Math.Clamp(figures, FewestFigures, MostFigures);
 
         var log = BigInteger.Log10(value);
         var digits = (int)Math.Floor(log) + 1;
@@ -116,33 +139,21 @@ internal static class Naming
         var scaled = Math.Pow(10, log - tier * 3);
 
         // Rounding can push the mantissa over a tier boundary; promote rather
-        // than print "1000.00 Thousand".
-        //
-        // The threshold has to match the precision below. At three significant
-        // figures anything from 999.5 rounded up to 1000; at four it takes
-        // 999.95. Promoting any earlier would turn "999.9 Thousand" into
+        // than print "1000.0 Thousand". The threshold has to track the precision
+        // actually being shown — four figures needs 999.95, six needs 999.9995 —
+        // because promoting any earlier turns "999.9 Thousand" into
         // "0.9999 Million", which is a worse answer to the same question.
-        if (scaled >= 999.95)
+        if (scaled >= 1000.0 - 0.5 * Math.Pow(10, -(figures - 3)))
         {
             scaled /= 1000;
             tier++;
         }
 
-        // Four significant figures, so always five characters: four digits and a
-        // point. Three left the number oddly static — the last digit turned over
-        // about twice a second at the game's quickest and nothing else moved at
-        // all. The fourth ticks ten times faster than that, which is enough to
-        // keep something alive without the trailing figures dissolving into
-        // noise the way a fifth one does at sixty frames a second.
-        //
-        // Five characters is also what the window is sized around; see the width
-        // in MainWindow.xaml. Change one and the other is wrong.
-        var mantissa = scaled switch
-        {
-            >= 100 => scaled.ToString("F1"),
-            >= 10 => scaled.ToString("F2"),
-            _ => scaled.ToString("F3"),
-        };
+        // The integer part takes what it needs and the decimals get the rest, so
+        // what stays constant is the count of significant figures rather than the
+        // width of the string.
+        var integerDigits = scaled >= 100 ? 3 : scaled >= 10 ? 2 : 1;
+        var mantissa = scaled.ToString("F" + Math.Max(0, figures - integerDigits));
 
         return (mantissa, Tier(tier).ToUpperInvariant());
     }

@@ -76,9 +76,6 @@ public partial class MainWindow : Window
     /// <summary>Showing every digit rather than the summary.</summary>
     private bool _expanded;
 
-    /// <summary>The widget's resting size, kept so it can be restored.</summary>
-    private Size _compactSize;
-
     /// <summary>
     /// Where a left press landed, and whether it has turned into a drag yet.
     /// </summary>
@@ -219,7 +216,7 @@ public partial class MainWindow : Window
             return;
         }
 
-        var (mantissa, magnitude) = Naming.Summarise(Value);
+        var (mantissa, magnitude) = Naming.Summarise(Value, FitFigures());
         Magnitude.Text = magnitude;
 
         // A rollover is the number gaining a digit — 999 to 1,000, and every
@@ -259,25 +256,21 @@ public partial class MainWindow : Window
     private int _saving;
 
     /// <summary>The current state, read on the UI thread.</summary>
-    private Save Snapshot()
+    /// <remarks>
+    /// Straight off the window now. Expanding used to resize it, so the live
+    /// bounds while expanded were not the ones worth keeping and had to be undone
+    /// here; both views share one size, so there is nothing left to undo.
+    /// </remarks>
+    private Save Snapshot() => new()
     {
-        // Expanding grows the window about its centre, so while it is expanded
-        // the live bounds are the wrong ones to keep. Undo that here rather than
-        // restoring to a size the player never chose.
-        var width = _expanded ? _compactSize.Width : Width;
-        var height = _expanded ? _compactSize.Height : Height;
-
-        return new Save
-        {
-            Scaled = _scaled.ToString(),
-            Skin = _palette.Name,
-            Difficulty = _difficulty.Name,
-            Left = Left + (Width - width) / 2,
-            Top = Top + (Height - height) / 2,
-            Width = width,
-            Height = height,
-        };
-    }
+        Scaled = _scaled.ToString(),
+        Skin = _palette.Name,
+        Difficulty = _difficulty.Name,
+        Left = Left,
+        Top = Top,
+        Width = Width,
+        Height = Height,
+    };
 
     /// <summary>
     /// Write the save without blocking the number.
@@ -335,13 +328,14 @@ public partial class MainWindow : Window
             _difficulty = Ngu.Difficulty.ByName(save.Difficulty);
         }
 
-        // The saved size is deliberately not applied. Nothing lets the player
-        // resize this window, so the only thing a stored size can hold is
-        // whatever the XAML said on the day it was written — and restoring that
-        // means a change to the window size never reaches anyone who has already
-        // played. It is still written to the save, because the moment the window
-        // does become resizable it becomes the player's choice and should be
-        // honoured; until then the XAML is the only authority.
+        // The size is the player's now, so it comes back. Clamped to the same
+        // minimum the window enforces, so a save written before that minimum
+        // existed cannot restore something unusably small.
+        if (save.Width >= MinWidth && save.Height >= MinHeight)
+        {
+            Width = save.Width;
+            Height = save.Height;
+        }
 
         // Only if that place still exists. Monitors get unplugged and
         // resolutions change, and a widget restored onto a screen that is no
@@ -542,52 +536,96 @@ public partial class MainWindow : Window
     }
 
     /// <summary>
-    /// Swap between the summary and every digit, growing the widget to hold
-    /// them.
+    /// The tallest a summary digit is allowed to get, in device-independent
+    /// pixels.
     /// </summary>
+    /// <remarks>
+    /// A cap, not a target. This is the size the digits looked right at in a
+    /// 570-wide window, and making the window wider does not make them bigger —
+    /// it buys more of the number instead. Making it narrower does shrink them,
+    /// because at that point there is nothing else to give.
+    /// </remarks>
+    private const double GlyphCap = 120;
+
+    private int _figures = Naming.FewestFigures;
+
+    /// <summary>
+    /// How many significant figures the current window has room for, with the
+    /// digits held at <see cref="GlyphCap"/>.
+    /// </summary>
+    /// <remarks>
+    /// <para>Worked out from what the layout actually produced rather than from
+    /// an assumed glyph shape, because the art is not one shape: Cactus is
+    /// square, most sets are 0.857, Kitten is 0.714, and a type-only skin is
+    /// narrower still. Measuring sidesteps all of it.</para>
+    ///
+    /// <para>The Viewbox scales uniformly, so when width is the binding
+    /// constraint the rendered digit height is
+    /// <c>naturalHeight * viewport / naturalWidth</c>. Setting that equal to the
+    /// cap gives a width budget, and the budget minus the punctuation, divided by
+    /// one digit, is how many digits fit. Digits and punctuation are taken
+    /// separately — see <see cref="Glyphs.Remeasure"/> — because averaging a
+    /// decimal point in with the digits under-counts by about one figure and
+    /// leaves the glyphs sitting above the cap.</para>
+    /// </remarks>
+    private int FitFigures()
+    {
+        _glyphs.Remeasure();
+
+        // Measured against the *container*, never against the Viewbox. The
+        // Viewbox is centre-aligned, so it sizes itself to its scaled content
+        // rather than to the space it was offered — asking it how wide it is
+        // answers with how wide the number already is, which makes this
+        // calculation self-fulfilling and pins the figure count wherever it
+        // started. Same trap FitFontSize documents for the expanded view.
+        var viewport = Body.ActualWidth;
+        var rowHeight = Body.RowDefinitions[0].ActualHeight;
+        var natural = _glyphs.NaturalWidth;
+        var digitWidth = _glyphs.DigitWidth;
+        var naturalHeight = Digits.ActualHeight;
+
+        // Nothing laid out yet, or nothing to measure. Keep what we had.
+        if (viewport <= 1 || natural <= 1 || digitWidth <= 1 || naturalHeight <= 1)
+        {
+            return _figures;
+        }
+
+        // The cap is however tall a digit is allowed to be *here*: never more
+        // than GlyphCap, and no more than the row can hold. Falling back to the
+        // fewest figures whenever the row was short was the first attempt and it
+        // is brittle — at the default 180 tall the row measures 120.2, a fraction
+        // above the cap, so trimming a couple of pixels off the height would snap
+        // the display from nine figures to four. Fitting to the height that
+        // exists instead means a wide, shallow window fills up with figures at
+        // whatever size it can manage, which is the sensible reading of both
+        // "never bigger than 120" and "fit the window".
+        var cap = Math.Min(GlyphCap, rowHeight);
+        var budget = naturalHeight * viewport / cap;
+        var punctuation = natural - digitWidth * _glyphs.DigitsShown;
+
+        return _figures = Math.Clamp(
+            (int)Math.Floor((budget - punctuation) / digitWidth),
+            Naming.FewestFigures,
+            Naming.MostFigures);
+    }
+
+    /// <summary>
+    /// Swap between the summary and every digit.
+    /// </summary>
+    /// <remarks>
+    /// The window does <b>not</b> change size. It used to grow on expanding and
+    /// shrink on collapsing, which meant clicking the number moved and resized
+    /// the thing you had just deliberately placed. Both views take whatever size
+    /// the window is and fit themselves to it, so the size stays the player's
+    /// decision and clicking only changes what is drawn.
+    /// </remarks>
     private void ToggleExpanded()
     {
         _expanded = !_expanded;
 
-        if (!_expanded)
-        {
-            FullNumber.Visibility = Visibility.Collapsed;
-            DigitsBox.Visibility = Visibility.Visible;
-            MagnitudeBox.Visibility = Visibility.Visible;
-            Resize(_compactSize);
-            return;
-        }
-
-        _compactSize = new Size(Width, Height);
-        DigitsBox.Visibility = Visibility.Collapsed;
-        MagnitudeBox.Visibility = Visibility.Collapsed;
-        FullNumber.Visibility = Visibility.Visible;
-        Resize(ExpandedSize(DigitCount()));
-    }
-
-    /// <summary>
-    /// Grow and shrink about the centre. Anchoring at the top-left would shove
-    /// the widget off a screen edge every time it expanded.
-    /// </summary>
-    private void Resize(Size size)
-    {
-        Left += (Width - size.Width) / 2;
-        Top += (Height - size.Height) / 2;
-        Width = size.Width;
-        Height = size.Height;
-    }
-
-    /// <summary>Smallest widget that holds this many digits comfortably.</summary>
-    private static Size ExpandedSize(int digits)
-    {
-        // A monospace glyph occupies roughly 0.6 x 1.3 of its size, and the box
-        // is 16:9 — so solve for the width that fits them all, then clamp.
-        const double PerGlyph = 15 * 0.62 * (15 * 1.3);
-        var area = Math.Max(digits, 1) * PerGlyph / 0.75;
-        var width = Math.Sqrt(area * 16.0 / 9.0);
-
-        width = Math.Clamp(width, 360, 1000);
-        return new Size(width, Math.Clamp(width * 9.0 / 16.0, 180, 560));
+        DigitsBox.Visibility = _expanded ? Visibility.Collapsed : Visibility.Visible;
+        MagnitudeBox.Visibility = _expanded ? Visibility.Collapsed : Visibility.Visible;
+        FullNumber.Visibility = _expanded ? Visibility.Visible : Visibility.Collapsed;
     }
 
     /// <summary>

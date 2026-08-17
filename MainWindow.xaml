@@ -9,7 +9,8 @@
         Background="Transparent"
         AllowsTransparency="False"
         Topmost="True"
-        ResizeMode="NoResize"
+        ResizeMode="CanResize"
+        MinWidth="220" MinHeight="110"
 
         MouseLeftButtonDown="OnDrag">
 
@@ -139,16 +140,16 @@
         behind, so the material would be applied to the raw window rectangle
         instead. Nothing here draws the body — DWM is the body. See `Acrylic`.
 
-        The 570 width above is not arbitrary: it is what renders the summary's
-        digits at about 120px. The summary is always five characters — four
-        significant figures and a point — and this is sized against Cactus,
-        whose art is square where every other set is 0.857 or narrower, so it
-        is the one that runs out of width first. Size for a typical set instead
-        and Cactus lands at 104px while the rest are capped by the height.
+        The 570 width above is only a starting size — the window is resizable,
+        and both views share whatever size it is. It is chosen as the width that
+        renders four significant figures at about 120px on Cactus, whose art is
+        square where every other set is 0.857 or narrower and so runs out of
+        width first.
 
-        The width and the figure count in `Naming.Summarise` are load-bearing
-        together. Change one without the other and the number shrinks, which is
-        the entire thing this pairing exists to prevent.
+        120px is a *cap*, not a target. Made wider, the digits do not grow past
+        it; the surplus buys more significant figures instead. Made narrower,
+        they shrink to fit and the figure count falls back to four. See
+        `FitFigures`.
     -->
 
     <Grid x:Name="Body" Margin="26,14,26,12">

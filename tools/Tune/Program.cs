@@ -132,10 +132,27 @@ internal static class Program
 
         var failed = 0;
         Console.WriteLine();
-        Console.WriteLine("summary view");
+        Console.WriteLine("summary view (at the fewest figures)");
+
+        // The figure count is a display decision, so check the range holds up at
+        // every width the window can ask for, not just the narrow end.
+        var wide = BigInteger.Parse("409123456789012345678");
+        for (var f = Naming.FewestFigures; f <= Naming.MostFigures; f++)
+        {
+            var (m, _) = Naming.Summarise(wide, f);
+            var significant = m.Replace(".", "").TrimStart('0').Length;
+            if (significant != f)
+            {
+                failed++;
+                Console.WriteLine($"  ! {f} figures asked, {significant} shown: {m}");
+            }
+        }
+
         foreach (var (value, expect) in cases)
         {
-            var (mantissa, magnitude) = Naming.Summarise(value);
+            // Four figures explicitly: the running game picks this from the
+            // window width, but a test wants a fixed answer.
+            var (mantissa, magnitude) = Naming.Summarise(value, Naming.FewestFigures);
             var got = (mantissa + " " + magnitude).Trim();
             var ok = got == expect;
             if (!ok)
