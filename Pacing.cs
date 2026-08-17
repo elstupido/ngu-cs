@@ -4,11 +4,17 @@ namespace Ngu;
 /// How fast the number climbs, as a function of how big it already is.
 /// </summary>
 /// <remarks>
-/// <para><b>The one fact this is all built on:</b> the summary view always shows
-/// three significant figures, so its last digit ticks <b>900 times per decade of
-/// the number</b> — at every magnitude, forever. Below a thousand the whole value
-/// is shown instead, which gives 9 ticks in the first decade and 90 in the
-/// second.</para>
+/// <para><b>The one fact this is all built on:</b> the summary view's <i>third</i>
+/// significant figure turns over <b>900 times per decade of the number</b> — at
+/// every magnitude, forever. Below a thousand the whole value is shown instead,
+/// which gives 9 ticks in the first decade and 90 in the second.</para>
+///
+/// <para>The third figure, not the last. The display shows five, so the fourth
+/// moves ten times faster and the fifth a hundred times faster than the number
+/// below. Those two are deliberately a blur: they exist so something is always
+/// moving, and they are not what the curve is tuned against. <b>Do not "correct"
+/// 900 to 90,000 to match the digit count</b> — that reads as a tidy-up and is
+/// actually a hundredfold slowdown of the entire game.</para>
 ///
 /// <para>Two things follow. Pace on screen depends only on how long a decade
 /// takes and never on how large the number is, so one dial controls the entire
@@ -95,9 +101,11 @@ internal static class Pacing
     /// of this size.
     /// </summary>
     /// <remarks>
-    /// Three significant figures is 900 a decade, and that is the answer for the
-    /// whole game above a hundred. Below it the display is showing the entire
-    /// value instead, so a decade is only 90 changes at two digits and 9 at one.
+    /// 900 a decade, which is the <i>third</i> significant figure — see the note
+    /// on the class about why this is not 90,000 now the display shows five. That
+    /// is the answer for the whole game above a hundred. Below it the display is
+    /// showing the entire value instead, so a decade is only 90 changes at two
+    /// digits and 9 at one.
     ///
     /// Without this the opening is dead. Pace is quoted in changes a second, and
     /// dividing by a flat 900 while the number is small makes the real rate a

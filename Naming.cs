@@ -115,19 +115,33 @@ internal static class Naming
         var tier = (digits - 1) / 3;
         var scaled = Math.Pow(10, log - tier * 3);
 
-        // Rounding can push 999.9 over a tier boundary; promote rather than
-        // print "1000 Thousand".
-        if (scaled >= 999.5)
+        // Rounding can push the mantissa over a tier boundary; promote rather
+        // than print "1000.00 Thousand".
+        //
+        // The threshold has to match the precision below. At three significant
+        // figures anything from 999.5 rounded up to 1000; at four it takes
+        // 999.95. Promoting any earlier would turn "999.9 Thousand" into
+        // "0.9999 Million", which is a worse answer to the same question.
+        if (scaled >= 999.95)
         {
             scaled /= 1000;
             tier++;
         }
 
+        // Four significant figures, so always five characters: four digits and a
+        // point. Three left the number oddly static — the last digit turned over
+        // about twice a second at the game's quickest and nothing else moved at
+        // all. The fourth ticks ten times faster than that, which is enough to
+        // keep something alive without the trailing figures dissolving into
+        // noise the way a fifth one does at sixty frames a second.
+        //
+        // Five characters is also what the window is sized around; see the width
+        // in MainWindow.xaml. Change one and the other is wrong.
         var mantissa = scaled switch
         {
-            >= 100 => scaled.ToString("F0"),
-            >= 10 => scaled.ToString("F1"),
-            _ => scaled.ToString("F2"),
+            >= 100 => scaled.ToString("F1"),
+            >= 10 => scaled.ToString("F2"),
+            _ => scaled.ToString("F3"),
         };
 
         return (mantissa, Tier(tier).ToUpperInvariant());

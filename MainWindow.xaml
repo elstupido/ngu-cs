@@ -2,7 +2,7 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="ngu"
-        Width="360" Height="180"
+        Width="570" Height="180"
         WindowStartupLocation="CenterScreen"
 
         WindowStyle="None"
@@ -138,6 +138,17 @@
         window; a layered window has no composited surface to put anything
         behind, so the material would be applied to the raw window rectangle
         instead. Nothing here draws the body — DWM is the body. See `Acrylic`.
+
+        The 570 width above is not arbitrary: it is what renders the summary's
+        digits at about 120px. The summary is always five characters — four
+        significant figures and a point — and this is sized against Cactus,
+        whose art is square where every other set is 0.857 or narrower, so it
+        is the one that runs out of width first. Size for a typical set instead
+        and Cactus lands at 104px while the rest are capped by the height.
+
+        The width and the figure count in `Naming.Summarise` are load-bearing
+        together. Change one without the other and the number shrinks, which is
+        the entire thing this pairing exists to prevent.
     -->
 
     <Grid x:Name="Body" Margin="26,14,26,12">

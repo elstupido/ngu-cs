@@ -335,11 +335,13 @@ public partial class MainWindow : Window
             _difficulty = Ngu.Difficulty.ByName(save.Difficulty);
         }
 
-        if (save.Width >= 200 && save.Height >= 100)
-        {
-            Width = save.Width;
-            Height = save.Height;
-        }
+        // The saved size is deliberately not applied. Nothing lets the player
+        // resize this window, so the only thing a stored size can hold is
+        // whatever the XAML said on the day it was written — and restoring that
+        // means a change to the window size never reaches anyone who has already
+        // played. It is still written to the save, because the moment the window
+        // does become resizable it becomes the player's choice and should be
+        // honoured; until then the XAML is the only authority.
 
         // Only if that place still exists. Monitors get unplugged and
         // resolutions change, and a widget restored onto a screen that is no
@@ -589,16 +591,27 @@ public partial class MainWindow : Window
     }
 
     /// <summary>
-    /// The largest monospace size at which <paramref name="count"/> characters
-    /// still fit inside <paramref name="width"/> x <paramref name="height"/>,
-    /// wrapping into rows.
+    /// The largest size at which <paramref name="count"/> characters fit inside
+    /// <paramref name="width"/> x <paramref name="height"/> — <b>on one line for
+    /// as long as one line is possible</b>, and only wrapping once there is
+    /// nowhere smaller left to go.
     /// </summary>
     /// <remarks>
-    /// Starts from the analytic answer — every glyph occupies about
-    /// <c>0.6f x 1.3f</c>, so <c>f = sqrt(area / (0.78 * count))</c> — and then
-    /// steps down until the whole integer rows and columns genuinely fit.
+    /// <para>A number is one thing. Breaking it across rows is a concession made
+    /// when the alternative is illegibility, not a layout choice — so the type
+    /// shrinks first, all the way down to the smallest size worth rendering, and
+    /// only then does it wrap.</para>
+    ///
+    /// <para>At that floor a line holds a few hundred digits, which the number
+    /// does not reach for a day or so of play. Past that, wrapping is genuinely
+    /// the only option: a thousand digits on one line would be metres wide at any
+    /// size at all.</para>
+    ///
+    /// <para>The wrapping branch starts from the analytic answer — every glyph
+    /// occupies about <c>0.6f x 1.3f</c>, so <c>f = sqrt(area / (0.78 * count))</c>
+    /// — and steps down until whole integer rows and columns genuinely fit.
     /// Rounding the column count down can push the last row over the edge, and
-    /// the closed form does not know that.
+    /// the closed form does not know that.</para>
     /// </remarks>
     private static double FitFontSize(int count, double width, double height)
     {
@@ -612,6 +625,16 @@ public partial class MainWindow : Window
             return 16;
         }
 
+        // One line, if one line fits at a size worth reading. Bounded by the
+        // height as well, or a short number in a tall window would be sized to
+        // the width and overflow vertically.
+        var oneLine = Math.Min(width / (count * Advance), height / LineHeight);
+        if (oneLine >= Smallest)
+        {
+            return Math.Min(oneLine, Largest);
+        }
+
+        // Out of room to shrink, so it has to wrap.
         var size = Math.Min(Math.Sqrt(width * height / (Advance * LineHeight * count)), Largest);
 
         for (var i = 0; i < 64 && size > Smallest; i++)

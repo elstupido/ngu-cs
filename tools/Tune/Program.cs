@@ -117,13 +117,17 @@ internal static class Program
             (0, "0"),
             (42, "42"),
             (999, "999"),
-            (1000, "1.00 THOUSAND"),
-            (BigInteger.Parse("4090000"), "4.09 MILLION"),
-            (BigInteger.Pow(10, 33), "1.00 DECILLION"),
-            (BigInteger.Pow(10, 303), "1.00 CENTILLION"),
-            (BigInteger.Pow(10, 308), "100 UNCENTILLION"),    // last value a double holds
-            (BigInteger.Pow(10, 309), "1.00 DUOCENTILLION"),  // first that used to be NaN
-            (BigInteger.Pow(10, 3003), "1.00 MILLINILLION"),
+            // Four significant figures, so always five characters. The window
+            // width in MainWindow.xaml is sized against exactly that.
+            (1000, "1.000 THOUSAND"),
+            (BigInteger.Parse("4090000"), "4.090 MILLION"),
+            (BigInteger.Parse("409120000"), "409.1 MILLION"),
+            (BigInteger.Parse("40912000000"), "40.91 BILLION"),
+            (BigInteger.Pow(10, 33), "1.000 DECILLION"),
+            (BigInteger.Pow(10, 303), "1.000 CENTILLION"),
+            (BigInteger.Pow(10, 308), "100.0 UNCENTILLION"),    // last value a double holds
+            (BigInteger.Pow(10, 309), "1.000 DUOCENTILLION"),   // first that used to be NaN
+            (BigInteger.Pow(10, 3003), "1.000 MILLINILLION"),
         ];
 
         var failed = 0;
