@@ -1,0 +1,40 @@
+// SteamPipe app build script.
+//
+// 480 is Spacewar, Valve's public test app. It is a placeholder: swap 480 for
+// the real AppID and 481 for the real DepotID once the app exists in
+// Steamworks, and rename both files to match. Nothing else here changes.
+//
+// Run it from steam/ship.ps1, or by hand:
+//   steamcmd.exe +login <account> +run_app_build <ABSOLUTE path to this file> +quit
+//
+// The path must be absolute, or relative to steamcmd.exe -- not to your shell's
+// working directory. That trips everyone up once.
+
+"appbuild"
+{
+	"appid"		"480"
+	"desc"		"ngu 0.1.0"
+
+	// The published game, exactly as it will be installed. Produced by
+	// ship.ps1, which publishes self-contained and NOT single-file -- see
+	// STEAM-BUILD.md for why that matters for patch sizes.
+	//
+	// Its own folder, separate from publish\, which holds the single-file
+	// portable build. The two want opposite settings and would otherwise
+	// overwrite each other.
+	"contentroot"	"..\content\"
+	"buildoutput"	"..\output\"
+
+	// Empty on purpose. A build should never go live as a side effect of
+	// uploading it; assign the BuildID to a branch by hand on the builds page.
+	"setlive"	""
+
+	// 1 validates the scripts and file mapping and writes a manifest without
+	// uploading anything. Set to 0 for a real upload.
+	"preview"	"1"
+
+	"depots"
+	{
+		"481"	"depot_build_481.vdf"
+	}
+}

@@ -5,6 +5,22 @@ obj/
 # frame — about 218 MB, all of it derived.
 publish/
 
+# Steam depot content, built by steam/ship.ps1. Same output as publish/ in a
+# different shape, so equally derived.
+steam/content/
+
+# steamcmd's build logs and chunk cache.
+steam/output/
+
+# The Steamworks redistributable. Not ours to keep in version control, and
+# version-sensitive — steam/ship.ps1 refuses to build without it and says where
+# to get it. See STEAM-BUILD.md.
+steam/redist/
+
+# Local AppID for running outside the Steam client. Excluded from the depot too:
+# launched by Steam the AppID comes from the client, and a stale file overrides it.
+steam_appid.txt
+
 # Digit frames are derived from art/sources — rebuild them with:
 #   dotnet run --project tools/BuildArt
 # They are hundreds of megabytes per set and every re-render would be kept

@@ -1,0 +1,282 @@
+using System.IO;
+using System.Runtime.InteropServices;
+
+namespace Ngu;
+
+/// <summary>
+/// The Steamworks API, or nothing at all.
+/// </summary>
+/// <remarks>
+/// <para>Hand-rolled against the flat C API rather than taking a wrapper
+/// package. We need eight functions, the project has no NuGet dependencies, and
+/// <see cref="Acrylic"/> already establishes that interop lives here in the
+/// open.</para>
+///
+/// <para><b>Everything here is optional at runtime.</b> The same build has to run
+/// under Steam and as a folder handed to somebody with no Steam installed, so the
+/// gate is whether <c>steam_api64.dll</c> is sitting next to the executable. No
+/// DLL, no Steam, no complaints: every call becomes a no-op and the game neither
+/// knows nor cares. The portable build simply omits the file.</para>
+///
+/// <para>The interface accessor is version-stamped,
+/// <c>SteamAPI_SteamUserStats_v013</c>, and Valve bumps that number when the
+/// interface changes. Since we ship the DLL ourselves the version is pinned by
+/// us, but it does mean dropping in a much newer SDK can break the lookup, which
+/// is why <see cref="Status"/> exists to say so out loud rather than failing
+/// silently.</para>
+///
+/// <para>Runtime strings here stay plain ASCII on purpose. They end up in a log
+/// file that gets read by whatever is to hand, and a stray em dash coming back as
+/// mojibake makes a diagnostic look like a bug.</para>
+/// </remarks>
+internal static class Steam
+{
+    private const string Dll = "steam_api64.dll";
+
+    /// <summary>Did Steam actually come up? False is a perfectly good answer.</summary>
+    public static bool Running { get; private set; }
+
+    /// <summary>Why Steam is or is not running. Diagnostics only.</summary>
+    public static string Status { get; private set; } = "not started";
+
+    /// <summary>The ISteamUserStats interface pointer, once we have one.</summary>
+    private static IntPtr _stats;
+
+    /// <summary>Bring Steam up if it is there to be brought up.</summary>
+    public static void Start()
+    {
+        Resolve();
+        Note(Status);
+    }
+
+    /// <remarks>
+    /// The file check comes first deliberately. Letting the P/Invoke throw
+    /// <see cref="DllNotFoundException"/> would work, but the overwhelmingly
+    /// common case for this game is "no Steam", and that case should not cost an
+    /// exception on every launch.
+    /// </remarks>
+    private static void Resolve()
+    {
+        if (!File.Exists(Path.Combine(AppContext.BaseDirectory, Dll)))
+        {
+            Status = $"{Dll} not present, running without Steam";
+            return;
+        }
+
+        try
+        {
+            // SteamErrMsg is a char[1024] the SDK fills in with a reason.
+            var reason = new byte[1024];
+            var result = SteamAPI_InitFlat(reason);
+
+            if (result != InitOk)
+            {
+                // Steam not running, not logged in, a different OS user, or the
+                // app is not configured. All of them are survivable.
+                Status = $"init failed ({Explain(result)}): {Ascii(reason)}";
+                return;
+            }
+
+            _stats = SteamAPI_SteamUserStats_v013();
+            Running = true;
+            Status = _stats == IntPtr.Zero
+                ? "up, but ISteamUserStats is null: stats and achievements unavailable"
+                : "up";
+        }
+        catch (Exception e)
+        {
+            // A missing entry point means the shipped DLL is a different SDK
+            // version than this code expects. Worth saying rather than crashing
+            // a widget over a feature nobody asked for.
+            Running = false;
+            Status = $"{e.GetType().Name}: {e.Message}";
+        }
+    }
+
+    /// <summary>ESteamAPIInitResult values worth naming.</summary>
+    private const int InitOk = 0;
+
+    private static string Explain(int result) => result switch
+    {
+        0 => "ok",
+        1 => "generic failure",
+        2 => "no Steam client",
+        3 => "version mismatch",
+        _ => $"result {result}",
+    };
+
+    /// <summary>Read a NUL-terminated buffer the SDK filled in.</summary>
+    private static string Ascii(byte[] buffer)
+    {
+        var end = Array.IndexOf<byte>(buffer, 0);
+        return end <= 0 ? "(no detail)" : System.Text.Encoding.UTF8.GetString(buffer, 0, end);
+    }
+
+    /// <summary>
+    /// Record how Steam went, beside the save file.
+    /// </summary>
+    /// <remarks>
+    /// A widget with no console, no title bar and no error surface needs
+    /// somewhere to say "the DLL you shipped is a different SDK version than the
+    /// game expects". Otherwise that failure is invisible, and indistinguishable
+    /// from Steam simply being absent. One line, overwritten each launch.
+    /// </remarks>
+    private static void Note(string status)
+    {
+        try
+        {
+            var folder = Path.GetDirectoryName(Saves.Path);
+            if (string.IsNullOrEmpty(folder))
+            {
+                return;
+            }
+            Directory.CreateDirectory(folder);
+            File.WriteAllText(Path.Combine(folder, "steam.log"), $"steam: {status}{Environment.NewLine}");
+        }
+        catch
+        {
+            // Diagnostics are not worth an exception on startup.
+        }
+    }
+
+    /// <summary>
+    /// Let Steam run its callbacks. Wants calling at least once a second.
+    /// </summary>
+    public static void Pump()
+    {
+        if (Running)
+        {
+            SteamAPI_RunCallbacks();
+        }
+    }
+
+    public static void Stop()
+    {
+        if (Running)
+        {
+            SteamAPI_Shutdown();
+            Running = false;
+            Status = "shut down";
+        }
+    }
+
+    /// <summary>
+    /// Set a stat. In memory only; <see cref="Flush"/> is what persists it.
+    /// </summary>
+    public static void SetStat(string name, int value)
+    {
+        if (Running && _stats != IntPtr.Zero)
+        {
+            SteamAPI_ISteamUserStats_SetStatInt32(_stats, name, value);
+        }
+    }
+
+    /// <summary>
+    /// Unlock an achievement. In memory only, and idempotent, so re-awarding
+    /// something already earned is free. That is what makes a reconcile pass over
+    /// the whole list on load the right design.
+    /// </summary>
+    public static void Award(string apiName)
+    {
+        if (Running && _stats != IntPtr.Zero)
+        {
+            SteamAPI_ISteamUserStats_SetAchievement(_stats, apiName);
+        }
+    }
+
+    public static bool Awarded(string apiName)
+    {
+        if (Running && _stats != IntPtr.Zero
+            && SteamAPI_ISteamUserStats_GetAchievement(_stats, apiName, out var got))
+        {
+            return got;
+        }
+        return false;
+    }
+
+    /// <summary>
+    /// Show a progress toast without unlocking anything. Purely cosmetic, and
+    /// stores no state.
+    /// </summary>
+    public static void ShowProgress(string apiName, uint current, uint target)
+    {
+        if (Running && _stats != IntPtr.Zero)
+        {
+            SteamAPI_ISteamUserStats_IndicateAchievementProgress(_stats, apiName, current, target);
+        }
+    }
+
+    /// <summary>
+    /// Push everything set since the last call, and fire any unlock toasts.
+    /// </summary>
+    /// <remarks>
+    /// <b>The expensive one, and rate limited.</b> Valve's guidance is a call
+    /// frequency "on the order of minutes, rather than seconds", and excess calls
+    /// simply fail. This game changes its central number sixty times a second, so
+    /// calling this on every change would drop achievement unlocks on the floor.
+    /// Setting stats and achievements is free; only this is not.
+    /// </remarks>
+    public static void Flush()
+    {
+        if (Running && _stats != IntPtr.Zero)
+        {
+            SteamAPI_ISteamUserStats_StoreStats(_stats);
+        }
+    }
+
+    // ------------------------------------------------------------------------
+    //  The flat C API. Verified present in steam_api64.dll, FileVersion
+    //  10.51.08.25, which is the version this is written against.
+    // ------------------------------------------------------------------------
+
+    /// <remarks>
+    /// <c>SteamAPI_Init</c> is <b>not an export</b> — it is an inline macro in the
+    /// SDK header that calls <c>SteamInternal_SteamAPI_Init</c>, so the name
+    /// appears in the binary as a string while no entry point of that name
+    /// exists. Verified by reading the PE export table: 1054 exports, and
+    /// <c>SteamAPI_Init</c> is not among them.
+    ///
+    /// <c>SteamAPI_InitFlat</c> is the entry point meant for exactly this case —
+    /// bindings that are not C++ — and it returns an <c>ESteamAPIInitResult</c>
+    /// plus a reason string rather than a bare bool, which is what makes a useful
+    /// log line possible.
+    /// </remarks>
+    [DllImport(Dll, CallingConvention = CallingConvention.Cdecl)]
+    private static extern int SteamAPI_InitFlat(
+        [Out, MarshalAs(UnmanagedType.LPArray, SizeConst = 1024)] byte[] errorMessage);
+
+    [DllImport(Dll, CallingConvention = CallingConvention.Cdecl)]
+    private static extern void SteamAPI_Shutdown();
+
+    [DllImport(Dll, CallingConvention = CallingConvention.Cdecl)]
+    private static extern void SteamAPI_RunCallbacks();
+
+    [DllImport(Dll, CallingConvention = CallingConvention.Cdecl)]
+    private static extern IntPtr SteamAPI_SteamUserStats_v013();
+
+    [DllImport(Dll, CallingConvention = CallingConvention.Cdecl)]
+    [return: MarshalAs(UnmanagedType.I1)]
+    private static extern bool SteamAPI_ISteamUserStats_SetAchievement(
+        IntPtr self, [MarshalAs(UnmanagedType.LPUTF8Str)] string name);
+
+    [DllImport(Dll, CallingConvention = CallingConvention.Cdecl)]
+    [return: MarshalAs(UnmanagedType.I1)]
+    private static extern bool SteamAPI_ISteamUserStats_GetAchievement(
+        IntPtr self, [MarshalAs(UnmanagedType.LPUTF8Str)] string name,
+        [MarshalAs(UnmanagedType.I1)] out bool achieved);
+
+    [DllImport(Dll, CallingConvention = CallingConvention.Cdecl)]
+    [return: MarshalAs(UnmanagedType.I1)]
+    private static extern bool SteamAPI_ISteamUserStats_SetStatInt32(
+        IntPtr self, [MarshalAs(UnmanagedType.LPUTF8Str)] string name, int data);
+
+    [DllImport(Dll, CallingConvention = CallingConvention.Cdecl)]
+    [return: MarshalAs(UnmanagedType.I1)]
+    private static extern bool SteamAPI_ISteamUserStats_IndicateAchievementProgress(
+        IntPtr self, [MarshalAs(UnmanagedType.LPUTF8Str)] string name,
+        uint currentProgress, uint maxProgress);
+
+    [DllImport(Dll, CallingConvention = CallingConvention.Cdecl)]
+    [return: MarshalAs(UnmanagedType.I1)]
+    private static extern bool SteamAPI_ISteamUserStats_StoreStats(IntPtr self);
+}

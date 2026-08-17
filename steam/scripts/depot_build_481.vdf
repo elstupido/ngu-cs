@@ -1,0 +1,34 @@
+// SteamPipe depot build script. One depot: Windows, everything.
+//
+// One depot is right here. WPF cannot run on Linux and the acrylic backdrop is
+// DwmSetWindowAttribute and SetWindowCompositionAttribute -- Windows compositor
+// APIs -- so there is no second platform to separate out. Splitting the app and
+// the art into two depots was considered and rejected: SteamPipe already patches
+// per ~1MiB chunk, so it buys nothing at this size and costs a moving part.
+
+"DepotBuildConfig"
+{
+	"DepotID"	"481"
+
+	"FileMapping"
+	{
+		"LocalPath"	"*"
+		"DepotPath"	"."
+		"Recursive"	"1"
+	}
+
+	// Debug symbols. No use to a player, and a few hundred KB of pure churn in
+	// every patch, since the PDB changes whenever the assembly does.
+	"FileExclusion"	"*.pdb"
+
+	// Needed during development so the game can init Steam when launched
+	// directly, and must never ship: launched by Steam the AppID comes from the
+	// client environment, and a stale file here would override it.
+	"FileExclusion"	"steam_appid.txt"
+
+	// No FileProperties block, and deliberately none. The usual advice is to mark
+	// saves and config as "userconfig" so patches do not clobber them -- but this
+	// game keeps its save in %APPDATA%\ngu, outside the install directory
+	// entirely, so there is nothing of the player's inside this depot to protect.
+	// If a save ever moves in here, that stops being true.
+}

@@ -114,6 +114,10 @@ public partial class MainWindow : Window
         Restore();
         BuildMenu();
 
+        // Optional, and silent when absent — see Steam. A widget must not care
+        // whether it was launched from a store.
+        Steam.Start();
+
         // Covers signing out and shutting down, which do not always come through
         // as an ordinary close.
         if (Application.Current is { } app)
@@ -194,6 +198,15 @@ public partial class MainWindow : Window
         {
             _sinceSave = 0;
             SaveInBackground();
+        }
+
+        Steam.Pump();
+
+        _sinceStats += dt;
+        if (_sinceStats >= StatsEvery)
+        {
+            _sinceStats = 0;
+            PushStats();
         }
 
         if (_expanded)
@@ -361,11 +374,62 @@ public partial class MainWindow : Window
             && top + Grabbable < screenBottom;
     }
 
+    // ========================================================================
+    //  Steam
+    // ========================================================================
+
+    /// <summary>
+    /// Seconds between pushes to Steam.
+    /// </summary>
+    /// <remarks>
+    /// Far slower than the save, and for a different reason. Valve's guidance is
+    /// a call frequency "on the order of minutes, rather than seconds", and
+    /// excess calls fail rather than queue — so an idle game that pushed on every
+    /// change would quietly lose achievement unlocks. Ninety seconds is inside
+    /// that guidance with room to spare.
+    /// </remarks>
+    private const double StatsEvery = 90.0;
+
+    private double _sinceStats;
+
+    /// <summary>
+    /// Tell Steam how far the number has got.
+    /// </summary>
+    /// <remarks>
+    /// <para>What gets stored is the <b>decade</b>, not the number. Steam's INT
+    /// stats are int32, and this game passes two billion within a couple of
+    /// minutes — storing the value itself would overflow almost immediately. The
+    /// decade count is the same information for anything an achievement would ask
+    /// ("reach 10^50" is a threshold of 50), it is monotonic, it sorts correctly,
+    /// and it will not trouble an int32 in any imaginable amount of play.</para>
+    ///
+    /// <para>Nothing is defined in App Admin yet, so these calls currently do
+    /// nothing at all. They are here because the throttling is the part that has
+    /// to be right from the start.</para>
+    /// </remarks>
+    private void PushStats()
+    {
+        if (!Steam.Running)
+        {
+            return;
+        }
+
+        var decades = (int)((_scaled.GetBitLength() - Shift) * LogTwo);
+        Steam.SetStat("highest_decade", Math.Max(0, decades));
+        Steam.Flush();
+    }
+
     protected override void OnClosing(CancelEventArgs e)
     {
         // Synchronous, deliberately. The process is about to go away and a
         // backgrounded write would race it — this is the save that has to land.
         Saves.Write(Snapshot());
+
+        // Last chance to push anything set since the periodic flush, then let go
+        // of Steam before the process does.
+        PushStats();
+        Steam.Stop();
+
         base.OnClosing(e);
     }
 
