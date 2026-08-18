@@ -114,8 +114,15 @@ internal static class Program
                 // loops for as long as the digit holds. Optional: a set without
                 // them simply holds a still, which is what every set did before
                 // they existed.
+                // Two spellings, because the generator's naming changed and
+                // renaming three hundred clips on the way in would be a worse
+                // answer than reading both. `fire_3_idle.mp4` was the earlier
+                // form; `marine_idle_3.mp4` is the current one. Neither can
+                // collide with the transition glob above, which insists on
+                // `_to_`.
                 var idleClip = Directory
                     .EnumerateFiles(source, $"*_{digit}_idle.mp4")
+                    .Concat(Directory.EnumerateFiles(source, $"*_idle_{digit}.mp4"))
                     .OrderBy(f => f)
                     .FirstOrDefault();
 

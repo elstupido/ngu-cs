@@ -73,6 +73,34 @@
     "note": "Stars and moons in gold on midnight blue."
   },
   {
+    "name": "Marine",
+    "source": "marine",
+    "key": "chroma",
+    "chroma": "0xE805E6",
+    "note": "Sea creatures in gold-framed medallions."
+  },
+  {
+    "name": "Reptile",
+    "source": "reptile",
+    "key": "chroma",
+    "chroma": "0xE404E0",
+    "note": "Crocodiles, snakes and lizards, framed the same way as Marine."
+  },
+  {
+    "name": "Eyes",
+    "source": "eyes",
+    "key": "chroma",
+    "chroma": "0xE709EB",
+    "note": "Clusters of eyes. The only set here with no gold frame, so the key has nothing tidy to stop against and the despill is doing the work along every tendril."
+  },
+  {
+    "name": "Land",
+    "source": "land",
+    "key": "chroma",
+    "chroma": "0xE304EA",
+    "note": "Landscapes: waterfalls, canyons, forest."
+  },
+  {
     "name": "Ferro",
     "source": "ferro",
     "key": "chroma",

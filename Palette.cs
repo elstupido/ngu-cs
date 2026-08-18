@@ -347,6 +347,85 @@ public sealed record Palette
             PopScale = 0.30,
         },
 
+        // Sea creatures in gold-framed medallions.
+        new Palette
+        {
+            Name = "Marine",
+            Art = "Marine",
+            Tint = 0x6E241A0C,
+            Magnitude = Color.FromRgb(0x88, 0xB8, 0xD0),
+            Chrome = Color.FromRgb(0xB0, 0xD0, 0xE0),
+            Rollover = Color.FromRgb(0x70, 0xD0, 0xFF),
+            HueBase = 198,
+            HueSpread = 22,
+            HueDrift = 0.14,
+            Saturation = 0.48,
+            Lightness = 0.74,
+            // Things that swim.
+            WaveAmplitude = 2.8,
+            WaveSpeed = 1.4,
+            PopScale = 0.30,
+        },
+
+        // Crocodiles, snakes and lizards.
+        new Palette
+        {
+            Name = "Reptile",
+            Art = "Reptile",
+            Tint = 0x6C101C12,
+            Magnitude = Color.FromRgb(0xA8, 0xC0, 0x78),
+            Chrome = Color.FromRgb(0xC0, 0xD0, 0x98),
+            Rollover = Color.FromRgb(0xA0, 0xE0, 0x60),
+            HueBase = 86,
+            HueSpread = 20,
+            HueDrift = 0.08,
+            Saturation = 0.46,
+            Lightness = 0.68,
+            // Cold-blooded. Barely bothers.
+            WaveAmplitude = 1.4,
+            WaveSpeed = 1.1,
+            PopScale = 0.24,
+        },
+
+        // Clusters of eyes.
+        new Palette
+        {
+            Name = "Eyes",
+            Art = "Eyes",
+            Tint = 0x720E1810,
+            Magnitude = Color.FromRgb(0xB0, 0xD0, 0x70),
+            Chrome = Color.FromRgb(0xC8, 0xD8, 0x90),
+            Rollover = Color.FromRgb(0xC0, 0xFF, 0x60),
+            HueBase = 78,
+            HueSpread = 18,
+            HueDrift = 0.06,
+            Saturation = 0.55,
+            Lightness = 0.66,
+            // Slow, and not quite still. Anything brisker reads as cheerful.
+            WaveAmplitude = 2.2,
+            WaveSpeed = 0.8,
+            PopScale = 0.26,
+        },
+
+        // Waterfalls, canyons, forest.
+        new Palette
+        {
+            Name = "Land",
+            Art = "Land",
+            Tint = 0x6A141814,
+            Magnitude = Color.FromRgb(0xC0, 0xC0, 0x98),
+            Chrome = Color.FromRgb(0xD8, 0xD4, 0xB8),
+            Rollover = Color.FromRgb(0xE0, 0xD0, 0x90),
+            HueBase = 62,
+            HueSpread = 24,
+            HueDrift = 0.10,
+            Saturation = 0.40,
+            Lightness = 0.70,
+            // Rock does not sway.
+            WaveAmplitude = 0.8,
+            PopScale = 0.22,
+        },
+
         // Spiked black ferrofluid — and the only art here that is darker than
         // the widget, so the slab is inverted to suit it. Black digits on a dark
         // backdrop are invisible however cleanly they key, and no amount of
