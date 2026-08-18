@@ -115,13 +115,6 @@
     "note": "Floating island worlds."
   },
   {
-    "name": "Star",
-    "source": "star",
-    "key": "chroma",
-    "chroma": "0xE107E9",
-    "note": "Gold-framed numerals full of night sky. No idle clips, so these hold a still between changes rather than breathing."
-  },
-  {
     "name": "Wake",
     "source": "wake",
     "key": "chroma",

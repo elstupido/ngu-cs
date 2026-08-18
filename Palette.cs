@@ -465,26 +465,6 @@ public sealed record Palette
             PopScale = 0.30,
         },
 
-        // Night sky inside a gold frame. No idle clips, so these hold a still
-        // between changes instead of breathing.
-        new Palette
-        {
-            Name = "Star",
-            Art = "Star",
-            Tint = 0x70281008,
-            Magnitude = Color.FromRgb(0xD8, 0xC0, 0x78),
-            Chrome = Color.FromRgb(0xD0, 0xD0, 0xE8),
-            Rollover = Color.FromRgb(0xFF, 0xE0, 0x90),
-            HueBase = 48,
-            HueSpread = 22,
-            HueDrift = 0.14,
-            Saturation = 0.50,
-            Lightness = 0.74,
-            WaveAmplitude = 1.8,
-            WaveSpeed = 1.1,
-            PopScale = 0.28,
-        },
-
         // White wake trails strung with gems. No idle clips.
         new Palette
         {
