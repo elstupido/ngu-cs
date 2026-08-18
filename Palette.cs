@@ -426,6 +426,85 @@ public sealed record Palette
             PopScale = 0.22,
         },
 
+        // Flat-earth discs, oceans pouring off the edge.
+        new Palette
+        {
+            Name = "Flat",
+            Art = "Flat",
+            Tint = 0x6C2A1C0E,
+            Magnitude = Color.FromRgb(0x90, 0xC0, 0xD8),
+            Chrome = Color.FromRgb(0xB8, 0xD4, 0xE4),
+            Rollover = Color.FromRgb(0x80, 0xD8, 0xFF),
+            HueBase = 202,
+            HueSpread = 24,
+            HueDrift = 0.12,
+            Saturation = 0.46,
+            Lightness = 0.74,
+            // Oceans pour off the rim, so it drifts rather than sits.
+            WaveAmplitude = 2.6,
+            WaveSpeed = 1.2,
+            PopScale = 0.28,
+        },
+
+        // Floating island worlds.
+        new Palette
+        {
+            Name = "Surreal",
+            Art = "Surreal",
+            Tint = 0x6A281C10,
+            Magnitude = Color.FromRgb(0x9C, 0xC4, 0xD4),
+            Chrome = Color.FromRgb(0xC0, 0xD8, 0xE4),
+            Rollover = Color.FromRgb(0x90, 0xD0, 0xFF),
+            HueBase = 208,
+            HueSpread = 28,
+            HueDrift = 0.16,
+            Saturation = 0.44,
+            Lightness = 0.76,
+            WaveAmplitude = 3.0,
+            WaveSpeed = 1.0,
+            PopScale = 0.30,
+        },
+
+        // Night sky inside a gold frame. No idle clips, so these hold a still
+        // between changes instead of breathing.
+        new Palette
+        {
+            Name = "Star",
+            Art = "Star",
+            Tint = 0x70281008,
+            Magnitude = Color.FromRgb(0xD8, 0xC0, 0x78),
+            Chrome = Color.FromRgb(0xD0, 0xD0, 0xE8),
+            Rollover = Color.FromRgb(0xFF, 0xE0, 0x90),
+            HueBase = 48,
+            HueSpread = 22,
+            HueDrift = 0.14,
+            Saturation = 0.50,
+            Lightness = 0.74,
+            WaveAmplitude = 1.8,
+            WaveSpeed = 1.1,
+            PopScale = 0.28,
+        },
+
+        // White wake trails strung with gems. No idle clips.
+        new Palette
+        {
+            Name = "Wake",
+            Art = "Wake",
+            Tint = 0x6E241810,
+            Magnitude = Color.FromRgb(0xC8, 0xD8, 0xE8),
+            Chrome = Color.FromRgb(0xE0, 0xE8, 0xF0),
+            Rollover = Color.FromRgb(0xA0, 0xE0, 0xFF),
+            HueBase = 196,
+            HueSpread = 34,
+            HueDrift = 0.30,
+            Saturation = 0.40,
+            Lightness = 0.84,
+            // Drawn by something moving through water.
+            WaveAmplitude = 3.4,
+            WaveSpeed = 1.6,
+            PopScale = 0.34,
+        },
+
         // Spiked black ferrofluid — and the only art here that is darker than
         // the widget, so the slab is inverted to suit it. Black digits on a dark
         // backdrop are invisible however cleanly they key, and no amount of
