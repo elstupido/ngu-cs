@@ -73,6 +73,29 @@ internal static class Program
 
             Console.WriteLine($"== {set.Name}  ({set.Key} key, from art/sources/{set.Source})");
 
+            // Sweep out the per-digit PNG folders of the unpacked era. They
+            // would not confuse the game -- the mp4 wins where both exist --
+            // but they would keep a gigabyte of disk shadowed forever.
+            var oldRoot = Path.Combine(repo, "Assets", "Digits", set.Name);
+            if (Directory.Exists(oldRoot))
+            {
+                foreach (var dir in Directory.EnumerateDirectories(oldRoot))
+                {
+                    if (Path.GetFileName(dir) != "idle")
+                    {
+                        Directory.Delete(dir, recursive: true);
+                    }
+                }
+                var idleRoot = Path.Combine(oldRoot, "idle");
+                if (Directory.Exists(idleRoot))
+                {
+                    foreach (var dir in Directory.EnumerateDirectories(idleRoot))
+                    {
+                        Directory.Delete(dir, recursive: true);
+                    }
+                }
+            }
+
             for (var d = 0; d < set.Radix; d++)
             {
                 // A char from here down, not an int. Everything below formats it
@@ -97,24 +120,32 @@ internal static class Program
                     continue;
                 }
 
-                var target = Path.Combine(repo, "Assets", "Digits", set.Name, digit.ToString());
-                if (Directory.Exists(target))
-                {
-                    foreach (var stale in Directory.EnumerateFiles(target, "*.png"))
-                    {
-                        File.Delete(stale);
-                    }
-                }
-                Directory.CreateDirectory(target);
+                // Keying still produces PNG frames, because the islands pass
+                // needs pixels it can edit in place -- but they are staging
+                // now, not the product. The product is one packed mp4 per
+                // clip: colour in the top half, alpha as greyscale in the
+                // bottom, which is how alpha survives a codec that has none.
+                var setRoot = Path.Combine(repo, "Assets", "Digits", set.Name);
+                Directory.CreateDirectory(setRoot);
 
-                var frames = Convert(clip, target, set, height);
+                var target = Path.Combine(setRoot, $"{digit}.mp4");
+                var staging = Stage();
+
+                var frames = Convert(clip, staging, set, height);
                 if (frames == 0)
                 {
                     Console.Error.WriteLine($"   {digit}: ffmpeg produced nothing");
                     return 1;
                 }
 
-                var pruned = set.Islands ? KeepIslands(target, set) : 0;
+                var pruned = set.Islands ? KeepIslands(staging, set) : 0;
+
+                if (!Pack(staging, target))
+                {
+                    Console.Error.WriteLine($"   {digit}: packing failed");
+                    return 1;
+                }
+                Directory.Delete(staging, recursive: true);
 
                 // An idle clip is the digit at rest rather than changing, and it
                 // loops for as long as the digit holds. Optional: a set without
@@ -135,17 +166,11 @@ internal static class Program
                 var idleFrames = 0;
                 if (idleClip is not null)
                 {
-                    var idleTarget = Path.Combine(repo, "Assets", "Digits", set.Name, "idle", digit.ToString());
-                    if (Directory.Exists(idleTarget))
-                    {
-                        foreach (var stale in Directory.EnumerateFiles(idleTarget, "*.png"))
-                        {
-                            File.Delete(stale);
-                        }
-                    }
-                    Directory.CreateDirectory(idleTarget);
+                    Directory.CreateDirectory(Path.Combine(setRoot, "idle"));
+                    var idleTarget = Path.Combine(setRoot, "idle", $"{digit}.mp4");
+                    var idleStaging = Stage();
 
-                    idleFrames = Convert(idleClip, idleTarget, set, height);
+                    idleFrames = Convert(idleClip, idleStaging, set, height);
                     if (idleFrames == 0)
                     {
                         Console.Error.WriteLine($"   {digit}: ffmpeg produced no idle frames");
@@ -153,8 +178,15 @@ internal static class Program
                     }
                     if (set.Islands)
                     {
-                        KeepIslands(idleTarget, set);
+                        KeepIslands(idleStaging, set);
                     }
+
+                    if (!Pack(idleStaging, idleTarget))
+                    {
+                        Console.Error.WriteLine($"   {digit}: packing idle failed");
+                        return 1;
+                    }
+                    Directory.Delete(idleStaging, recursive: true);
                 }
 
                 Console.WriteLine(
@@ -166,13 +198,81 @@ internal static class Program
         }
 
         var all = Directory.Exists(Path.Combine(repo, "Assets", "Digits"))
-            ? Directory.EnumerateFiles(Path.Combine(repo, "Assets", "Digits"), "*.png", SearchOption.AllDirectories).ToArray()
+            ? Directory.EnumerateFiles(Path.Combine(repo, "Assets", "Digits"), "*.mp4", SearchOption.AllDirectories).ToArray()
             : [];
         var mb = all.Sum(f => new FileInfo(f).Length) / 1024.0 / 1024.0;
 
         Console.WriteLine();
-        Console.WriteLine($"{built} digits, {all.Length} frames, {mb:N0} MB, in {started.Elapsed.TotalSeconds:N0}s");
+        Console.WriteLine($"{built} digits, {all.Length} clips, {mb:N0} MB, in {started.Elapsed.TotalSeconds:N0}s");
         return 0;
+    }
+
+    /// <summary>A fresh staging folder for one clip's keyed frames.</summary>
+    private static string Stage()
+    {
+        var path = Path.Combine(Path.GetTempPath(), "ngu-art-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(path);
+        return path;
+    }
+
+    /// <summary>
+    /// Encode a staging folder of RGBA frames into one packed mp4: colour
+    /// stacked over alpha, H.264, 4:2:0.
+    /// </summary>
+    /// <remarks>
+    /// <para>The measurements behind every number here, so nobody retunes them
+    /// by feel: against the shipped PNG frames this packs 24 to 35 times
+    /// smaller. Quality was swept at crf 18, 15, 12 and 9 through the actual
+    /// Windows decoder — the colour error barely moves (10.29 to 9.84 on the
+    /// worst set, for triple the bytes), because the floor is 4:2:0 chroma
+    /// subsampling and not quantisation. So crf 18 is the operating point, and
+    /// paying more buys nothing. Encoding the chroma at full resolution
+    /// (yuv444p) would remove that floor, and Windows' decoder refuses the
+    /// profile outright.</para>
+    ///
+    /// <para>At the widget's render size the 4:2:0 loss is invisible —
+    /// compared side by side against the PNG originals over grey and over both
+    /// slabs. Alpha is untouched by subsampling, since it rides in the luma
+    /// plane: mean error under 1/255.</para>
+    ///
+    /// <para>No colour-range or matrix tags, deliberately. The Windows
+    /// converter compensates on its own; tagging full-range and asking for it
+    /// back measured strictly worse.</para>
+    /// </remarks>
+    private static bool Pack(string staging, string target)
+    {
+        var info = new ProcessStartInfo("ffmpeg")
+        {
+            RedirectStandardError = true,
+            UseShellExecute = false,
+        };
+        foreach (var a in new[]
+        {
+            "-y", "-loglevel", "error",
+            "-framerate", "24",
+            "-i", Path.Combine(staging, "%03d.png"),
+            "-filter_complex",
+            "[0:v]format=rgba,split=2[c][a];[c]format=gbrp[cc];" +
+            "[a]alphaextract,format=gbrp[aa];[cc][aa]vstack=inputs=2",
+            "-c:v", "libx264", "-preset", "veryslow", "-crf", "18",
+            "-pix_fmt", "yuv420p", "-g", "48",
+            target,
+        })
+        {
+            info.ArgumentList.Add(a);
+        }
+
+        using var ffmpeg = Process.Start(info)
+            ?? throw new InvalidOperationException("could not start ffmpeg — is it on PATH?");
+        var errors = ffmpeg.StandardError.ReadToEnd();
+        ffmpeg.WaitForExit();
+
+        if (ffmpeg.ExitCode != 0)
+        {
+            Console.Error.WriteLine(errors.Trim());
+            return false;
+        }
+        return File.Exists(target);
     }
 
     /// <summary>
@@ -184,7 +284,7 @@ internal static class Program
         string filter;
         if (set.Key == "alpha")
         {
-            filter = $"scale=-1:{height}";
+            filter = $"scale=-2:{height}";
         }
         else if (set.Key == "chroma")
         {
@@ -222,7 +322,7 @@ internal static class Program
             {
                 filter += $",geq=r='{Pull("r")}':g='g(X,Y)':b='{Pull("b")}':a='alpha(X,Y)'";
             }
-            filter += $",scale=-1:{height}";
+            filter += $",scale=-2:{height}";
         }
         else
         {
@@ -243,7 +343,7 @@ internal static class Program
                 : $"pow({ch}(X,Y)/255,1/{set.Lift})*255";
 
             filter = $"format=rgba,geq=r='{C("r")}':g='{C("g")}':b='{C("b")}':a='{alpha}'," +
-                     $"scale=-1:{height}";
+                     $"scale=-2:{height}";
         }
 
         var info = new ProcessStartInfo("ffmpeg")

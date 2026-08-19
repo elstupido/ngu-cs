@@ -6,6 +6,9 @@
     <UseWPF>true</UseWPF>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
+    <!-- One unsafe block, in Decode.Unpack: walking a video surface by its
+         pitch. Everything else stays verifiable. -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>Assets\ngu.ico</ApplicationIcon>
     <AssemblyName>ngu</AssemblyName>
@@ -36,6 +39,7 @@
          re-rendered while the game is running, and a resource baked into the
          assembly would need a rebuild for every take. -->
     <Content Include="Assets\**\*.png" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="Assets\**\*.mp4" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

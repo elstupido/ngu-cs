@@ -145,6 +145,16 @@ internal sealed class Film
             try
             {
                 var root = Path.Combine(AppContext.BaseDirectory, "Assets", "Digits", art);
+
+                // Packed art first, same order as Sequence. One frame, not the
+                // clip -- a preview should not pay for the other hundred and
+                // fifty frames it is never going to show.
+                var clip = Path.Combine(root, $"{digit}.mp4");
+                if (File.Exists(clip) && Decode.FirstFrame(clip, decodeWidth) is { } still)
+                {
+                    return still;
+                }
+
                 var folder = Path.Combine(root, digit.ToString());
                 var path = Directory.Exists(folder)
                     ? Directory.GetFiles(folder, "*.png").OrderBy(f => f).FirstOrDefault()
@@ -205,11 +215,24 @@ internal sealed class Film
     }
 
     /// <summary>
-    /// Decode a folder of numbered frames, or a lone png as a one-frame clip.
-    /// Null when there is neither.
+    /// Decode a clip: a packed mp4, a folder of numbered frames, or a lone png
+    /// as a one-frame clip. Null when there is none of the three.
     /// </summary>
+    /// <remarks>
+    /// The mp4 sits <i>beside</i> where the folder would be — <c>0.mp4</c>
+    /// against <c>0/</c> — so one probe serves transitions and idles alike.
+    /// It wins when both exist, because when both exist the folder is a
+    /// leftover from before the art was packed. The PNG paths stay for
+    /// graceful degradation, and because a hand-dropped folder of frames is
+    /// still the easiest way to try art out.
+    /// </remarks>
     private static IReadOnlyList<BitmapSource>? Sequence(string folder, string? still)
     {
+        if (File.Exists(folder + ".mp4") && Decode.Clip(folder + ".mp4") is { } packed)
+        {
+            return packed;
+        }
+
         var frames = Directory.Exists(folder)
             ? Directory.GetFiles(folder, "*.png").OrderBy(f => f).ToArray()
             : still is not null && File.Exists(still)
