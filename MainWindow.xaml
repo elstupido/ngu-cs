@@ -274,6 +274,26 @@
         </Border>
 
         <!--
+            The odometer: the number that never resets, reduced to its leading
+            digit and its magnitude's name. Bottom left, opposite the corner the
+            clock mode's number takes, and dressed identically — a DownOnly
+            Viewbox so the long names shrink to the window rather than escape
+            it. Collapsed until the first prestige births it, and while the
+            clock has the stage. No handlers: a press here drags and a click
+            toggles the view, the same as anywhere else on the body.
+        -->
+        <Viewbox x:Name="OdometerBox" Grid.Row="0" Grid.RowSpan="2"
+                 Height="15" MaxWidth="190" Stretch="Uniform" StretchDirection="DownOnly"
+                 HorizontalAlignment="Left" VerticalAlignment="Bottom"
+                 Margin="-8,0,0,-1"
+                 Visibility="Collapsed">
+            <TextBlock x:Name="Odometer"
+                       Text=""
+                       FontFamily="Sitka Display" FontSize="12"
+                       Opacity="0.8" />
+        </Viewbox>
+
+        <!--
             The window chrome, such as it is: the clock toggle and the close, in
             a row at the top right. Both are text glyphs rather than shapes —
             the close always has been, and Segoe MDL2 Assets makes the clock one

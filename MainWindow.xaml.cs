@@ -39,6 +39,21 @@ public partial class MainWindow : Window
     private BigInteger _scaled = BigInteger.One << Shift;
 
     /// <summary>
+    /// The odometer: the number that never resets, shifted like
+    /// <see cref="_scaled"/> so the two can move in the same integer steps.
+    /// </summary>
+    /// <remarks>
+    /// Zero means it does not exist yet. The first prestige births it at the
+    /// number's full value — everything climbed so far — and from then on
+    /// <see cref="Grow"/> feeds it exactly the increments the number earns, so
+    /// it records every step the number ever takes while prestige takes nothing
+    /// back off it. It is deliberately <b>not</b> "the number had it never been
+    /// reset": it grows by the number's gains, not at its own compounding pace,
+    /// which is what makes it an odometer rather than a second game.
+    /// </remarks>
+    private BigInteger _odometerScaled = BigInteger.Zero;
+
+    /// <summary>
     /// Bits of fraction carried below the number. Enough that the smallest
     /// increment anywhere on the curve is still comfortably non-zero at a value
     /// of one, which is where the divisor is largest relative to the number.
@@ -169,6 +184,7 @@ public partial class MainWindow : Window
         CloseButton.Foreground = new SolidColorBrush(_palette.Chrome);
         ClockButton.Foreground = new SolidColorBrush(_palette.Chrome);
         MiniNumber.Foreground = new SolidColorBrush(_palette.Magnitude);
+        Odometer.Foreground = new SolidColorBrush(_palette.Magnitude);
         PrestigeMark.Foreground = new SolidColorBrush(_palette.Chrome);
         _flare.Color = _palette.Rollover;
         Title = $"ngu — {_palette.Name}";
@@ -243,6 +259,8 @@ public partial class MainWindow : Window
             return;
         }
 
+        ShowOdometer();
+
         if (_expanded)
         {
             // Writing a big integer out in digits is the one operation that
@@ -308,6 +326,7 @@ public partial class MainWindow : Window
         Credits = _progress.Credits,
         Unlocked = _progress.UnlockedNames,
         HighestDecades = HighWater(),
+        Odometer = _odometerScaled.ToString(),
         Clock = _clockMode,
         Left = Left,
         Top = Top,
@@ -375,6 +394,18 @@ public partial class MainWindow : Window
         // yours" is part of what a save from before prestige existed is owed.
         _progress = Progression.Restore(save, _palette.Name);
         _highestDecades = Math.Max(0, save.HighestDecades);
+
+        if (BigInteger.TryParse(save.Odometer, out var odometer) && odometer > 0)
+        {
+            _odometerScaled = odometer;
+        }
+        else if (_progress.Prestiges > 0)
+        {
+            // A save that prestiged before the odometer existed. The least it
+            // can honestly read is the number as it stands plus one threshold
+            // per prestige counted — every reset climbed at least that far.
+            _odometerScaled = _scaled + _progress.Prestiges * (Progression.Threshold << Shift);
+        }
 
         // Quietly, so a save already past the threshold does not flare on
         // every launch — the flare marks the crossing, and this one is old news.
@@ -462,10 +493,20 @@ public partial class MainWindow : Window
         HighWater();
         _highestDecades = Math.Max(_highestDecades, Progression.ThresholdDecades);
 
+        // The first prestige births the odometer, at the number's full value:
+        // it IS every gain so far, so from here it only needs the increments,
+        // which Grow feeds it. Later prestiges have nothing to do — the
+        // odometer already holds everything this run added.
+        if (_odometerScaled.IsZero)
+        {
+            _odometerScaled = _scaled;
+        }
+
         _scaled = BigInteger.One << Shift;
         _prestigeReady = false;
         _progress.Prestige();
         MarkPrestige();
+        ApplyMode();
 
         // The same flare a rollover gets. The number just did the biggest thing
         // it will ever do; the least the widget can do is glow.
@@ -476,6 +517,7 @@ public partial class MainWindow : Window
         // Event-driven rather than waiting out the 90-second timer: prestige is
         // exactly the rare, meaningful moment the Steam guidance says to push on.
         Steam.SetStat("total_prestiges", _progress.Prestiges);
+        Steam.SetStat("total_decades", TotalDecades);
         Steam.Flush();
 
         OpenPicker();
@@ -609,11 +651,28 @@ public partial class MainWindow : Window
 
         Steam.SetStat("highest_decade", HighWater());
         Steam.SetStat("total_prestiges", _progress.Prestiges);
+        Steam.SetStat("total_decades", TotalDecades);
         Steam.Flush();
     }
 
     /// <summary>The most decades the number has ever reached, across prestiges.</summary>
     private int _highestDecades;
+
+    /// <summary>How many decades the current number has climbed, from 1.</summary>
+    /// <remarks>Off the bit length, like everything that asks how big the
+    /// number is more often than once — accurate to a sixth of a decade, which
+    /// every reader here either tolerates or floors away.</remarks>
+    private int CurrentDecades() =>
+        Math.Max(0, (int)((_scaled.GetBitLength() - Shift) * LogTwo));
+
+    /// <summary>
+    /// Decades of the never-reset number, for the stat: the odometer once it
+    /// exists, and the number itself before any prestige has split the two.
+    /// </summary>
+    private int TotalDecades =>
+        _odometerScaled.IsZero
+            ? CurrentDecades()
+            : Math.Max(0, (int)((_odometerScaled.GetBitLength() - Shift) * LogTwo));
 
     /// <summary>
     /// Refresh the high-water mark from the number as it stands, and read it.
@@ -626,9 +685,31 @@ public partial class MainWindow : Window
     /// </remarks>
     private int HighWater()
     {
-        var decades = (int)((_scaled.GetBitLength() - Shift) * LogTwo);
-        _highestDecades = Math.Max(_highestDecades, Math.Max(0, decades));
+        _highestDecades = Math.Max(_highestDecades, CurrentDecades());
         return _highestDecades;
+    }
+
+    /// <summary>
+    /// The odometer as it shows: the leftmost significant digit and the name,
+    /// nothing else.
+    /// </summary>
+    /// <remarks>
+    /// One digit deliberately — "4 QUINTILLION" for a value of 409 quintillion.
+    /// This is a lifetime odometer, not a readout: the order of magnitude is
+    /// the story, and the main number is there for anyone who wants digits.
+    /// Refreshed every tick like the magnitude label above it; the string only
+    /// actually changes when a decade rolls, which at this size is rarely.
+    /// </remarks>
+    private void ShowOdometer()
+    {
+        if (_odometerScaled.IsZero)
+        {
+            return;
+        }
+
+        var (mantissa, magnitude) = Naming.Summarise(
+            _odometerScaled >> Shift, Naming.FewestFigures, _palette.Radix);
+        Odometer.Text = magnitude.Length == 0 ? mantissa : $"{mantissa[0]} {magnitude}";
     }
 
     protected override void OnClosing(CancelEventArgs e)
@@ -681,7 +762,16 @@ public partial class MainWindow : Window
         // Truncating division only ever rounds the gain down, and by less than
         // one part in the increment — invisible against a number this size, and
         // it can never round to zero because of the fraction the shift carries.
-        _scaled += _scaled / new BigInteger(Math.Max(1.0, divisor));
+        var gain = _scaled / new BigInteger(Math.Max(1.0, divisor));
+        _scaled += gain;
+
+        // The odometer takes the same step, whole — in step with the number is
+        // its entire definition. One add against a number already in hand, so
+        // the tick pays nothing it was not already paying for the division.
+        if (!_odometerScaled.IsZero)
+        {
+            _odometerScaled += gain;
+        }
     }
 
     /// <summary>Draw every digit, as type.</summary>
@@ -972,6 +1062,13 @@ public partial class MainWindow : Window
         MagnitudeBox.Visibility = _expanded ? Visibility.Collapsed : Visibility.Visible;
         FullNumber.Visibility = _expanded ? Visibility.Visible : Visibility.Collapsed;
         MiniNumberHit.Visibility = _clockMode ? Visibility.Visible : Visibility.Collapsed;
+
+        // The odometer rides along with the number's views, summary and
+        // expanded both, but leaves the clock its stage — and does not exist
+        // at all until the first prestige has given it a value.
+        OdometerBox.Visibility = !_odometerScaled.IsZero && !_clockMode
+            ? Visibility.Visible
+            : Visibility.Collapsed;
 
         // The toggle glows a little while it is on. The clock on screen already
         // says which mode this is; the icon only has to agree.

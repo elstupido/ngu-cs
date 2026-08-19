@@ -65,6 +65,20 @@ internal sealed record Save
     /// </remarks>
     public int HighestDecades { get; init; }
 
+    /// <summary>
+    /// The odometer: the number that never resets. Shifted and in decimal,
+    /// exactly like <see cref="Scaled"/>.
+    /// </summary>
+    /// <remarks>
+    /// Born at the first prestige with the number's full value, and fed exactly
+    /// the increments the number earns from then on — so it reads as everything
+    /// ever climbed, and a prestige takes nothing off it. "0" until then: a
+    /// player who never prestiges never has one. Missing from a save that
+    /// prestiged before the odometer existed, which heals to the least it could
+    /// honestly read — the number as it stands plus one threshold per prestige.
+    /// </remarks>
+    public string Odometer { get; init; } = "";
+
     /// <summary>Whether the widget was left showing the clock.</summary>
     /// <remarks>
     /// Same reasoning as the position below: a widget that reopens as a number
