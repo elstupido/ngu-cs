@@ -131,6 +131,36 @@
     "note": "Server halls, sixteen of them: 0 to F, so the builder looks for A to F as well and the skin reads the number in base sixteen. Dark art on a bright screen, which keys cleanly and then needs Ferro's light slab to be legible against. The despill is restricted to edges here: the racks are lit by violet and magenta lamps that the full despill could not tell from screen bleed, and flattened to grey along with it."
   },
   {
+    "name": "Wizard",
+    "source": "wizard",
+    "key": "chroma",
+    "chroma": "0xE202EC",
+    "note": "Enamelled teal numerals with wizard hats, moons and hanging lanterns. Nothing in the art is anywhere near the screen colour, so the full despill costs it almost nothing -- measured at 0.3% mean saturation across the digit -- and it keeps the default."
+  },
+  {
+    "name": "Snake",
+    "source": "snake",
+    "key": "chroma",
+    "chroma": "0xEB03F2",
+    "note": "Snakes coiled into numerals. The brightest screen of these four at EB03F2, and the greens and browns sit far enough from it that the full despill only reaches the red banding on the 1 and the 8, at 0.7% mean saturation. Default despill."
+  },
+  {
+    "name": "Castle",
+    "source": "castle",
+    "key": "chroma",
+    "despill": "edges",
+    "chroma": "0xDB04E7",
+    "note": "Stone keeps with lit windows, banners and tiny knights on the battlements. Despill restricted to edges: the mean cost of the full one is small, but it takes some banner pixels all the way to grey, and stone has nothing to spare."
+  },
+  {
+    "name": "Sumo",
+    "source": "sumo",
+    "key": "chroma",
+    "despill": "edges",
+    "chroma": "0xDA01D6",
+    "note": "Wrestlers under wooden dohyo arches, purple noren curtains and cherry blossom. A ninth distinct magenta, and the least blue of the lot at DA01D6. Despill restricted to edges, and this is the set that most needs it -- the blossom and the curtains are the screen's own colour, and the full despill flattened 37% of the digit to reclaim them, worse than Hex did."
+  },
+  {
     "name": "Ferro",
     "source": "ferro",
     "key": "chroma",

@@ -507,6 +507,92 @@ public sealed record Palette
             PopScale = 0.34,
         },
 
+        // Enamelled teal numerals with hats, moons and hanging lanterns. The
+        // slab goes teal to match rather than to contrast: the art is one strong
+        // colour and a neutral backdrop made it look like a sticker.
+        new Palette
+        {
+            Name = "Wizard",
+            Art = "Wizard",
+            Tint = 0x681E1A08,
+            Magnitude = Color.FromRgb(0x7C, 0xD8, 0xD0),
+            Chrome = Color.FromRgb(0xA0, 0xE0, 0xD8),
+            Rollover = Color.FromRgb(0x60, 0xF0, 0xE0),
+            HueBase = 174,
+            HueSpread = 22,
+            HueDrift = 0.14,
+            Saturation = 0.52,
+            Lightness = 0.72,
+            WaveAmplitude = 2.8,
+            WaveSpeed = 1.3,
+            PopScale = 0.32,
+        },
+
+        // Snakes coiled into numerals.
+        new Palette
+        {
+            Name = "Snake",
+            Art = "Snake",
+            Tint = 0x6A0A1610,
+            Magnitude = Color.FromRgb(0xB8, 0xC0, 0x70),
+            Chrome = Color.FromRgb(0xC8, 0xCC, 0x90),
+            Rollover = Color.FromRgb(0x9C, 0xE0, 0x50),
+            HueBase = 76,
+            HueSpread = 20,
+            HueDrift = 0.12,
+            Saturation = 0.50,
+            Lightness = 0.62,
+            // The widest wave and the longest phase of any skin. Everything
+            // else here uses the wave as a drift; this one is the only art
+            // where a travelling ripple along the row is what the subject
+            // actually does.
+            WaveAmplitude = 4.0,
+            WaveSpeed = 1.8,
+            WavePhase = 0.55,
+            PopScale = 0.26,
+        },
+
+        // Stone keeps with lit windows, banners and knights on the battlements.
+        new Palette
+        {
+            Name = "Castle",
+            Art = "Castle",
+            Tint = 0x6C1C1614,
+            Magnitude = Color.FromRgb(0xC8, 0xB4, 0x8C),
+            Chrome = Color.FromRgb(0xD4, 0xC4, 0xA4),
+            Rollover = Color.FromRgb(0xFF, 0xC0, 0x70),
+            HueBase = 38,
+            HueSpread = 12,
+            HueDrift = 0.06,
+            Saturation = 0.34,
+            Lightness = 0.70,
+            // Masonry does not sway. Nearly all of the motion here is the pop.
+            WaveAmplitude = 1.0,
+            WaveSpeed = 1.2,
+            PopScale = 0.24,
+        },
+
+        // Wrestlers under wooden arches, purple curtains and cherry blossom.
+        new Palette
+        {
+            Name = "Sumo",
+            Art = "Sumo",
+            Tint = 0x6A18121E,
+            Magnitude = Color.FromRgb(0xE8, 0xA8, 0xB8),
+            Chrome = Color.FromRgb(0xF0, 0xC8, 0xD0),
+            Rollover = Color.FromRgb(0xFF, 0xB0, 0x60),
+            HueBase = 340,
+            HueSpread = 18,
+            HueDrift = 0.10,
+            Saturation = 0.42,
+            Lightness = 0.74,
+            // The biggest pop in the set, against the smallest drift. Weight
+            // that moves suddenly reads as weight; weight that sways does not.
+            WaveAmplitude = 2.2,
+            WaveSpeed = 1.1,
+            PopScale = 0.38,
+        },
+
         // Server halls, counted the way a machine would count them. The only
         // skin that changes what the number *says* rather than how it looks:
         // sixteen digits, so the clips run 0 to F and wrap F to 0, and the
