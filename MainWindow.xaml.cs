@@ -224,8 +224,8 @@ public partial class MainWindow : Window
         // comparison settles it. Once set this stays set until a prestige
         // clears it, so the compare runs for minutes out of a lifetime of ticks.
         if (!_prestigeReady
-            && (_scaled.GetBitLength() - Shift) * LogTwo >= Progression.ThresholdDecades - 0.2
-            && Progression.Ready(Value))
+            && (_scaled.GetBitLength() - Shift) * LogTwo >= _progress.ThresholdDecades - 0.2
+            && _progress.Ready(Value))
         {
             _prestigeReady = true;
             _rollover = 1.0;
@@ -401,15 +401,16 @@ public partial class MainWindow : Window
         }
         else if (_progress.Prestiges > 0)
         {
-            // A save that prestiged before the odometer existed. The least it
-            // can honestly read is the number as it stands plus one threshold
-            // per prestige counted — every reset climbed at least that far.
-            _odometerScaled = _scaled + _progress.Prestiges * (Progression.Threshold << Shift);
+            // A save that prestiged before the odometer existed — which is also
+            // before the ladder, when every prestige was priced at the steady
+            // rung. The least it can honestly read is the number as it stands
+            // plus that rung once per prestige counted.
+            _odometerScaled = _scaled + _progress.Prestiges * (Progression.SteadyThreshold << Shift);
         }
 
         // Quietly, so a save already past the threshold does not flare on
         // every launch — the flare marks the crossing, and this one is old news.
-        _prestigeReady = Progression.Ready(Value);
+        _prestigeReady = _progress.Ready(Value);
 
         // The clock comes back like everything else on the window. ApplyMode
         // runs after this, in the constructor, so the restored mode is on
@@ -483,15 +484,16 @@ public partial class MainWindow : Window
     {
         // The menu only enables this at the threshold, but a stale menu is two
         // clicks from vaporising a month of growth — cheap to make certain.
-        if (!Progression.Ready(Value))
+        if (!_progress.Ready(Value))
         {
             return;
         }
 
-        // The one thing known for certain here is that the threshold was
-        // reached, and HighWater's estimate can read a sixth of a decade low.
+        // The one thing known for certain here is that this rung was reached,
+        // and HighWater's estimate can read a sixth of a decade low. Read
+        // before the prestige is counted, while it is still this rung.
         HighWater();
-        _highestDecades = Math.Max(_highestDecades, Progression.ThresholdDecades);
+        _highestDecades = Math.Max(_highestDecades, _progress.ThresholdDecades);
 
         // The first prestige births the odometer, at the number's full value:
         // it IS every gain so far, so from here it only needs the increments,
@@ -545,7 +547,7 @@ public partial class MainWindow : Window
     /// </remarks>
     private void MarkPrestige()
     {
-        var ready = Progression.Ready(Value);
+        var ready = _progress.Ready(Value);
         var spendable = _progress.Credits > 0 && _progress.Locked.Count > 0;
 
         PrestigeMark.Text = _progress.Prestiges > 0 ? $"★ {_progress.Prestiges}" : "★";
@@ -1379,7 +1381,7 @@ public partial class MainWindow : Window
         }
 
         var locked = _progress.Locked.Count;
-        var ready = Progression.Ready(Value);
+        var ready = _progress.Ready(Value);
 
         // The entry says what it will do, not what it is called, because it is
         // one click from doing it. While the number is still short of the
@@ -1388,7 +1390,7 @@ public partial class MainWindow : Window
         // next one is waiting for.
         _prestigeItem.IsEnabled = ready;
         _prestigeItem.Header = !ready
-            ? $"Prestige — at {Progression.ThresholdName}"
+            ? $"Prestige — at {_progress.ThresholdName}"
             : locked > 0
                 ? "Reset the number to 1, unlock a skin"
                 : "Reset the number to 1, bank an unlock";

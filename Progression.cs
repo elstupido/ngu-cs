@@ -7,11 +7,12 @@ namespace Ngu;
 /// </summary>
 /// <remarks>
 /// <para>The game's one piece of long-term progression. Once the number reaches
-/// <see cref="Threshold"/> the player may prestige: the number goes back to 1 —
-/// one, not zero, because growth is <c>v += v / n</c> and a zero would sit at
-/// zero forever — and they earn the right to unlock one locked skin. The skins
-/// are the whole reward. Prestige grants no multiplier and bends no curve; the
-/// pace of this game belongs to <see cref="Pacing"/> and nothing else moves it.</para>
+/// the next rung of the <see cref="Ladder"/> the player may prestige: the
+/// number goes back to 1 — one, not zero, because growth is <c>v += v / n</c>
+/// and a zero would sit at zero forever — and they earn the right to unlock one
+/// locked skin. The skins are the whole reward. Prestige grants no multiplier
+/// and bends no curve; the pace of this game belongs to <see cref="Pacing"/>
+/// and nothing else moves it.</para>
 ///
 /// <para>The unlock is banked as a <see cref="Credits">credit</see> rather than
 /// granted at the moment of prestige, so closing the picker without choosing —
@@ -20,24 +21,57 @@ namespace Ngu;
 /// </remarks>
 internal sealed class Progression
 {
-    /// <summary>Decades in the threshold: a Decillion is 10^33.</summary>
-    public const int ThresholdDecades = 33;
-
     /// <summary>
-    /// Where the prestige option opens up.
+    /// The prestige thresholds, in decades, by how many prestiges are already
+    /// behind the player: a Million first, a hundred Billion second, and a
+    /// Decillion for the third and every one after.
     /// </summary>
     /// <remarks>
-    /// About five and a half hours of Normal on the current curve — an afternoon
-    /// per skin, and the full set a few weeks of the widget being left to run.
-    /// Held as a value rather than a bit-length estimate, so the option appears
-    /// at exactly the number the menu names and not a sixth of a decade to
-    /// either side of it.
+    /// A ramp rather than a flat gate. On Normal the first unlock lands in
+    /// about an hour, the second inside an afternoon, and only then does the
+    /// game settle into the five-and-a-half-hour rhythm — a player meets the
+    /// picker on day one instead of after a full working day of widget.
     /// </remarks>
-    public static readonly BigInteger Threshold = BigInteger.Pow(10, ThresholdDecades);
+    private static readonly int[] Ladder = [6, 11, 33];
 
-    /// <summary>"Decillion" — derived from the same constant the check uses,
-    /// so the menu cannot drift from the arithmetic.</summary>
-    public static string ThresholdName => Naming.Tier(ThresholdDecades / 3);
+    /// <summary>Decades in the next threshold — this player's current rung.</summary>
+    public int ThresholdDecades => Ladder[Math.Min(Prestiges, Ladder.Length - 1)];
+
+    /// <summary>
+    /// Where the prestige option opens up next.
+    /// </summary>
+    /// <remarks>
+    /// Held as a value rather than a bit-length estimate, so the option appears
+    /// at exactly the number the star's menu names and not a sixth of a decade
+    /// to either side of it.
+    /// </remarks>
+    public BigInteger Threshold => BigInteger.Pow(10, ThresholdDecades);
+
+    /// <summary>
+    /// The ladder's last rung, which every prestige from the third repeats.
+    /// </summary>
+    /// <remarks>
+    /// Also the rung every save from before the ladder existed prestiged
+    /// against, which is why the odometer's healing arithmetic wants it by
+    /// name rather than asking for the current rung.
+    /// </remarks>
+    public static readonly BigInteger SteadyThreshold = BigInteger.Pow(10, Ladder[^1]);
+
+    /// <summary>
+    /// "Million", "100 Billion", "Decillion" — derived from the same rung the
+    /// check uses, so the star's menu cannot drift from the arithmetic. The
+    /// mantissa only appears when the rung is not a power of a thousand, since
+    /// "1 Million" is not how anyone says Million.
+    /// </summary>
+    public string ThresholdName
+    {
+        get
+        {
+            var name = Naming.Tier(ThresholdDecades / 3);
+            var over = ThresholdDecades % 3;
+            return over == 0 ? name : $"{BigInteger.Pow(10, over)} {name}";
+        }
+    }
 
     /// <summary>
     /// What a fresh game starts with: every type skin, and five of the art sets
@@ -115,8 +149,8 @@ internal sealed class Progression
     /// </summary>
     public string[] UnlockedNames => _unlocked.Order(StringComparer.Ordinal).ToArray();
 
-    /// <summary>Has the number arrived at the threshold?</summary>
-    public static bool Ready(BigInteger value) => value >= Threshold;
+    /// <summary>Has the number arrived at this player's next threshold?</summary>
+    public bool Ready(BigInteger value) => value >= Threshold;
 
     /// <summary>Count the reset. The unlock it earns is banked as a credit.</summary>
     public void Prestige()

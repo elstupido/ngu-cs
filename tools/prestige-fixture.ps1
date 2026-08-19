@@ -2,17 +2,20 @@
 .SYNOPSIS
     Drop the number just below the prestige threshold and launch the widget
     against a throwaway save, for testing the prestige flow without waiting
-    five and a half hours for it.
+    hours for it.
 
 .DESCRIPTION
     Writes a fixture save and points NGU_SAVE at it, so the player's real save
     at %APPDATA%\ngu\save.json is never touched. That protection is the whole
     reason NGU_SAVE exists -- see the remarks on Saves.Path.
 
-    How far below the threshold is given in SECONDS OF PLAY, not in digits,
-    because that is the thing actually worth choosing: the pace at a Decillion
-    is 2 ticks a second against 900 a decade, so a decade takes 450 seconds on
-    Normal and the offset is computed from there and from the difficulty.
+    The threshold is a ladder by prestiges already done (a Million, then 100
+    Billion, then a Decillion for good), so -Prestiges also picks which rung
+    the fixture aims at.
+
+    How far below that rung is given in SECONDS OF PLAY, not in digits,
+    because that is the thing actually worth choosing: pace varies by rung, so
+    the offset is computed from the rung's pace and the difficulty.
 
 .EXAMPLE
     .\tools\prestige-fixture.ps1
@@ -65,11 +68,17 @@ if ([IO.Path]::GetFullPath($Save) -eq [IO.Path]::GetFullPath($real)) {
 }
 
 # --- where the number goes ------------------------------------------------
-# Threshold is 10^33. Pace at 33 decades is 2.0 ticks/sec (Pacing.Anchors),
-# scaled by difficulty, against 900 ticks per decade (Pacing.TicksPerDecade).
-$thresholdDecades = 33
+# The threshold is a ladder by prestiges already done -- Progression.Ladder: a
+# Million first, a hundred Billion second, a Decillion from then on. The pace
+# at each rung comes from Pacing's anchors: 1.20 at 6 decades exactly, 2.00 at
+# 33 exactly, and 1.319 at 11 off the geometric curve between them. Scaled by
+# difficulty, against 900 ticks per decade (Pacing.TicksPerDecade).
+$rung = [Math]::Min($Prestiges, 2)
+$thresholdDecades = @(6, 11, 33)[$rung]
+$paceAtRung = @(1.20, 1.319, 2.00)[$rung]
+$rungName = @('a Million', '100 Billion', 'a Decillion')[$rung]
 $speed = @{ Easy = 2.00; Normal = 1.00; Hard = 0.50; Nightmare = 0.25 }[$Difficulty]
-$secondsPerDecade = 900.0 / (2.00 * $speed)
+$secondsPerDecade = 900.0 / ($paceAtRung * $speed)
 
 $decades = if ($Ready) { $thresholdDecades } else { $thresholdDecades - ($Seconds / $secondsPerDecade) }
 
@@ -105,7 +114,7 @@ if ($unlocked -notcontains $Skin) { $unlocked += $Skin }
 } | ConvertTo-Json | Set-Content -Path $Save -Encoding utf8
 
 $short = "{0:N3}e{1}" -f $mantissa, [int]$exponent
-Write-Host "number    $short  ($([Math]::Round($thresholdDecades - $decades, 4)) decades below a Decillion)"
+Write-Host "number    $short  ($([Math]::Round($thresholdDecades - $decades, 4)) decades below $rungName)"
 if (-not $Ready) {
     Write-Host "arrives   ~$Seconds s of $Difficulty (a decade takes $secondsPerDecade s)"
 } else {
