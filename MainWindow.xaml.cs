@@ -168,7 +168,7 @@ public partial class MainWindow : Window
         // digits simply changing a moment late.
         var request = ++_skinRequest;
         var wanted = _palette;
-        var film = await Film.LoadAsync(wanted.Art);
+        var film = await Film.LoadAsync(wanted.Art, wanted.Radix);
 
         if (request != _skinRequest)
         {
@@ -208,15 +208,16 @@ public partial class MainWindow : Window
 
         if (_expanded)
         {
-            // `ToString()` on a big integer is the one operation that becomes
-            // ruinous with size — three orders of magnitude dearer than a tick
-            // at a million digits. It is confined to this branch deliberately:
-            // the summary view never calls it, so an idle widget never pays it.
-            ShowEveryDigit(Value.ToString());
+            // Writing a big integer out in digits is the one operation that
+            // becomes ruinous with size — three orders of magnitude dearer than
+            // a tick at a million digits. It is confined to this branch
+            // deliberately: the summary view never calls it, so an idle widget
+            // never pays it.
+            ShowEveryDigit(Naming.Digits(Value, _palette.Radix));
             return;
         }
 
-        var (mantissa, magnitude) = Naming.Summarise(Value, FitFigures());
+        var (mantissa, magnitude) = Naming.Summarise(Value, FitFigures(), _palette.Radix);
         Magnitude.Text = magnitude;
 
         // A rollover is the number gaining a digit — 999 to 1,000, and every
@@ -713,10 +714,13 @@ public partial class MainWindow : Window
         var glyphHeight = GlyphSize * 1.35;
         var budget = glyphHeight * viewport / GlyphCap;
 
+        // The upper bound is the skin's, not a constant: how many figures a
+        // double can honestly carry depends on how much each digit is worth, so
+        // a hexadecimal skin is held to seven where a decimal one gets nine.
         return _figures = Math.Clamp(
             (int)Math.Floor((budget - glyphHeight * NominalPoint) / (glyphHeight * NominalDigit)),
             Naming.FewestFigures,
-            Naming.MostFigures);
+            Naming.MostFigures(_palette.Radix));
     }
 
     /// <summary>
@@ -797,12 +801,6 @@ public partial class MainWindow : Window
         }
 
         return Math.Max(size, Smallest);
-    }
-
-    private int DigitCount()
-    {
-        var value = Value;
-        return value.IsZero ? 1 : (int)Math.Floor(BigInteger.Log10(value)) + 1;
     }
 
     // ========================================================================

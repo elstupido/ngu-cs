@@ -73,8 +73,14 @@ internal static class Program
 
             Console.WriteLine($"== {set.Name}  ({set.Key} key, from art/sources/{set.Source})");
 
-            for (var digit = 0; digit <= 9; digit++)
+            for (var d = 0; d < set.Radix; d++)
             {
+                // A char from here down, not an int. Everything below formats it
+                // into a glob or a folder name and neither cares which it is,
+                // which is the whole reason base sixteen needed no other change
+                // in this file.
+                var digit = Alphabet[d];
+
                 // Clips are transitions and say so in their names:
                 // `fire_3_to_4.mp4` runs from a 3 to a 4, so it is digit 3's
                 // clip — a clip is named for the digit it *leaves*. Any prefix
@@ -185,18 +191,38 @@ internal static class Program
             // colorkey works in RGB, which matters: chromakey ignores luma and
             // would take grey-purple smoke along with a magenta screen.
             //
-            // Then despill. Magenta is high red and blue over low green, so any
+            // Then despill. Magenta is high red and blue over low green, so a
             // surviving pixel where both tower over green is background bleed on
             // a semi-transparent edge — pull them toward green or every edge
             // keeps a pink rim.
-            const string Despill =
-                "r='if(gt(min(r(X,Y),b(X,Y)),g(X,Y)),g(X,Y)+(r(X,Y)-g(X,Y))*0.35,r(X,Y))'" +
-                ":g='g(X,Y)'" +
-                ":b='if(gt(min(r(X,Y),b(X,Y)),g(X,Y)),g(X,Y)+(b(X,Y)-g(X,Y))*0.35,b(X,Y))'" +
-                ":a='alpha(X,Y)'";
+            //
+            // The trouble is that the test describes the screen colour, and some
+            // art is that colour on purpose. Hex is a server hall lit by violet
+            // and magenta lamps, and every one of them was being flattened to
+            // grey alongside the bleed. Nothing about the colour separates them,
+            // because there is nothing to separate.
+            //
+            // What does separate them is alpha. A pixel that is genuinely a
+            // blend of art and screen cannot be fully opaque; a solid pixel is
+            // just art, whatever colour it happens to be. That is what "edges"
+            // adds, and it is the setting to reach for on art that carries its
+            // own magenta. "full" is the original and stays the default, because
+            // twenty-odd sets were keyed against it.
+            var bleeding = set.Despill switch
+            {
+                "edges" => "gt(min(r(X,Y),b(X,Y)),g(X,Y))*lt(alpha(X,Y),250)",
+                _ => "gt(min(r(X,Y),b(X,Y)),g(X,Y))",
+            };
 
-            filter = $"format=rgba,colorkey={set.Chroma}:{set.Similarity}:{set.Blend}," +
-                     $"geq={Despill},scale=-1:{height}";
+            string Pull(string ch) =>
+                $"if({bleeding},g(X,Y)+({ch}(X,Y)-g(X,Y))*0.35,{ch}(X,Y))";
+
+            filter = $"format=rgba,colorkey={set.Chroma}:{set.Similarity}:{set.Blend}";
+            if (set.Despill != "off")
+            {
+                filter += $",geq=r='{Pull("r")}':g='g(X,Y)':b='{Pull("b")}':a='alpha(X,Y)'";
+            }
+            filter += $",scale=-1:{height}";
         }
         else
         {
@@ -438,6 +464,14 @@ internal static class Program
         return i >= 0 && i + 1 < args.Length ? args[i + 1] : null;
     }
 
+    /// <summary>
+    /// Digit characters, in value order. The same string as
+    /// <c>Naming.Alphabet</c> in the game, kept separately rather than shared:
+    /// this tool builds headless and pulling in a game source file to save one
+    /// line would be the wrong trade.
+    /// </summary>
+    private const string Alphabet = "0123456789ABCDEF";
+
     private static readonly JsonSerializerOptions Json = new()
     {
         PropertyNameCaseInsensitive = true,
@@ -454,6 +488,14 @@ internal sealed record ArtSet
     /// <summary>Folder under art/sources holding this set's clips.</summary>
     public required string Source { get; init; }
 
+    /// <summary>
+    /// How many digits the set has. Ten unless it says otherwise; sixteen means
+    /// clips named for A to F as well, and a skin that reads the number in that
+    /// base. Must match the <c>Radix</c> on the matching entry in
+    /// <c>Palette.All</c>, or the game will ask for art that was never built.
+    /// </summary>
+    public int Radix { get; init; } = 10;
+
     /// <summary><c>luma</c>, <c>chroma</c> or <c>alpha</c>.</summary>
     public required string Key { get; init; }
 
@@ -465,6 +507,19 @@ internal sealed record ArtSet
 
     public double Similarity { get; init; } = 0.30;
     public double Blend { get; init; } = 0.10;
+
+    /// <summary>
+    /// How much of the surviving magenta to pull back toward green:
+    /// <c>full</c>, <c>edges</c>, or <c>off</c>.
+    /// </summary>
+    /// <remarks>
+    /// <c>full</c> is the default and what every set before Hex was keyed
+    /// against. <c>edges</c> restricts it to part-transparent pixels, which is
+    /// where screen bleed actually lives, and is what art with magenta of its
+    /// own needs. <c>off</c> leaves the colour completely alone and accepts
+    /// whatever rim the key leaves behind.
+    /// </remarks>
+    public string Despill { get; init; } = "full";
 
     /// <summary>Luma key: brightness below which a pixel is fully transparent.</summary>
     public int Floor { get; init; } = 44;

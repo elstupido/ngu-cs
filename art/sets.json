@@ -122,6 +122,15 @@
     "note": "White wake trails strung with gems. The bluest screen of the lot at CC, where most sit near E8. No idle clips."
   },
   {
+    "name": "Hex",
+    "source": "hex",
+    "key": "chroma",
+    "chroma": "0xE808EB",
+    "radix": 16,
+    "despill": "edges",
+    "note": "Server halls, sixteen of them: 0 to F, so the builder looks for A to F as well and the skin reads the number in base sixteen. Dark art on a bright screen, which keys cleanly and then needs Ferro's light slab to be legible against. The despill is restricted to edges here: the racks are lit by violet and magenta lamps that the full despill could not tell from screen bleed, and flattened to grey along with it."
+  },
+  {
     "name": "Ferro",
     "source": "ferro",
     "key": "chroma",

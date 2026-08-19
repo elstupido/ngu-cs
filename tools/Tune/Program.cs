@@ -19,7 +19,9 @@ internal static class Program
 
     private static int Main()
     {
-        var failures = Names() + Summaries();
+        var failures = Names() + Collisions() + Summaries() + Bases() + Precision();
+        Hex();
+        Widths();
         Simulate(Difficulty.Default);
         Difficulties();
         Console.WriteLine();
@@ -84,6 +86,10 @@ internal static class Program
             (27,   "Sesvigintillion"),    // se offers s or x, viginti takes s
             (28,   "Septemvigintillion"), // ...and takes m from septe, not n
             (87,   "Sexoctogintillion"),  // octoginta takes x instead
+            (84,   "Tresoctogintillion"),  // tre fires on octoginta's x, inserts s
+            (104,  "Trescentillion"),      // ...and on centi's, which is the one
+            (301,  "Trecentillion"),       // that would otherwise collide with this
+            (804,  "Tresoctingentillion"),
             (101,  "Centillion"),
             (1000, "Novenonagintanongentillion"),
             (1001, "Millinillion"),       // composition begins
@@ -149,7 +155,7 @@ internal static class Program
         var narrow = BigInteger.Parse("4091234567890123456");   // mantissa 4.09, floor of 1
         foreach (var value in new[] { wide, narrow })
         {
-            for (var f = Naming.FewestFigures; f <= Naming.MostFigures; f++)
+            for (var f = Naming.FewestFigures; f <= Naming.MostFigures(10); f++)
             {
                 var (m, _) = Naming.Summarise(value, f);
                 var significant = m.Replace(".", "").TrimStart('0').Length;
@@ -177,6 +183,296 @@ internal static class Program
             Console.WriteLine($"  {(ok ? " " : "!")} {got,-22}" + (ok ? "" : $"   EXPECTED {expect}"));
         }
         return failed;
+    }
+
+    /// <summary>
+    /// How often the mantissa shows more figures than it was asked for.
+    /// </summary>
+    /// <remarks>
+    /// <para>It happens when the mantissa lands a hair under a power of the
+    /// radix: <c>Math.Pow</c> returns 255.99999 where the value is exactly 256,
+    /// so the integer part is measured as two digits, two decimals are allotted
+    /// to make four figures, and then the rounding carries back up to three
+    /// integer digits — <c>100.00</c>, which is five. The count of figures is
+    /// decided before the rounding that can change it.</para>
+    ///
+    /// <para>This is not new and is not about the radix; it is measured here for
+    /// both, so the size of it is known rather than assumed. It only ever adds a
+    /// digit, never drops one, and only within a hair of an exact power.</para>
+    /// </remarks>
+    private static void Widths()
+    {
+        Console.WriteLine();
+        // Spread() deliberately includes an all-nines value, which is the case
+        // that provokes this every time, so the rate below is a worst case and
+        // not a frequency anyone would meet by playing.
+        Console.WriteLine("mantissas wider than asked for (adversarial sample)");
+
+        foreach (var radix in new[] { 10, 16 })
+        {
+            var asked = 0;
+            var over = 0;
+
+            for (var e = 4; e <= 2000; e++)
+            {
+                foreach (var value in Spread(e))
+                {
+                    for (var f = 3; f <= Naming.MostFigures(radix); f++)
+                    {
+                        var (m, _) = Naming.Summarise(value, f, radix);
+                        var whole = m.Split('.')[0].Length;
+                        var significant = m.Replace(".", "").Length;
+                        asked++;
+                        if (significant > Math.Max(f, whole))
+                        {
+                            over++;
+                        }
+                    }
+                }
+            }
+
+            Console.WriteLine($"    base {radix,-3} {over} of {asked}  ({100.0 * over / asked:F2}%)");
+        }
+    }
+
+    /// <summary>
+    /// No two magnitudes may share a name.
+    /// </summary>
+    /// <remarks>
+    /// The whole elision apparatus exists for this and nothing else, so it is
+    /// worth checking directly rather than inferring from a handful of spellings.
+    /// It found one: <c>tre</c> was matching only on <c>s</c>, which made the
+    /// 103rd zillion <i>trecentillion</i> and gave it the 300th's name. Six
+    /// thousand tiers covers base two out past 10^5000, which is further than
+    /// any of the bases can reach.
+    /// </remarks>
+    private static int Collisions()
+    {
+        var seen = new Dictionary<string, int>();
+        var clashes = 0;
+
+        Console.WriteLine();
+        Console.WriteLine("magnitude names, all distinct");
+        for (var tier = 1; tier <= 6000; tier++)
+        {
+            var name = Naming.Tier(tier);
+            if (seen.TryGetValue(name, out var first))
+            {
+                clashes++;
+                if (clashes <= 5)
+                {
+                    Console.WriteLine($"  ! tier {first} and tier {tier} are both {name}");
+                }
+                continue;
+            }
+            seen[name] = tier;
+        }
+
+        Console.WriteLine(clashes == 0 ? "    6000 tiers, 6000 names" : $"  ! {clashes} collisions");
+        return clashes;
+    }
+
+    /// <summary>
+    /// Every base has to survive a round trip: digits out, digits back in, the
+    /// same number.
+    /// </summary>
+    /// <remarks>
+    /// Ten and sixteen hand off to the framework and are here only so a change
+    /// to the chunked path cannot quietly disagree with them. The rest exercise
+    /// the long division, which is the part that is easy to get subtly wrong
+    /// — drop the leading zeros of an interior chunk and the number comes out
+    /// shorter by however many were dropped, still looking every bit like a
+    /// number.
+    /// </remarks>
+    private static int Bases()
+    {
+        BigInteger[] values =
+        [
+            0, 1, 15, 16, 255, 256, 4095, 4096,
+            BigInteger.Pow(10, 30) + 1,
+            BigInteger.Pow(2, 400) - 1,
+            BigInteger.Parse("409123456789012345678901234567890"),
+        ];
+
+        var failed = 0;
+        Console.WriteLine();
+        Console.WriteLine("digits, and back again");
+        for (var radix = 2; radix <= Naming.LargestRadix; radix++)
+        {
+            var bad = 0;
+            foreach (var value in values)
+            {
+                var text = Naming.Digits(value, radix);
+                var back = BigInteger.Zero;
+                foreach (var c in text)
+                {
+                    back = back * radix + Naming.Digit(c);
+                }
+
+                var padded = text.Length > 1 && text[0] == '0';
+                if (back != value || padded)
+                {
+                    bad++;
+                }
+            }
+
+            failed += bad;
+            Console.WriteLine(
+                $"  {(bad == 0 ? " " : "!")} base {radix,-3} {values.Length - bad}/{values.Length}");
+        }
+        return failed;
+    }
+
+    /// <summary>
+    /// How many figures the mantissa is actually good for — measured, rather
+    /// than argued about.
+    /// </summary>
+    /// <remarks>
+    /// <para><see cref="Naming.MostFigures"/> converts one number, the
+    /// significant decimal figures a double survives the round trip with, into
+    /// whatever base is on screen. This checks that conversion by doing the
+    /// arithmetic exactly: read the display back as a rational, cross-multiply
+    /// it against the true value, and see how many figures of that base the
+    /// difference leaves standing.</para>
+    ///
+    /// <para>The failure being guarded against is a silent one. Ask for more
+    /// figures than the double carries and nothing throws — the display simply
+    /// prints noise in the last places, with all the confidence of a real
+    /// digit.</para>
+    ///
+    /// <para>A correctly rounded display lands about <c>log(2)</c> of a figure
+    /// short of the figures it shows, since the last one is rounded rather than
+    /// exact. A full figure short means the last one is noise, which is where
+    /// this fails.</para>
+    /// </remarks>
+    private static int Precision()
+    {
+        // Base two reaches tier 5536 at 10^5000, so the ladder has to be built
+        // out that far before anything can be looked up in it.
+        var tiers = new Dictionary<string, int>();
+        for (var t = 1; t <= 6000; t++)
+        {
+            tiers[Naming.Tier(t).ToUpperInvariant()] = t;
+        }
+
+        var failed = 0;
+        Console.WriteLine();
+        Console.WriteLine("mantissa precision, against exact digits");
+        Console.WriteLine($"  {"base",5} {"shows",6} {"good for",9}   worst case");
+
+        foreach (var radix in new[] { 2, 6, 8, 10, 12, 16 })
+        {
+            var figures = Naming.MostFigures(radix);
+            var worst = double.MaxValue;
+            var worstAt = 0;
+
+            for (var e = 4; e <= 5000; e += e < 60 ? 1 : 37)
+            {
+                foreach (var value in Spread(e))
+                {
+                    var good = Trusted(value, figures, radix, tiers);
+                    if (good < worst)
+                    {
+                        worst = good;
+                        worstAt = e;
+                    }
+                }
+            }
+
+            // One whole figure of slack, which is the width of the gap between
+            // "the last digit is rounded" and "the last digit is invented".
+            var ok = worst >= figures - 1.0;
+            if (!ok)
+            {
+                failed++;
+            }
+            Console.WriteLine(
+                $"  {(ok ? " " : "!")}{radix,4} {figures,6} {worst,9:F1}   at 10^{worstAt}");
+        }
+        return failed;
+    }
+
+    /// <summary>A few different mantissas at each size, not just the round one.</summary>
+    private static IEnumerable<BigInteger> Spread(int exponent)
+    {
+        var ten = BigInteger.Pow(10, exponent);
+        yield return ten;
+        yield return ten * 7 / 3;
+        yield return ten * 61 / 7;
+        yield return ten - 1;
+    }
+
+    /// <summary>
+    /// Figures of base <paramref name="radix"/> the summary gets right for this
+    /// value.
+    /// </summary>
+    private static double Trusted(
+        BigInteger value, int figures, int radix, Dictionary<string, int> tiers)
+    {
+        var (mantissa, magnitude) = Naming.Summarise(value, figures, radix);
+        if (!tiers.TryGetValue(magnitude, out var tier))
+        {
+            // Below the first magnitude name the digits are exact, so there is
+            // nothing here to be wrong about.
+            return double.MaxValue;
+        }
+
+        var point = mantissa.IndexOf('.');
+        var places = point < 0 ? 0 : mantissa.Length - point - 1;
+
+        var shown = BigInteger.Zero;
+        foreach (var c in mantissa)
+        {
+            if (c != '.')
+            {
+                shown = shown * radix + Naming.Digit(c);
+            }
+        }
+
+        // The display claims shown x radix^(3*tier - places). Cross-multiplied
+        // rather than divided, so the comparison stays exact integer arithmetic
+        // — a double gave up at 10^308, long before any of the interesting
+        // cases.
+        var scale = 3 * tier - places;
+        var up = BigInteger.Pow(radix, Math.Max(0, scale));
+        var down = BigInteger.Pow(radix, Math.Max(0, -scale));
+
+        var difference = BigInteger.Abs(shown * up - value * down);
+        if (difference.IsZero)
+        {
+            return double.MaxValue;
+        }
+
+        // The relative error, expressed in figures of this base. Logarithms
+        // rather than a division, because both sides of it are far past what a
+        // double holds.
+        return (BigInteger.Log10(value * down) - BigInteger.Log10(difference)) / Math.Log10(radix);
+    }
+
+    /// <summary>What a hexadecimal skin actually reads, so it can be looked at.</summary>
+    private static void Hex()
+    {
+        (BigInteger Value, string Note)[] cases =
+        [
+            (255, "one byte"),
+            (4095, "last value before a magnitude name"),
+            (4096, "1000 hex, where the names start"),
+            (65535, "two bytes"),
+            (BigInteger.Pow(2, 32), "a 32-bit counter rolling over"),
+            (BigInteger.Pow(10, 33), "a decimal Decillion"),
+            (BigInteger.Pow(10, 3003), "a decimal Millillion"),
+        ];
+
+        Console.WriteLine();
+        Console.WriteLine("hexadecimal skin, at four figures");
+        foreach (var (value, note) in cases)
+        {
+            var (m, magnitude) = Naming.Summarise(value, 4, 16);
+            var decimalForm = Naming.Summarise(value, 4);
+            Console.WriteLine(
+                $"  {(m + " " + magnitude).Trim(),-26}" +
+                $" {(decimalForm.Mantissa + " " + decimalForm.Magnitude).Trim(),-24} {note}");
+        }
     }
 
     /// <summary>Run the curve and report when each landmark is reached.</summary>

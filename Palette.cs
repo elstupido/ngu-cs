@@ -51,6 +51,28 @@ public sealed record Palette
     /// </remarks>
     public string? Art { get; init; }
 
+    /// <summary>The base the number is written in. Ten unless a skin says otherwise.</summary>
+    /// <remarks>
+    /// <para>A display decision and nothing else. The number itself is a
+    /// <see cref="System.Numerics.BigInteger"/> and has no base; the save stores
+    /// it in decimal whatever is on screen, so a skin can be switched at any
+    /// moment without touching the value; and the pace it grows at is left
+    /// alone, because a skin must never move the game along faster or slower
+    /// than another — that is what the difficulty setting is for.</para>
+    ///
+    /// <para>What does change is the digits, how many significant figures the
+    /// mantissa can honestly carry (see <c>Naming.MostFigures</c>), and what the
+    /// magnitude names mean. A tier stays three digits in whatever base, so
+    /// under a hexadecimal skin Thousand is 1000 hex — four thousand and ninety
+    /// six — and Million is the sixth digit, exactly as it is in decimal. Read
+    /// the whole display in its own base and it composes.</para>
+    ///
+    /// <para>The artwork has to agree: anything above ten needs clips for the
+    /// letters as well, and <c>art/sets.json</c> carries the same number so the
+    /// builder knows how many to go looking for.</para>
+    /// </remarks>
+    public int Radix { get; init; } = 10;
+
     // --- the digits, when drawn as type -------------------------------------
 
     public required double HueBase { get; init; }
@@ -483,6 +505,33 @@ public sealed record Palette
             WaveAmplitude = 3.4,
             WaveSpeed = 1.6,
             PopScale = 0.34,
+        },
+
+        // Server halls, counted the way a machine would count them. The only
+        // skin that changes what the number *says* rather than how it looks:
+        // sixteen digits, so the clips run 0 to F and wrap F to 0, and the
+        // magnitude names step every three hex digits instead of every three
+        // decimal ones. The art is dark — racks and cable trays — so it takes
+        // Ferro's light slab rather than the dark one every other skin uses.
+        new Palette
+        {
+            Name = "Hex",
+            Art = "Hex",
+            Radix = 16,
+            Tint = 0x5CEDE6DA,
+            Magnitude = Color.FromRgb(0x2E, 0x3A, 0x44),
+            Chrome = Color.FromRgb(0x1E, 0x28, 0x30),
+            Rollover = Color.FromRgb(0x1E, 0x9A, 0xD6),
+            HueBase = 200,
+            HueSpread = 10,
+            HueDrift = 0.10,
+            Saturation = 0.45,
+            Lightness = 0.28,
+            // Machinery does not sway. The pop stays, because a rack of servers
+            // lighting up is exactly the kind of thing that should.
+            WaveAmplitude = 1.2,
+            WaveSpeed = 1.4,
+            PopScale = 0.30,
         },
 
         // Spiked black ferrofluid — and the only art here that is darker than

@@ -10,9 +10,13 @@ namespace Ngu;
 /// </summary>
 /// <remarks>
 /// The clips are **transitions, not portraits**: clip <c>3</c> runs from a 3 to
-/// a 4, and clip <c>9</c> wraps round to a 0. So a clip is looked up by the digit
+/// a 4, and the last clip wraps round to a 0. So a clip is looked up by the digit
 /// being *left*, not the one arriving — and the still image of any digit is the
 /// first frame of its own clip, since that is where it starts.
+///
+/// Which clip is the last one is the skin's <see cref="Radix"/>: a decimal set
+/// wraps at 9 and a hexadecimal set runs on to F, so the same 9 that ends one is
+/// a middle digit in the other.
 ///
 /// That only covers a digit incrementing by one, which is the overwhelmingly
 /// common case in a counting display but not the only one: three significant
@@ -21,7 +25,9 @@ namespace Ngu;
 ///
 /// Assets live in <c>Assets/Digits</c>. A folder <c>3/</c> holding
 /// <c>000.png</c>, <c>001.png</c> … is a clip; a bare <c>3.png</c> is a still,
-/// and works as a one-frame clip.
+/// and works as a one-frame clip. Above base ten the folders carry on into
+/// <c>A/</c> to <c>F/</c>, which is only a naming convention — nothing here
+/// cares what a digit is called.
 ///
 /// The source art is neon on black, so the alpha channel comes from a luma key —
 /// the glow fades to black, and therefore fades to transparent, keeping the halo
@@ -60,6 +66,18 @@ internal sealed class Film
     /// <summary>Did we find any art at all?</summary>
     public bool Any => _clips.Count > 0;
 
+    /// <summary>
+    /// The base this set was loaded for, which is the skin's.
+    /// </summary>
+    /// <remarks>
+    /// Needed for one thing only, and it is not the loading — that is glob
+    /// driven and would find whatever folders exist. It is <see cref="Frame"/>,
+    /// which has to know what "the next digit" means: 9 to 0 is a step in
+    /// decimal and a jump in hexadecimal, and F to 0 is the other way round.
+    /// Get it wrong and the wrap cuts instead of animating.
+    /// </remarks>
+    public int Radix { get; private set; } = 10;
+
     /// <summary>An art set with nothing in it. Digits fall back to type.</summary>
     public static readonly Film None = new();
 
@@ -85,7 +103,7 @@ internal sealed class Film
     /// resident while a switch is in flight, and that is the trade for not
     /// stalling.
     /// </remarks>
-    public static Task<Film> LoadAsync(string? art)
+    public static Task<Film> LoadAsync(string? art, int radix)
     {
         if (string.IsNullOrEmpty(art))
         {
@@ -95,22 +113,24 @@ internal sealed class Film
         return Task.Run(() =>
         {
             var started = Stopwatch.StartNew();
-            var film = Load(Path.Combine(AppContext.BaseDirectory, "Assets", "Digits", art));
+            var root = Path.Combine(AppContext.BaseDirectory, "Assets", "Digits", art);
+            var film = Load(root, radix);
             film.LoadTime = started.Elapsed;
             return film;
         });
     }
 
-    public static Film Load(string root)
+    public static Film Load(string root, int radix = 10)
     {
-        var film = new Film();
+        var film = new Film { Radix = radix };
         if (!Directory.Exists(root))
         {
             return film;
         }
 
-        for (var c = '0'; c <= '9'; c++)
+        for (var d = 0; d < radix; d++)
         {
+            var c = Naming.Alphabet[d];
             var clip = Sequence(Path.Combine(root, c.ToString()), Path.Combine(root, $"{c}.png"));
             if (clip is not null)
             {
@@ -186,8 +206,12 @@ internal sealed class Film
             return null;
         }
 
-        // The clips only cover +1. Anything else has no art, so it cuts.
-        var stepped = char.IsDigit(from) && (from - '0' + 1) % 10 == to - '0';
+        // The clips only cover +1, and what counts as +1 is the base: 9 to 0
+        // wraps in decimal and does not in hexadecimal, where 9 to A is the step
+        // and F to 0 is the wrap. Anything else has no art, so it cuts.
+        var left = Naming.Digit(from);
+        var arrived = Naming.Digit(to);
+        var stepped = left >= 0 && arrived >= 0 && (left + 1) % Radix == arrived;
         IReadOnlyList<BitmapSource>? clip = null;
         if (stepped && _clips.TryGetValue(from, out var found) && found.Count > 1)
         {
