@@ -14,9 +14,9 @@ namespace Ngu;
 /// <para>Twelve or twenty-four hours follows Windows, read off the short time
 /// pattern the way the taskbar's own clock is driven: a lowercase <c>h</c>
 /// anywhere in the pattern is the twelve-hour clock. Twelve-hour time drops the
-/// leading zero — "9:41", as a watch face would have it — and hands its AM or
-/// PM out separately, for the quiet row under the digits. Twenty-four keeps the
-/// zero and needs no label.</para>
+/// leading zero — "9:41", as a watch face would have it — and hands the half of
+/// the day out separately, spelled out for the quiet row under the digits.
+/// Twenty-four keeps the zero and needs no label.</para>
 ///
 /// <para>The pattern is read once, at first use. Changing the system time
 /// format mid-run waits for a relaunch to be noticed — a trade for not
@@ -26,18 +26,28 @@ namespace Ngu;
 internal static class Clock
 {
     private static readonly bool TwelveHour;
-    private static readonly string Morning;
-    private static readonly string Evening;
 
     static Clock()
     {
         var format = CultureInfo.CurrentCulture.DateTimeFormat;
         TwelveHour = Unquoted(format.ShortTimePattern).Contains('h');
-
-        // Uppercased to sit in the magnitude row, which speaks in capitals.
-        Morning = format.AMDesignator.ToUpperInvariant();
-        Evening = format.PMDesignator.ToUpperInvariant();
     }
+
+    /// <summary>
+    /// The halves of the day, spelled out.
+    /// </summary>
+    /// <remarks>
+    /// The words rather than the culture's own designator, which is only ever
+    /// the abbreviation — .NET carries "AM" and "PM" and has nothing longer to
+    /// offer. Capitals to sit in the magnitude row, which is where the number's
+    /// own QUINTILLION goes and speaks the same way.
+    ///
+    /// Latin, and therefore not translated. The row is a label on a clock, not
+    /// prose, and these are the words the abbreviation everyone already reads
+    /// actually stands for.
+    /// </remarks>
+    private const string Morning = "ANTE MERIDIEM";
+    private const string Evening = "POST MERIDIEM";
 
     /// <summary>
     /// The pattern with its quoted literals removed.
@@ -67,8 +77,8 @@ internal static class Clock
     }
 
     /// <summary>
-    /// The time as digits for the big row, and the label — AM or PM, or nothing
-    /// — for the small one.
+    /// The time as digits for the big row, and the label — which half of the day,
+    /// or nothing — for the small one.
     /// </summary>
     public static (string Digits, string Label) Compose(DateTime now, bool seconds)
     {
