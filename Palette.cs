@@ -681,6 +681,256 @@ public sealed record Palette
             PopScale = 0.28,
         },
 
+        // The holidays, one set each. Ten numerals built out of garland, glass
+        // baubles and string lights, with children decorating them in the snow.
+        // The slab goes deep blue because the art is warm all through and every
+        // light in it is amber; a warm backdrop left it with nothing to glow
+        // against. Distinct from the type-only Festive, which is the same
+        // holiday drawn as fairy lights rather than as places.
+        new Palette
+        {
+            Name = "Christmas",
+            Art = "Christmas",
+            Tint = 0x6A24160E,
+            Magnitude = Color.FromRgb(0xE0, 0xC8, 0x90),
+            Chrome = Color.FromRgb(0xE8, 0xD8, 0xB0),
+            // The flare is red, where nearly every other skin's is amber. The
+            // art already owns amber -- every window in it is lit that colour --
+            // so an amber rollover landed on top of the art rather than over it.
+            Rollover = Color.FromRgb(0xFF, 0x64, 0x50),
+            HueBase = 8,
+            HueSpread = 26,
+            HueDrift = 0.10,
+            Saturation = 0.55,
+            Lightness = 0.68,
+            // Garland sways; the structure under it does not. Between Castle's
+            // masonry and the sets that drift.
+            WaveAmplitude = 1.8,
+            WaveSpeed = 1.1,
+            PopScale = 0.34,
+        },
+
+        // Crooked cottages of purple stone, lit from inside, pumpkins on every
+        // step. The one skin whose art is mostly a colour the widget does not
+        // otherwise use, so the slab follows it rather than contrasting.
+        new Palette
+        {
+            Name = "Halloween",
+            Art = "Halloween",
+            Tint = 0x6C240E1C,
+            Magnitude = Color.FromRgb(0xE8, 0x9C, 0x50),
+            Chrome = Color.FromRgb(0xF0, 0xBC, 0x80),
+            Rollover = Color.FromRgb(0xFF, 0x8C, 0x30),
+            HueBase = 26,
+            HueSpread = 16,
+            HueDrift = 0.10,
+            Saturation = 0.60,
+            Lightness = 0.66,
+            // Stone, so the wave is nearly nothing. What moves in this art moves
+            // inside the frame -- a door opening, a ghost drifting -- and the
+            // widget adding its own sway on top read as the house wobbling.
+            WaveAmplitude = 1.2,
+            WaveSpeed = 1.0,
+            PopScale = 0.30,
+        },
+
+        // Numerals quilted in blue and white, a menorah lit inside most of
+        // them. The slab stays a near-neutral dark rather than going blue: this
+        // is the one set whose art is already blue, and matching it took the
+        // numerals down into the backdrop.
+        new Palette
+        {
+            Name = "Hanukkah",
+            Art = "Hanukkah",
+            Tint = 0x6A20161A,
+            Magnitude = Color.FromRgb(0xE4, 0xC8, 0x84),
+            Chrome = Color.FromRgb(0xF0, 0xDC, 0xAC),
+            Rollover = Color.FromRgb(0xFF, 0xD8, 0x78),
+            HueBase = 44,
+            HueSpread = 14,
+            HueDrift = 0.08,
+            Saturation = 0.50,
+            Lightness = 0.70,
+            // Quilted panels on a plinth: the numeral is a standing object, so
+            // the sway is small. The transition already spins it end over end,
+            // which is as much rotation as this skin needs.
+            WaveAmplitude = 1.6,
+            WaveSpeed = 1.2,
+            PopScale = 0.32,
+        },
+
+        // A night seen through a numeral-shaped window: crescent moon, hanging
+        // lanterns, a mosque low on the horizon. The slab is indigo, a shade
+        // off Halloween's purple, so the aperture reads as an opening in
+        // something rather than as a shape laid on top of it.
+        new Palette
+        {
+            Name = "Ramadan",
+            Art = "Ramadan",
+            Tint = 0x6A2C0E16,
+            Magnitude = Color.FromRgb(0xE0, 0xB8, 0x60),
+            Chrome = Color.FromRgb(0xEC, 0xD4, 0x9C),
+            // Star silver, and the only flare in the set that is not a flame.
+            // Every light inside this art is lantern amber; an amber flare
+            // landed in the middle of it and was never seen.
+            Rollover = Color.FromRgb(0xBC, 0xD4, 0xFF),
+            HueBase = 40,
+            HueSpread = 16,
+            HueDrift = 0.10,
+            Saturation = 0.52,
+            Lightness = 0.68,
+            // The smallest wave of any skin, and the art is the argument: the
+            // numeral here is an opening, and what moves is what happens behind
+            // it. A hole that sways is a hole in nothing.
+            WaveAmplitude = 0.8,
+            WaveSpeed = 1.0,
+            PopScale = 0.26,
+        },
+
+        // Wooden frames run with bulbs, marigolds, a rangoli on the plinth and
+        // fireworks going off overhead. The warmest art in the project by a
+        // distance, and the only slab here that is warm as well: a cool backdrop
+        // under it read as a cut-out laid on glass rather than as a lit thing.
+        new Palette
+        {
+            Name = "Diwali",
+            Art = "Diwali",
+            Tint = 0x6A101420,
+            Magnitude = Color.FromRgb(0xE8, 0xA0, 0x48),
+            Chrome = Color.FromRgb(0xF2, 0xC8, 0x80),
+            // The firework, not the diya. Everything at plinth level in this art
+            // is already amber; what arrives from above is pink, and that is the
+            // half of the set a flare should be borrowing from.
+            Rollover = Color.FromRgb(0xFF, 0x8C, 0xC8),
+            HueBase = 30,
+            HueSpread = 18,
+            HueDrift = 0.12,
+            Saturation = 0.58,
+            Lightness = 0.66,
+            // Nearly everything hanging in this art is on a cord, and the law of
+            // the set swings all of it at once. The widest wave of the holidays.
+            WaveAmplitude = 2.6,
+            WaveSpeed = 1.4,
+            PopScale = 0.36,
+        },
+
+        // Lacquer slabs edged in gold, paper lanterns, a dragon on two of them
+        // and a lion dance that arrives and leaves. The reddest art here, and
+        // the slab is red with it -- the same argument as Diwali, one step
+        // further along, because a neutral backdrop under this much lacquer
+        // made the gold edging read as the only thing lit.
+        new Palette
+        {
+            Name = "Lunar New Year",
+            Art = "Lunar New Year",
+            Tint = 0x6A100C2A,
+            Magnitude = Color.FromRgb(0xE8, 0xC0, 0x60),
+            Chrome = Color.FromRgb(0xF2, 0xD8, 0x90),
+            // Cream, off the lion's own head. Red and gold are the whole set;
+            // a flare in either of them had nothing to be seen against.
+            Rollover = Color.FromRgb(0xFF, 0xF0, 0xD0),
+            HueBase = 14,
+            HueSpread = 20,
+            HueDrift = 0.10,
+            Saturation = 0.62,
+            Lightness = 0.62,
+            // Solid slabs rather than frames, so they barely sway -- but the law
+            // of this set is something big arriving, and the pop is where that
+            // lands. The biggest pop of the holidays.
+            WaveAmplitude = 1.4,
+            WaveSpeed = 1.2,
+            PopScale = 0.38,
+        },
+
+        // Limestone at dawn, ivy and lilies, and a shaft of low sun that crosses
+        // the scene lighting things in turn. The only green slab in the
+        // holidays, and it is the ivy rather than a contrast trick -- warm stone
+        // over green reads as morning; over anything warm it read as dusk, which
+        // is the one thing this set is not.
+        new Palette
+        {
+            Name = "Easter",
+            Art = "Easter",
+            Tint = 0x6A141E0E,
+            Magnitude = Color.FromRgb(0xD8, 0xC0, 0x88),
+            Chrome = Color.FromRgb(0xE8, 0xDC, 0xB4),
+            // Violet, off the rose windows. Coloured light thrown down through
+            // glass is the one effect this art has that none of the other five
+            // do, and no other skin in the project flares violet.
+            Rollover = Color.FromRgb(0xB0, 0x90, 0xFF),
+            HueBase = 42,
+            HueSpread = 14,
+            HueDrift = 0.08,
+            Saturation = 0.42,
+            Lightness = 0.72,
+            // Stone, but stone with ivy and cut flowers all over it. A little
+            // more sway than Castle and a smaller pop than any of the holidays:
+            // what happens in this set is light moving, not a thing landing.
+            WaveAmplitude = 1.6,
+            WaveSpeed = 1.0,
+            PopScale = 0.28,
+        },
+
+        // Temple: Bodhi leaves, gold roofs, saffron robes, lanterns on strings,
+        // and a seated Buddha in six of the ten. The slab takes the Bodhi green
+        // because it is the one cool thing in the art -- against a warm backdrop
+        // all that gold had nothing to be gold against. A darker, browner green
+        // than Easter's, which is the other one.
+        new Palette
+        {
+            Name = "Vesak",
+            Art = "Vesak",
+            Tint = 0x6A121A14,
+            Magnitude = Color.FromRgb(0xE0, 0xBC, 0x70),
+            Chrome = Color.FromRgb(0xF0, 0xD8, 0xA0),
+            // Saffron, off the robes. The set's one saturated colour that is not
+            // gold, and the only thing in it that reads at a glance as this
+            // festival rather than as any warm lit interior.
+            Rollover = Color.FromRgb(0xFF, 0xA8, 0x38),
+            HueBase = 36,
+            HueSpread = 14,
+            HueDrift = 0.08,
+            Saturation = 0.52,
+            Lightness = 0.68,
+            // Stone plinths, and six cast statues that the art goes out of its
+            // way never to move. A skin built on stillness gets Castle's wave
+            // and nothing more; what changes here is the light, and the widget
+            // has no business adding a sway the art refuses.
+            WaveAmplitude = 1.0,
+            WaveSpeed = 1.0,
+            PopScale = 0.28,
+        },
+
+        // Cream marble and gilded temple, in daylight -- the only one of the nine
+        // holidays not set at night. A pale slab was tried for that reason and
+        // measured worse: the marble loses its edges against it, and the art
+        // separates 106 to 92 in favour of a dark ground. So it keeps a dark
+        // slab, but the warmest and lightest one here, which is as far toward
+        // daylight as this widget goes without going frosted like Light.
+        new Palette
+        {
+            Name = "Mahavir Jayanti",
+            Art = "Mahavir Jayanti",
+            Tint = 0x6018222A,
+            Magnitude = Color.FromRgb(0xEA, 0xD0, 0x9C),
+            Chrome = Color.FromRgb(0xF4, 0xE4, 0xC0),
+            // Peacock, off the one on the 4. Everything else in this art is
+            // cream, gold or warm stone, and a warm flare over it did not read
+            // as an event -- it read as more of the same light.
+            Rollover = Color.FromRgb(0x2C, 0xB8, 0xC8),
+            HueBase = 38,
+            HueSpread = 12,
+            HueDrift = 0.06,
+            Saturation = 0.38,
+            Lightness = 0.74,
+            // Marble, and statues the art is careful never to move. The pop is
+            // the smallest of the holidays because the event here is a lamp
+            // being turned in a slow circle -- nothing lands, nothing arrives.
+            WaveAmplitude = 1.2,
+            WaveSpeed = 1.0,
+            PopScale = 0.26,
+        },
+
         // Deep and cool. Type, and the one the acrylic flatters most.
         new Palette
         {

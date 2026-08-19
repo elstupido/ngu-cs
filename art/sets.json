@@ -200,5 +200,73 @@
     "islandSeed": 120,
     "islandGrow": 10,
     "note": "Chrome and neon on a lit dancefloor. This one is not a digit on a background, it is a digit in a scene: the stage lights behind it measure 252 where the digit measures 255, so no floor separates them. Shape does — the number is one big connected run and every light is its own small island. Hence islands."
+  },
+  {
+    "name": "Christmas",
+    "source": "xmas",
+    "key": "chroma",
+    "despill": "edges",
+    "chroma": "0xD908E1",
+    "note": "Numerals built out of garland, baubles and string lights, with children decorating them in the snow. Despill restricted to edges: the full one reaches 42% of the solid digit, past Sumo's 37%. Measured, what it reaches is the dark reds -- wrapping paper, knitted hats, garland in shadow -- where green falls to almost nothing, so red and blue both top it and it reads exactly like screen bleed. Nine tenths of the pixels it would pull are darker than a brightness of 80."
+  },
+  {
+    "name": "Halloween",
+    "source": "halloween",
+    "key": "chroma",
+    "chroma": "0xD901E1",
+    "note": "Cottages of purple stone with lit windows and pumpkins on the step. The only one of the holiday sets on the full despill, and it is there because of the transition rather than the houses: a bank of fog rolls through, and fog thin enough to see the house through is thin enough to take the screen's colour with it. Edges cannot reach that -- most of those pixels come out fully opaque -- and left 5.1% of the clip visibly magenta against the full despill's 1.3%. What it costs the houses was measured too, and it is nearly nothing: the purple stone has enough green in it that pulling red and blue 35% toward green moves the resting digit by 13 parts in 765. Compare Christmas, where the same setting turns the parcel blotchy."
+  },
+  {
+    "name": "Hanukkah",
+    "source": "hanukkah",
+    "key": "chroma",
+    "despill": "edges",
+    "chroma": "0xE309E5",
+    "note": "Numerals quilted in deep blue and white, each holding a lit menorah or a lantern. The heaviest despill cost of any set here: the full one reaches 60% of the solid digit against Sumo's 37%, because white quilting and pale plinths are near-neutral and any pixel whose red and blue sit a point over green reads to it as screen bleed. Edges, and the white stays white."
+  },
+  {
+    "name": "Ramadan",
+    "source": "ramadan",
+    "key": "chroma",
+    "despill": "edges",
+    "chroma": "0xDF09DE",
+    "note": "The one set built the other way round: the numeral is a hole cut in the screen and what shows through it is a night -- crescent moon, lanterns, a mosque on the horizon. Keys the same as the rest for it, since the key only ever cared about the screen colour and not about which side of it the art was on. Edges, at 25% of the solid digit: the violet sky inside the aperture sits close enough to the screen for the full despill to start draining it."
+  },
+  {
+    "name": "Diwali",
+    "source": "diwali",
+    "key": "chroma",
+    "despill": "edges",
+    "chroma": "0xE10AE5",
+    "note": "Carved wooden frames studded with bulbs, marigold garlands, a rangoli on a round plinth and a family inside each one. The lightest despill cost of the holiday sets at 7 parts in 765 -- but edges all the same, because what the full one reaches here is the violet panels behind the figures and the pink paper lanterns, which are the two things in the art nearest the screen and both of them deliberate. It buys back 2.6 points of stray magenta and takes the violet with it."
+  },
+  {
+    "name": "Lunar New Year",
+    "source": "lunar",
+    "key": "chroma",
+    "despill": "edges",
+    "chroma": "0xDF0EEC",
+    "note": "Slabs of lacquer red edged in gold, hung with paper lanterns, a dragon riding two of them and a lion dance arriving in the rest. The bluest screen of the holiday batch at 0xDF0EEC. Edges for the same reason as Christmas and more so: this is the reddest art in the project, its lacquer runs to a green of about 20 against a red of 180, and the full despill hauls that toward green and leaves the whole set brown. It would have bought back half a point of stray magenta."
+  },
+  {
+    "name": "Easter",
+    "source": "easter",
+    "key": "chroma",
+    "chroma": "0xE005EC",
+    "note": "Weathered limestone furred with ivy and hung with lilies -- a bell tower, two rose windows, a cross with a white cloth over it, and an arch you look through onto the hillside. The only holiday set that wanted nothing special: the full despill reaches 2% of the solid digit and moves the resting frame by one part in 765, because there is no red, no violet and no white in quantity for it to catch. Default, like Wizard and Snake before it."
+  },
+  {
+    "name": "Vesak",
+    "source": "vesak",
+    "key": "chroma",
+    "chroma": "0xE508E6",
+    "note": "Bodhi trees, golden pavilion roofs and chedi finials, monks in saffron, a seated Buddha in six of them, and strings of paper lanterns everywhere. Default despill, and the pink lotus and pink lanterns are the reason it was checked rather than assumed: they come to 4% of the digit and the full despill moves them by 21 parts in 765, which is not visible. Compare Diwali, where the same question came out the other way."
+  },
+  {
+    "name": "Mahavir Jayanti",
+    "source": "jain",
+    "key": "chroma",
+    "chroma": "0xE408E3",
+    "note": "Cream marble and gilded temple -- domes, spires, pillared halls, brass bells, white marble Tirthankara figures, an elephant carrying a shrine. The cleanest key of the whole holiday run at one part in 765 for the full despill: the art is cream, gold and warm stone, so its reds always top its blues and there is nothing for the test to catch. Default despill."
   }
 ]
