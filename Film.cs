@@ -120,6 +120,61 @@ internal sealed class Film
         });
     }
 
+    /// <summary>
+    /// One small still of one digit — the first frame of its clip, which is
+    /// where the digit sits at rest — decoded off the UI thread for previews.
+    /// </summary>
+    /// <remarks>
+    /// Separate from <see cref="LoadAsync"/> on purpose: a set is 560 frames and
+    /// the unlock picker wants one frame each from a dozen and a half sets, so
+    /// loading whole films to throw 559/560ths away would cost seconds and tens
+    /// of megabytes for a wall of thumbnails. <paramref name="decodeWidth"/>
+    /// keeps the decode at thumbnail size rather than the art's full resolution.
+    /// Null when the skin has no art for that digit — the caller falls back to
+    /// type, exactly as the widget itself does.
+    /// </remarks>
+    public static Task<BitmapSource?> StillAsync(string? art, char digit, int decodeWidth)
+    {
+        if (string.IsNullOrEmpty(art))
+        {
+            return Task.FromResult<BitmapSource?>(null);
+        }
+
+        return Task.Run(() =>
+        {
+            try
+            {
+                var root = Path.Combine(AppContext.BaseDirectory, "Assets", "Digits", art);
+                var folder = Path.Combine(root, digit.ToString());
+                var path = Directory.Exists(folder)
+                    ? Directory.GetFiles(folder, "*.png").OrderBy(f => f).FirstOrDefault()
+                    : null;
+                path ??= File.Exists(Path.Combine(root, $"{digit}.png"))
+                    ? Path.Combine(root, $"{digit}.png")
+                    : null;
+
+                if (path is null)
+                {
+                    return null;
+                }
+
+                var image = new BitmapImage();
+                image.BeginInit();
+                image.UriSource = new Uri(path);
+                image.CacheOption = BitmapCacheOption.OnLoad;
+                image.DecodePixelWidth = decodeWidth;
+                image.EndInit();
+                image.Freeze();
+                return (BitmapSource?)image;
+            }
+            catch
+            {
+                // A preview is not worth an exception. Type stands in.
+                return null;
+            }
+        });
+    }
+
     public static Film Load(string root, int radix = 10)
     {
         var film = new Film { Radix = radix };

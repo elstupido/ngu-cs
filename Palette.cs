@@ -8,8 +8,10 @@ namespace Ngu;
 /// </summary>
 /// <remarks>
 /// <para><b>To add a skin, add one entry to <see cref="All"/>.</b> Nothing else
-/// needs touching — the right-click cycle, the tinting and the art loading all
-/// read from that array.</para>
+/// needs touching — the menu, the tinting and the art loading all read from
+/// that array. A new skin arrives <i>locked</i>, priced at one prestige; if it
+/// should be free from the start, add its name to the starter list in
+/// <see cref="Progression"/> as well.</para>
 ///
 /// <para>Digit colour is a hue <i>band</i> the number drifts across, which is
 /// what lets one piece of code produce a flat single colour (a band of zero
@@ -125,7 +127,7 @@ public sealed record Palette
     }
 
     // ========================================================================
-    //  The skins. Add yours to this array and it appears in the cycle.
+    //  The skins. Add yours to this array and it appears in the menu.
     // ========================================================================
 
     public static readonly IReadOnlyList<Palette> All =
@@ -746,25 +748,6 @@ public sealed record Palette
     ];
 
     public static Palette Default => All[0];
-
-    /// <summary>The next skin in the cycle, wrapping.</summary>
-    /// <remarks>
-    /// Counted from <see cref="All"/> rather than a hardcoded number, which is
-    /// what stops a new skin being added and silently never reached.
-    /// </remarks>
-    public Palette Next()
-    {
-        var i = 0;
-        for (var n = 0; n < All.Count; n++)
-        {
-            if (ReferenceEquals(All[n], this))
-            {
-                i = n;
-                break;
-            }
-        }
-        return All[(i + 1) % All.Count];
-    }
 
     public static Palette ByName(string name) =>
         All.FirstOrDefault(p => p.Name == name) ?? Default;

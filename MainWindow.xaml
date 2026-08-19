@@ -97,6 +97,13 @@
                                 <Setter TargetName="Row" Property="Background"
                                         Value="{StaticResource MenuHot}" />
                             </Trigger>
+                            <!-- Locked skins, and Prestige before the number
+                                 arrives. Dimmed rather than hidden: the list
+                                 doubles as the roadmap, so what cannot be
+                                 clicked yet should still be seen. -->
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="Row" Property="Opacity" Value="0.45" />
+                            </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
                 </Setter.Value>
@@ -123,9 +130,10 @@
     <Window.ContextMenu>
         <!--
             Both submenus are filled in from code, from `Palette.All` and
-            `Difficulty.All`. Listing them here instead would mean a new skin
-            silently never appearing in the menu, which is exactly the trap
-            `Palette.Next` was already fixed for once.
+            `Difficulty.All`, and the prestige entries beside them from
+            `Progression`. Listing any of it here instead would mean a new skin
+            silently never appearing in the menu — a trap this codebase has
+            already been caught in once.
         -->
         <ContextMenu x:Name="Menu" Style="{StaticResource Slab}">
             <MenuItem x:Name="SkinMenu" Header="Skin" Style="{StaticResource Row}" />
@@ -288,6 +296,21 @@
                        Cursor="Hand" Opacity="0.5"
                        MouseLeftButtonDown="OnClose" />
         </StackPanel>
+
+        <!--
+            The prestige level, in the corner the close button left free, and
+            just as quiet. Collapsed until the first prestige: the system is
+            optional, so a player who never touches it gets a widget that
+            never mentions it. No handlers — a press here drags and a click
+            toggles the view, the same as anywhere else on the body.
+        -->
+        <TextBlock x:Name="PrestigeMark" Grid.Row="0"
+                   Text=""
+                   FontFamily="Segoe UI" FontSize="12"
+                   HorizontalAlignment="Left" VerticalAlignment="Top"
+                   Margin="-14,-6,0,0"
+                   Opacity="0.5"
+                   Visibility="Collapsed" />
     </Grid>
 
     <!--

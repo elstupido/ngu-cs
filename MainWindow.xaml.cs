@@ -68,6 +68,9 @@ public partial class MainWindow : Window
     private Palette _palette = Palette.Default;
     private Difficulty _difficulty = Difficulty.Default;
 
+    /// <summary>Skins owned, prestiges counted, unlocks banked.</summary>
+    private Progression _progress = Progression.Restore(null, null);
+
     private double _last;
 
     /// <summary>1 the moment the number gains a digit, decaying to 0.</summary>
@@ -114,6 +117,7 @@ public partial class MainWindow : Window
         Restore();
         ApplyMode();
         BuildMenu();
+        MarkPrestige();
 
         // Optional, and silent when absent — see Steam. A widget must not care
         // whether it was launched from a store.
@@ -165,6 +169,7 @@ public partial class MainWindow : Window
         CloseButton.Foreground = new SolidColorBrush(_palette.Chrome);
         ClockButton.Foreground = new SolidColorBrush(_palette.Chrome);
         MiniNumber.Foreground = new SolidColorBrush(_palette.Magnitude);
+        PrestigeMark.Foreground = new SolidColorBrush(_palette.Chrome);
         _flare.Color = _palette.Rollover;
         Title = $"ngu — {_palette.Name}";
 
@@ -195,6 +200,20 @@ public partial class MainWindow : Window
         _last = now;
 
         Grow(dt);
+
+        // The number arriving at the prestige threshold is marked with the
+        // rollover flare — the menu says the rest. Checked exactly, but only
+        // within sight of the boundary: the bit-length estimate is off by up
+        // to a sixth of a decade, so it opens the gate early and the exact
+        // comparison settles it. Once set this stays set until a prestige
+        // clears it, so the compare runs for minutes out of a lifetime of ticks.
+        if (!_prestigeReady
+            && (_scaled.GetBitLength() - Shift) * LogTwo >= Progression.ThresholdDecades - 0.2
+            && Progression.Ready(Value))
+        {
+            _prestigeReady = true;
+            _rollover = 1.0;
+        }
 
         _sinceSave += dt;
         if (_sinceSave >= SaveEvery)
@@ -281,6 +300,10 @@ public partial class MainWindow : Window
         Scaled = _scaled.ToString(),
         Skin = _palette.Name,
         Difficulty = _difficulty.Name,
+        Prestiges = _progress.Prestiges,
+        Credits = _progress.Credits,
+        Unlocked = _progress.UnlockedNames,
+        HighestDecades = HighWater(),
         Clock = _clockMode,
         Left = Left,
         Top = Top,
@@ -344,6 +367,15 @@ public partial class MainWindow : Window
             _difficulty = Ngu.Difficulty.ByName(save.Difficulty);
         }
 
+        // After the skin is settled, because "whatever you were wearing stays
+        // yours" is part of what a save from before prestige existed is owed.
+        _progress = Progression.Restore(save, _palette.Name);
+        _highestDecades = Math.Max(0, save.HighestDecades);
+
+        // Quietly, so a save already past the threshold does not flare on
+        // every launch — the flare marks the crossing, and this one is old news.
+        _prestigeReady = Progression.Ready(Value);
+
         // The clock comes back like everything else on the window. ApplyMode
         // runs after this, in the constructor, so the restored mode is on
         // screen from the first frame rather than after a click.
@@ -392,6 +424,102 @@ public partial class MainWindow : Window
     }
 
     // ========================================================================
+    //  Prestige
+    // ========================================================================
+
+    /// <summary>
+    /// The number has reached <see cref="Progression.Threshold"/>. Cached so the
+    /// tick only pays for an exact comparison near the boundary, and so the
+    /// crossing itself can be flared exactly once.
+    /// </summary>
+    private bool _prestigeReady;
+
+    /// <summary>Put the number back to 1 and bank the unlock that buys.</summary>
+    /// <remarks>
+    /// <para>Back to <i>one</i>, which is where the game starts — growth is
+    /// multiplicative, and a zero would never move again.</para>
+    ///
+    /// <para>The save is synchronous, like the one on closing: of all the writes
+    /// this file ever takes, the one that says "the number is gone and here is
+    /// what it bought" is the one that cannot be lost to a crash a moment later.
+    /// It is also cheap here of all places, since the number it writes is 1.</para>
+    /// </remarks>
+    private void Prestige()
+    {
+        // The menu only enables this at the threshold, but a stale menu is two
+        // clicks from vaporising a month of growth — cheap to make certain.
+        if (!Progression.Ready(Value))
+        {
+            return;
+        }
+
+        // The one thing known for certain here is that the threshold was
+        // reached, and HighWater's estimate can read a sixth of a decade low.
+        HighWater();
+        _highestDecades = Math.Max(_highestDecades, Progression.ThresholdDecades);
+
+        _scaled = BigInteger.One << Shift;
+        _prestigeReady = false;
+        _progress.Prestige();
+        MarkPrestige();
+
+        // The same flare a rollover gets. The number just did the biggest thing
+        // it will ever do; the least the widget can do is glow.
+        _rollover = 1.0;
+
+        Saves.Write(Snapshot());
+
+        // Event-driven rather than waiting out the 90-second timer: prestige is
+        // exactly the rare, meaningful moment the Steam guidance says to push on.
+        Steam.SetStat("total_prestiges", _progress.Prestiges);
+        Steam.Flush();
+
+        OpenPicker();
+    }
+
+    /// <summary>
+    /// Word the corner mark for how many prestiges there have been — and say
+    /// nothing at all until there has been one.
+    /// </summary>
+    /// <remarks>
+    /// The count rather than a bare star, because the star alone stops meaning
+    /// anything on the second prestige — and this is the only place on the
+    /// widget the level shows, so it has to actually say it.
+    /// </remarks>
+    private void MarkPrestige()
+    {
+        PrestigeMark.Text = $"★ {_progress.Prestiges}";
+        PrestigeMark.Visibility =
+            _progress.Prestiges > 0 ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    /// <summary>Spend a banked unlock, if there is one and anything is left to buy.</summary>
+    private void OpenPicker()
+    {
+        var locked = _progress.Locked;
+        if (_progress.Credits <= 0 || locked.Count == 0)
+        {
+            return;
+        }
+
+        var picker = new Picker(locked, _progress.Credits) { Owner = this };
+        picker.ShowDialog();
+
+        if (picker.Chosen is not { } chosen || !_progress.Unlock(chosen))
+        {
+            // Closed without choosing. The credit stays banked, and the menu
+            // grows an entry to come back through whenever.
+            return;
+        }
+
+        // Worn immediately — a reward should be seen, not filed.
+        _palette = chosen;
+        ApplyPalette();
+        RefreshMenu();
+        SaveInBackground();
+    }
+
+    // ========================================================================
     //  Steam
     // ========================================================================
 
@@ -417,8 +545,10 @@ public partial class MainWindow : Window
     /// stats are int32, and this game passes two billion within a couple of
     /// minutes — storing the value itself would overflow almost immediately. The
     /// decade count is the same information for anything an achievement would ask
-    /// ("reach 10^50" is a threshold of 50), it is monotonic, it sorts correctly,
-    /// and it will not trouble an int32 in any imaginable amount of play.</para>
+    /// ("reach 10^50" is a threshold of 50), it sorts correctly, and it will not
+    /// trouble an int32 in any imaginable amount of play. It is kept monotonic by
+    /// hand — see <see cref="HighWater"/> — because prestige resets the number,
+    /// and a stat named "highest" must not reset with it.</para>
     ///
     /// <para>Nothing is defined in App Admin yet, so these calls currently do
     /// nothing at all. They are here because the throttling is the part that has
@@ -431,9 +561,28 @@ public partial class MainWindow : Window
             return;
         }
 
-        var decades = (int)((_scaled.GetBitLength() - Shift) * LogTwo);
-        Steam.SetStat("highest_decade", Math.Max(0, decades));
+        Steam.SetStat("highest_decade", HighWater());
+        Steam.SetStat("total_prestiges", _progress.Prestiges);
         Steam.Flush();
+    }
+
+    /// <summary>The most decades the number has ever reached, across prestiges.</summary>
+    private int _highestDecades;
+
+    /// <summary>
+    /// Refresh the high-water mark from the number as it stands, and read it.
+    /// </summary>
+    /// <remarks>
+    /// Refreshed on every read — every save, every stats push — so wherever the
+    /// mark lands it is current. It exists because prestige makes the number
+    /// non-monotonic: the value goes back to 1, and neither the save's record
+    /// nor the "highest_decade" stat is allowed to follow it down.
+    /// </remarks>
+    private int HighWater()
+    {
+        var decades = (int)((_scaled.GetBitLength() - Shift) * LogTwo);
+        _highestDecades = Math.Max(_highestDecades, Math.Max(0, decades));
+        return _highestDecades;
     }
 
     protected override void OnClosing(CancelEventArgs e)
@@ -990,7 +1139,7 @@ public partial class MainWindow : Window
             {
                 _palette = palette;
                 ApplyPalette();
-                MarkMenu();
+                RefreshMenu();
             };
             SkinMenu.Items.Add(item);
         }
@@ -1006,26 +1155,81 @@ public partial class MainWindow : Window
             item.Click += (_, _) =>
             {
                 _difficulty = difficulty;
-                MarkMenu();
+                RefreshMenu();
                 SaveInBackground();
             };
             DifficultyMenu.Items.Add(item);
         }
 
-        MarkMenu();
+        // Prestige, and the unlock it pays for. The action is a child item
+        // rather than the header itself, so firing it takes two deliberate
+        // clicks — the difference between a menu misclick and a month-old
+        // number surviving.
+        _prestigeConfirm = new MenuItem { Style = (Style)Resources["Row"] };
+        _prestigeConfirm.Click += (_, _) => Prestige();
+
+        _prestigeItem = new MenuItem { Style = (Style)Resources["Row"] };
+        _prestigeItem.Items.Add(_prestigeConfirm);
+        Menu.Items.Add(_prestigeItem);
+
+        _unlockItem = new MenuItem { Style = (Style)Resources["Row"] };
+        _unlockItem.Click += (_, _) => OpenPicker();
+        Menu.Items.Add(_unlockItem);
+
+        // Everything that depends on the number or the unlocks is brought up to
+        // date when the menu opens, rather than kept fresh from the tick — the
+        // menu is the only thing that reads it.
+        Menu.Opened += (_, _) => RefreshMenu();
+
+        RefreshMenu();
     }
 
-    /// <summary>Tick whichever entries are currently in force.</summary>
-    private void MarkMenu()
+    /// <summary>The prestige entries, reworded as the state moves.</summary>
+    private MenuItem? _prestigeItem;
+    private MenuItem? _prestigeConfirm;
+    private MenuItem? _unlockItem;
+
+    /// <summary>
+    /// Bring the menu up to date: tick what is in force, dim what is locked,
+    /// and word the prestige entries for wherever the number currently is.
+    /// </summary>
+    private void RefreshMenu()
     {
         for (var i = 0; i < SkinMenu.Items.Count; i++)
         {
-            ((MenuItem)SkinMenu.Items[i]!).IsChecked = ReferenceEquals(Palette.All[i], _palette);
+            var item = (MenuItem)SkinMenu.Items[i]!;
+            var palette = Palette.All[i];
+            var unlocked = _progress.IsUnlocked(palette);
+
+            item.IsChecked = ReferenceEquals(palette, _palette);
+            item.IsEnabled = unlocked;
+            item.Header = unlocked ? palette.Name : $"{palette.Name}  🔒";
         }
+
         for (var i = 0; i < DifficultyMenu.Items.Count; i++)
         {
             ((MenuItem)DifficultyMenu.Items[i]!).IsChecked = ReferenceEquals(Difficulty.All[i], _difficulty);
         }
+
+        if (_prestigeItem is null || _prestigeConfirm is null || _unlockItem is null)
+        {
+            return;
+        }
+
+        var locked = _progress.Locked.Count;
+        var ready = Progression.Ready(Value);
+
+        // Named after the goal while it is still ahead — the dimmed entry is
+        // the one place the game says what prestige is waiting for.
+        _prestigeItem.IsEnabled = ready;
+        _prestigeItem.Header = ready ? "Prestige" : $"Prestige — at {Progression.ThresholdName}";
+        _prestigeConfirm.Header = locked > 0
+            ? "Reset the number to 1, unlock a skin"
+            : "Reset the number to 1, bank an unlock";
+
+        var credits = _progress.Credits;
+        _unlockItem.Visibility = credits > 0 && locked > 0 ? Visibility.Visible : Visibility.Collapsed;
+        _unlockItem.Header = credits > 1 ? $"Unlock a skin ({credits})" : "Unlock a skin";
     }
 
     private void OnClose(object sender, MouseButtonEventArgs e)

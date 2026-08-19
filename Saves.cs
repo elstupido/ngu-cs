@@ -14,7 +14,12 @@ namespace Ngu;
 internal sealed record Save
 {
     /// <summary>Format of this file, so a later one can migrate rather than guess.</summary>
-    public int Version { get; init; } = 1;
+    /// <remarks>
+    /// 2 added the prestige fields. A 1 still reads fine — the new fields come
+    /// up empty, and <see cref="Progression.Restore"/> treats that as "from
+    /// before prestige existed" without ever looking at this number.
+    /// </remarks>
+    public int Version { get; init; } = 2;
 
     /// <summary>
     /// The number, in decimal, and <b>shifted</b> — the raw internal value
@@ -36,10 +41,34 @@ internal sealed record Save
     /// </summary>
     public string Difficulty { get; init; } = "";
 
+    /// <summary>How many times the number has been reset at the prestige threshold.</summary>
+    public int Prestiges { get; init; }
+
+    /// <summary>Skin unlocks earned by prestiging and not yet spent.</summary>
+    public int Credits { get; init; }
+
+    /// <summary>
+    /// Names of the skins this player owns, beyond the starters — though the
+    /// starters are stored too, harmlessly. Absent from a save written before
+    /// prestige existed, which <see cref="Progression.Restore"/> reads as "the
+    /// starters, plus whatever skin the save was wearing".
+    /// </summary>
+    public string[] Unlocked { get; init; } = [];
+
+    /// <summary>
+    /// The most decades the number has ever reached, across every prestige.
+    /// </summary>
+    /// <remarks>
+    /// Kept in the save rather than recomputed because it is the one thing the
+    /// number itself no longer says: prestige puts the value back to 1, and a
+    /// stat named "highest" must not follow it down.
+    /// </remarks>
+    public int HighestDecades { get; init; }
+
     /// <summary>Whether the widget was left showing the clock.</summary>
     /// <remarks>
-    /// Same reasoning as the position: a widget that reopens as a number when
-    /// it was left as a clock has not really picked up where it left off.
+    /// Same reasoning as the position below: a widget that reopens as a number
+    /// when it was left as a clock has not really picked up where it left off.
     /// Absent from an older save, which reads as false — the number, which is
     /// the only thing an older save could have been showing.
     /// </remarks>
