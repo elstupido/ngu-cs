@@ -160,6 +160,23 @@ internal sealed class Progression
     }
 
     /// <summary>
+    /// Unlock everything at once. The development back door's half of the work —
+    /// see the key chord in MainWindow — not a part of play.
+    /// </summary>
+    /// <remarks>
+    /// Only ever grants: prestiges and banked credits are left exactly as they
+    /// were, so a credit already earned still waits for whatever skin does not
+    /// exist yet.
+    /// </remarks>
+    public void UnlockAll()
+    {
+        foreach (var palette in Palette.All)
+        {
+            _unlocked.Add(palette.Name);
+        }
+    }
+
+    /// <summary>
     /// Spend a credit on <paramref name="palette"/>. False when there is no
     /// credit to spend or the skin is already owned — either way, nothing moved.
     /// </summary>

@@ -947,6 +947,37 @@ public partial class MainWindow : Window
     }
 
     /// <summary>
+    /// The development back door: Ctrl+Alt+Shift+P unlocks every skin.
+    /// </summary>
+    /// <remarks>
+    /// For working on skins and the picker without prestiging eighteen times
+    /// first. It only ever grants — nothing resets, nothing is lost — and it
+    /// takes a four-key chord aimed at a window that has to be clicked into
+    /// focus first, so nobody falls into it. With Alt held WPF reports the key
+    /// as <see cref="Key.System"/> and hides the real one in
+    /// <see cref="KeyEventArgs.SystemKey"/>, hence the unwrap.
+    /// </remarks>
+    protected override void OnKeyDown(KeyEventArgs e)
+    {
+        var key = e.Key == Key.System ? e.SystemKey : e.Key;
+        if (key == Key.P
+            && Keyboard.Modifiers == (ModifierKeys.Control | ModifierKeys.Alt | ModifierKeys.Shift))
+        {
+            e.Handled = true;
+            _progress.UnlockAll();
+
+            // Everything downstream of ownership, brought up to date the same
+            // way a prestige does it — and the flare, because the widget has
+            // exactly one way of saying "that worked".
+            MarkPrestige();
+            _rollover = 1.0;
+            SaveInBackground();
+        }
+
+        base.OnKeyDown(e);
+    }
+
+    /// <summary>
     /// The tallest a summary digit is allowed to get, in device-independent
     /// pixels.
     /// </summary>
