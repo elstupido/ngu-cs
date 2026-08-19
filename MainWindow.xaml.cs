@@ -213,6 +213,10 @@ public partial class MainWindow : Window
         {
             _prestigeReady = true;
             _rollover = 1.0;
+
+            // The star is the announcement, so it has to arrive on the crossing
+            // rather than at the next launch.
+            MarkPrestige();
         }
 
         _sinceSave += dt;
@@ -478,19 +482,57 @@ public partial class MainWindow : Window
     }
 
     /// <summary>
-    /// Word the corner mark for how many prestiges there have been — and say
-    /// nothing at all until there has been one.
+    /// Show the star when the prestige system has something to say, and word
+    /// it for how many there have been.
     /// </summary>
     /// <remarks>
-    /// The count rather than a bare star, because the star alone stops meaning
-    /// anything on the second prestige — and this is the only place on the
-    /// widget the level shows, so it has to actually say it.
+    /// <para>Three things bring it out: the number arriving at the threshold,
+    /// a prestige already behind you, or a credit banked and still unspent.
+    /// Anything else and the widget does not mention prestige at all, which is
+    /// the point — the star appearing <i>is</i> the announcement, and it is the
+    /// only one the system gets.</para>
+    ///
+    /// <para>A bare star before the first prestige, because there is no count
+    /// worth printing yet and "★ 0" reads as a broken label. After that it
+    /// carries the number: the star alone stops meaning anything on the second
+    /// one, and this is the only place the level shows.</para>
+    ///
+    /// <para>Brighter while there is something to do. The same trick the clock
+    /// toggle uses — the widget has two states to tell apart here, a badge and
+    /// an invitation, and they are the same glyph.</para>
     /// </remarks>
     private void MarkPrestige()
     {
-        PrestigeMark.Text = $"★ {_progress.Prestiges}";
-        PrestigeMark.Visibility =
-            _progress.Prestiges > 0 ? Visibility.Visible : Visibility.Collapsed;
+        var ready = Progression.Ready(Value);
+        var spendable = _progress.Credits > 0 && _progress.Locked.Count > 0;
+
+        PrestigeMark.Text = _progress.Prestiges > 0 ? $"★ {_progress.Prestiges}" : "★";
+        PrestigeMark.Visibility = ready || spendable || _progress.Prestiges > 0
+            ? Visibility.Visible
+            : Visibility.Collapsed;
+        PrestigeMark.Opacity = ready || spendable ? 0.85 : 0.5;
+    }
+
+    /// <summary>Open the prestige menu on the star.</summary>
+    /// <remarks>
+    /// Handled, like the close and the clock toggle: the press must not reach
+    /// <c>OnDrag</c>, where its release would read as a click on the body and
+    /// toggle the view out from under the menu.
+    /// </remarks>
+    private void OnPrestigeMark(object sender, MouseButtonEventArgs e)
+    {
+        e.Handled = true;
+
+        if (_starMenu is null)
+        {
+            return;
+        }
+
+        // Anchored under the star rather than at the pointer, so the menu is
+        // attached to the thing that opened it.
+        _starMenu.PlacementTarget = PrestigeMark;
+        _starMenu.Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom;
+        _starMenu.IsOpen = true;
     }
 
     /// <summary>Spend a banked unlock, if there is one and anything is left to buy.</summary>
@@ -516,6 +558,10 @@ public partial class MainWindow : Window
         _palette = chosen;
         ApplyPalette();
         RefreshMenu();
+
+        // The credit is spent, so the star may have nothing left to invite —
+        // back to a quiet badge if so.
+        MarkPrestige();
         SaveInBackground();
     }
 
@@ -1161,20 +1207,26 @@ public partial class MainWindow : Window
             DifficultyMenu.Items.Add(item);
         }
 
-        // Prestige, and the unlock it pays for. The action is a child item
-        // rather than the header itself, so firing it takes two deliberate
-        // clicks — the difference between a menu misclick and a month-old
-        // number surviving.
-        _prestigeConfirm = new MenuItem { Style = (Style)Resources["Row"] };
-        _prestigeConfirm.Click += (_, _) => Prestige();
-
+        // Prestige, and the unlock it pays for — hung off the corner star
+        // rather than added here. See OnPrestigeMark.
         _prestigeItem = new MenuItem { Style = (Style)Resources["Row"] };
-        _prestigeItem.Items.Add(_prestigeConfirm);
-        Menu.Items.Add(_prestigeItem);
+        _prestigeItem.Click += (_, _) => Prestige();
 
         _unlockItem = new MenuItem { Style = (Style)Resources["Row"] };
         _unlockItem.Click += (_, _) => OpenPicker();
-        Menu.Items.Add(_unlockItem);
+
+        // The star's own popup, wearing the same clothes as the right-click
+        // menu so the widget only ever speaks one menu language.
+        //
+        // The action sits at the top level here, where under the right-click it
+        // was a child of its own header. That was there to make firing it take
+        // two deliberate clicks, and it still does: the star is a small target
+        // that has to be hit on purpose, and the entry it opens spells out what
+        // it is about to do. A submenu on top of that would be ceremony.
+        _starMenu = new ContextMenu { Style = (Style)Resources["Slab"] };
+        _starMenu.Items.Add(_prestigeItem);
+        _starMenu.Items.Add(_unlockItem);
+        _starMenu.Opened += (_, _) => RefreshStar();
 
         // Everything that depends on the number or the unlocks is brought up to
         // date when the menu opens, rather than kept fresh from the tick — the
@@ -1184,9 +1236,9 @@ public partial class MainWindow : Window
         RefreshMenu();
     }
 
-    /// <summary>The prestige entries, reworded as the state moves.</summary>
+    /// <summary>The star's popup, and the entries in it.</summary>
+    private ContextMenu? _starMenu;
     private MenuItem? _prestigeItem;
-    private MenuItem? _prestigeConfirm;
     private MenuItem? _unlockItem;
 
     /// <summary>
@@ -1211,7 +1263,20 @@ public partial class MainWindow : Window
             ((MenuItem)DifficultyMenu.Items[i]!).IsChecked = ReferenceEquals(Difficulty.All[i], _difficulty);
         }
 
-        if (_prestigeItem is null || _prestigeConfirm is null || _unlockItem is null)
+    }
+
+    /// <summary>
+    /// Word the star's entries for wherever the number currently is.
+    /// </summary>
+    /// <remarks>
+    /// Split from <see cref="RefreshMenu"/> when prestige moved off the
+    /// right-click: the two menus open independently now, and each brings its
+    /// own contents up to date as it opens rather than either paying for the
+    /// other's.
+    /// </remarks>
+    private void RefreshStar()
+    {
+        if (_prestigeItem is null || _unlockItem is null)
         {
             return;
         }
@@ -1219,13 +1284,17 @@ public partial class MainWindow : Window
         var locked = _progress.Locked.Count;
         var ready = Progression.Ready(Value);
 
-        // Named after the goal while it is still ahead — the dimmed entry is
-        // the one place the game says what prestige is waiting for.
+        // The entry says what it will do, not what it is called, because it is
+        // one click from doing it. While the number is still short of the
+        // threshold it names the goal instead — for someone who has prestiged
+        // before, the dimmed entry is the only place the game says what the
+        // next one is waiting for.
         _prestigeItem.IsEnabled = ready;
-        _prestigeItem.Header = ready ? "Prestige" : $"Prestige — at {Progression.ThresholdName}";
-        _prestigeConfirm.Header = locked > 0
-            ? "Reset the number to 1, unlock a skin"
-            : "Reset the number to 1, bank an unlock";
+        _prestigeItem.Header = !ready
+            ? $"Prestige — at {Progression.ThresholdName}"
+            : locked > 0
+                ? "Reset the number to 1, unlock a skin"
+                : "Reset the number to 1, bank an unlock";
 
         var credits = _progress.Credits;
         _unlockItem.Visibility = credits > 0 && locked > 0 ? Visibility.Visible : Visibility.Collapsed;
