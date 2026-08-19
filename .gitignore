@@ -26,3 +26,10 @@ steam_appid.txt
 # They are hundreds of megabytes per set and every re-render would be kept
 # forever, so the clips are the source of record and these are not.
 Assets/Digits/
+
+# The digit art's source clips: 178 MB of mp4, and another set every few days.
+# They are the input to tools/BuildArt rather than to the game — Assets/Digits
+# is derived from them and already ignored, and a clone needs neither to build
+# or run. art/sets.json stays tracked: it is the recipe rather than the
+# footage, and it is a kilobyte.
+art/sources/
