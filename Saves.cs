@@ -36,6 +36,15 @@ internal sealed record Save
     /// </summary>
     public string Difficulty { get; init; } = "";
 
+    /// <summary>Whether the widget was left showing the clock.</summary>
+    /// <remarks>
+    /// Same reasoning as the position: a widget that reopens as a number when
+    /// it was left as a clock has not really picked up where it left off.
+    /// Absent from an older save, which reads as false — the number, which is
+    /// the only thing an older save could have been showing.
+    /// </remarks>
+    public bool Clock { get; init; }
+
     // The widget's resting place. A desktop widget that reopens somewhere else
     // has not really picked up where it left off.
     public double Left { get; init; } = double.NaN;

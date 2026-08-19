@@ -239,13 +239,55 @@
                    Typography.NumeralStyle="Lining"
                    VerticalAlignment="Center" />
 
-        <TextBlock x:Name="CloseButton" Grid.Row="0"
-                   Text="✕"
-                   FontFamily="Segoe UI" FontSize="12"
-                   HorizontalAlignment="Right" VerticalAlignment="Top"
-                   Margin="0,-6,-14,0"
-                   Cursor="Hand" Opacity="0.5"
-                   MouseLeftButtonDown="OnClose" />
+        <!--
+            The number, while the clock has the stage: tiny, in the corner, and
+            the way back to number mode. The Border is the hit target — an
+            explicit Transparent background, because a null one is invisible to
+            hit-testing (the same trap the resize grips document), padded so
+            twelve-pixel type does not demand twelve-pixel aim. It stays inside
+            the grip strips, which sit on top of it.
+
+            A DownOnly Viewbox for the same reason the magnitude row has one:
+            the names get genuinely long, and a name that shrinks beats one
+            that escapes the window.
+        -->
+        <Border x:Name="MiniNumberHit" Grid.Row="0" Grid.RowSpan="2"
+                HorizontalAlignment="Right" VerticalAlignment="Bottom"
+                Margin="0,0,-16,-6" Padding="8,5"
+                Background="Transparent" Cursor="Hand"
+                Visibility="Collapsed"
+                MouseLeftButtonDown="OnMiniNumber">
+            <Viewbox Height="15" MaxWidth="190" Stretch="Uniform" StretchDirection="DownOnly">
+                <TextBlock x:Name="MiniNumber"
+                           Text=""
+                           FontFamily="Sitka Display" FontSize="12"
+                           Opacity="0.8" />
+            </Viewbox>
+        </Border>
+
+        <!--
+            The window chrome, such as it is: the clock toggle and the close, in
+            a row at the top right. Both are text glyphs rather than shapes —
+            the close always has been, and Segoe MDL2 Assets makes the clock one
+            too, so both take the palette's Chrome brush the same way.
+        -->
+        <StackPanel Grid.Row="0" Orientation="Horizontal"
+                    HorizontalAlignment="Right" VerticalAlignment="Top"
+                    Margin="0,-6,-14,0">
+            <TextBlock x:Name="ClockButton"
+                       Text="&#xE823;"
+                       FontFamily="Segoe MDL2 Assets" FontSize="11"
+                       VerticalAlignment="Center"
+                       Margin="0,0,10,0" Padding="2"
+                       Cursor="Hand" Opacity="0.5"
+                       MouseLeftButtonDown="OnClockToggle" />
+            <TextBlock x:Name="CloseButton"
+                       Text="✕"
+                       FontFamily="Segoe UI" FontSize="12"
+                       VerticalAlignment="Center"
+                       Cursor="Hand" Opacity="0.5"
+                       MouseLeftButtonDown="OnClose" />
+        </StackPanel>
     </Grid>
 
     <!--

@@ -76,6 +76,9 @@ public partial class MainWindow : Window
     /// <summary>Showing every digit rather than the summary.</summary>
     private bool _expanded;
 
+    /// <summary>Showing the time rather than the number.</summary>
+    private bool _clockMode;
+
     /// <summary>
     /// Where a left press landed, and whether it has turned into a drag yet.
     /// </summary>
@@ -109,6 +112,7 @@ public partial class MainWindow : Window
         // SourceInitialized goes on to apply and the widget never appears in the
         // wrong place and then jumps.
         Restore();
+        ApplyMode();
         BuildMenu();
 
         // Optional, and silent when absent — see Steam. A widget must not care
@@ -159,6 +163,8 @@ public partial class MainWindow : Window
         Acrylic.Apply(this, _palette.Tint);
         Magnitude.Foreground = new SolidColorBrush(_palette.Magnitude);
         CloseButton.Foreground = new SolidColorBrush(_palette.Chrome);
+        ClockButton.Foreground = new SolidColorBrush(_palette.Chrome);
+        MiniNumber.Foreground = new SolidColorBrush(_palette.Magnitude);
         _flare.Color = _palette.Rollover;
         Title = $"ngu — {_palette.Name}";
 
@@ -204,6 +210,14 @@ public partial class MainWindow : Window
         {
             _sinceStats = 0;
             PushStats();
+        }
+
+        if (_clockMode)
+        {
+            // The clock has the stage and the number the corner. The growth
+            // above ran regardless: this is a display mode, not a pause.
+            ShowClock(dt, now);
+            return;
         }
 
         if (_expanded)
@@ -267,6 +281,7 @@ public partial class MainWindow : Window
         Scaled = _scaled.ToString(),
         Skin = _palette.Name,
         Difficulty = _difficulty.Name,
+        Clock = _clockMode,
         Left = Left,
         Top = Top,
         Width = Width,
@@ -328,6 +343,11 @@ public partial class MainWindow : Window
         {
             _difficulty = Ngu.Difficulty.ByName(save.Difficulty);
         }
+
+        // The clock comes back like everything else on the window. ApplyMode
+        // runs after this, in the constructor, so the restored mode is on
+        // screen from the first frame rather than after a click.
+        _clockMode = save.Clock;
 
         // The size is the player's now, so it comes back. Clamped to the same
         // minimum the window enforces, so a save written before that minimum
@@ -630,7 +650,10 @@ public partial class MainWindow : Window
         _pressed = null;
         _dragging = false;
 
-        if (wasClick)
+        // A body click toggles the expanded view — but not over the clock,
+        // where every digit of the number is exactly what was put away. The
+        // corner number is the way back.
+        if (wasClick && !_clockMode)
         {
             ToggleExpanded();
         }
@@ -736,10 +759,28 @@ public partial class MainWindow : Window
     private void ToggleExpanded()
     {
         _expanded = !_expanded;
+        ApplyMode();
+    }
 
+    /// <summary>Point the visuals at whichever mode is in force.</summary>
+    /// <remarks>
+    /// One place rather than toggles scattered through the handlers, because
+    /// the modes share parts: the clock borrows the summary's digit and
+    /// magnitude rows, the expanded view replaces both, and the corner number
+    /// belongs to the clock alone. Deriving every visibility from the two
+    /// flags is what keeps a missed branch from leaving two views on screen at
+    /// once.
+    /// </remarks>
+    private void ApplyMode()
+    {
         DigitsBox.Visibility = _expanded ? Visibility.Collapsed : Visibility.Visible;
         MagnitudeBox.Visibility = _expanded ? Visibility.Collapsed : Visibility.Visible;
         FullNumber.Visibility = _expanded ? Visibility.Visible : Visibility.Collapsed;
+        MiniNumberHit.Visibility = _clockMode ? Visibility.Visible : Visibility.Collapsed;
+
+        // The toggle glows a little while it is on. The clock on screen already
+        // says which mode this is; the icon only has to agree.
+        ClockButton.Opacity = _clockMode ? 0.85 : 0.5;
     }
 
     /// <summary>
@@ -801,6 +842,124 @@ public partial class MainWindow : Window
         }
 
         return Math.Max(size, Smallest);
+    }
+
+    // ========================================================================
+    //  Clock mode
+    // ========================================================================
+
+    /// <summary>Significant figures the corner number carries.</summary>
+    /// <remarks>
+    /// Three, fixed, rather than an answer from <see cref="FitFigures"/> —
+    /// that answers "how many fit at the cap", and nothing about a label
+    /// twelve pixels tall is at the cap. Three reads at a glance, which is all
+    /// the corner is for.
+    /// </remarks>
+    private const int MiniFigures = 3;
+
+    /// <summary>
+    /// Rendered digit height, in device-independent pixels, below which the
+    /// seconds come off the clock.
+    /// </summary>
+    private const double SecondsFloor = 48;
+
+    /// <summary>Whether the clock is currently showing seconds.</summary>
+    private bool _seconds = true;
+
+    /// <summary>Draw the time, and the number small in the corner.</summary>
+    /// <remarks>
+    /// Through the same pipeline as the number, which is the whole trick: the
+    /// glyphs neither know nor care that the string is a time. The art plays
+    /// its transition clip when a digit flips — the seconds column at close to
+    /// the pace the clips were made for — the colons have no art and fall back
+    /// to type, exactly as the decimal point always has, and the idle loops
+    /// carry the quiet stretches. The corner number is type, not art: at
+    /// twelve pixels the pictures would be mud.
+    /// </remarks>
+    private void ShowClock(double dt, double time)
+    {
+        var (digits, label) = Clock.Compose(DateTime.Now, FitSeconds());
+        Magnitude.Text = label;
+        _glyphs.Show(digits, GlyphSize);
+
+        // No rollover here — the clock gaining a digit at ten o'clock is not a
+        // milestone — but a flare mid-decay when the mode switched still fades
+        // out rather than freezing at whatever opacity it had.
+        _rollover = Math.Max(0, _rollover - dt / FlareDecay);
+        _flare.Opacity = _rollover * _rollover * 0.9;
+
+        _glyphs.Animate(dt, time, _palette);
+
+        var (mantissa, magnitude) = Naming.Summarise(Value, MiniFigures, _palette.Radix);
+        MiniNumber.Text = magnitude.Length == 0 ? mantissa : $"{mantissa} {magnitude}";
+    }
+
+    /// <summary>Whether the window is wide enough to show seconds.</summary>
+    /// <remarks>
+    /// The same trade <see cref="FitFigures"/> makes, in the same nominal
+    /// units: surplus width buys more display — here the seconds — and a
+    /// narrow window gives them up before the digits go illegible. Sized
+    /// against the worst case of eight characters, six digits and two colons,
+    /// so the answer cannot flap between "9:59:59" and "10:00:00". Width alone
+    /// votes, as in FitFigures and for the same reason; the Viewbox handles
+    /// the height. And unlike the number there is no cap above the floor: once
+    /// the seconds are on there is nothing left for width to buy, so it buys
+    /// size, which is what anyone making a clock enormous wanted.
+    /// </remarks>
+    private bool FitSeconds()
+    {
+        var viewport = Body.ActualWidth;
+
+        // Nothing laid out yet. Keep what we had.
+        if (viewport <= 1)
+        {
+            return _seconds;
+        }
+
+        // Rendered digit height when eight characters fill the width — the
+        // Viewbox scales uniformly, so the nominal glyph size cancels out. A
+        // colon costs about what the point does.
+        var height = viewport / (6 * NominalDigit + 2 * NominalPoint);
+        return _seconds = height >= SecondsFloor;
+    }
+
+    /// <summary>Show the clock, or the number again.</summary>
+    /// <remarks>
+    /// Entering drops the expanded view rather than remembering it: whoever
+    /// comes back from a clock has been away a while, and the summary is the
+    /// view that answers "how is it going" fastest. Saved immediately, like a
+    /// difficulty change — a mode picked deliberately should survive a close
+    /// that beats the autosave timer.
+    /// </remarks>
+    private void SetClockMode(bool on)
+    {
+        if (_clockMode == on)
+        {
+            return;
+        }
+
+        _clockMode = on;
+        if (on)
+        {
+            _expanded = false;
+        }
+
+        ApplyMode();
+        SaveInBackground();
+    }
+
+    private void OnClockToggle(object sender, MouseButtonEventArgs e)
+    {
+        // Handled, like the close: the press must not bubble to OnDrag, where
+        // its release would read as a body click.
+        e.Handled = true;
+        SetClockMode(!_clockMode);
+    }
+
+    private void OnMiniNumber(object sender, MouseButtonEventArgs e)
+    {
+        e.Handled = true;
+        SetClockMode(false);
     }
 
     // ========================================================================
