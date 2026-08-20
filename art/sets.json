@@ -197,6 +197,66 @@
     "note": "Skyscrapers bent into numerals, blue glass and steel. The full despill touches a third of the digit but takes only 0.8% mean saturation and no pixel loses more than 40 -- the same shape as Snake, which also kept the default. The glass picks up magenta reflections from the screen side, and pulling those back is the despill working as intended."
   },
   {
+    "name": "Sauropod",
+    "source": "sauro",
+    "key": "chroma",
+    "chroma": "0xF80AF5",
+    "note": "A sauropod curled into each numeral. The idle is the breath -- the flank swells and settles -- and the transition rears the whole neck up to redraw the digit. The brightest screen of the dinosaur batch at F80AF5, and the cleanest key: sage hide over magenta, 0.2% despill cost, default."
+  },
+  {
+    "name": "Stego",
+    "source": "stego",
+    "key": "chroma",
+    "chroma": "0xF208EF",
+    "note": "A stegosaur per digit. The idle is the plates flushing -- the back plates blush orange and fade -- and the transition is the tail whip. The orange is red-first, so the full despill barely fires on it: 0.2%, default."
+  },
+  {
+    "name": "Anky",
+    "source": "anky",
+    "key": "chroma",
+    "chroma": "0xDF08E5",
+    "note": "An ankylosaur per digit. The idle is the hunker -- it settles onto its belly behind its armour -- and the transition is the roll, club tail and all. 0.3% despill cost, default."
+  },
+  {
+    "name": "Spino",
+    "source": "spino",
+    "key": "chroma",
+    "chroma": "0xE60BEE",
+    "note": "A spinosaur per digit. The idle is the sail catching light, and the transition is the undulation -- the whole body travels like water through the change. 0.3% despill cost, default."
+  },
+  {
+    "name": "Ceratops",
+    "source": "cerat",
+    "key": "chroma",
+    "despill": "edges",
+    "chroma": "0xE508E7",
+    "note": "A triceratops per digit, nesting on eggs. The idle is the scrape -- a forefoot paws the ground -- and the transition is the charge. Despill restricted to edges by Castle's precedent: the mean cost is only 0.4%, but the frill's violet sheen has pixels the full despill takes all the way to grey."
+  },
+  {
+    "name": "Raptor",
+    "source": "raptor",
+    "key": "chroma",
+    "despill": "edges",
+    "chroma": "0xDF06E4",
+    "note": "Raptors coiled into the digits over a nest of bones. The idle is the mantle -- the arms flare and fold like a hawk over a kill -- and the transition is the pounce. Edges: a quarter of the digit is inside the full despill's reach and the iridescent sheen loses pixels to grey outright."
+  },
+  {
+    "name": "Rex",
+    "source": "rex",
+    "key": "chroma",
+    "despill": "edges",
+    "chroma": "0xEE06F1",
+    "note": "A tyrannosaur per digit, with a volcano on the horizon inside the 0. The idle is the roar, and the transition is the thrash. Edges: the volcano's purple glow is the screen's own family and the full despill drains it grey."
+  },
+  {
+    "name": "Plate",
+    "source": "plate",
+    "key": "chroma",
+    "despill": "edges",
+    "chroma": "0xF008F1",
+    "note": "The sampler: ten animals, ten beats -- every digit is a different species, parasaurolophus to mosasaur, and the transition redraws one animal into the next. Edges, because with ten species someone is always wearing a colour near the screen; measured, some pixels go fully grey on the full despill."
+  },
+  {
     "name": "Ferro",
     "source": "ferro",
     "key": "chroma",

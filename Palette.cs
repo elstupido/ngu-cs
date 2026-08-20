@@ -724,6 +724,172 @@ public sealed record Palette
             PopScale = 0.22,
         },
 
+        // A sauropod curled into each numeral. Its beats: the breath, the rear.
+        new Palette
+        {
+            Name = "Sauropod",
+            Art = "Sauropod",
+            Tint = 0x680E1A10,
+            Magnitude = Color.FromRgb(0xB0, 0xC0, 0x94),
+            Chrome = Color.FromRgb(0xC4, 0xCC, 0xA8),
+            Rollover = Color.FromRgb(0xA8, 0xE0, 0x88),
+            HueBase = 90,
+            HueSpread = 14,
+            HueDrift = 0.08,
+            Saturation = 0.34,
+            Lightness = 0.66,
+            // The idle is the breath, so the wave breathes: wide and the
+            // slowest in the project.
+            WaveAmplitude = 3.6,
+            WaveSpeed = 0.8,
+            WavePhase = 0.5,
+            PopScale = 0.26,
+        },
+
+        // Stegosaurs. The plates flush orange; the rollover borrows the colour.
+        new Palette
+        {
+            Name = "Stego",
+            Art = "Stego",
+            Tint = 0x660C1C24,
+            Magnitude = Color.FromRgb(0xC8, 0xC0, 0x84),
+            Chrome = Color.FromRgb(0xD0, 0xC8, 0x9C),
+            Rollover = Color.FromRgb(0xFF, 0x9C, 0x48),
+            HueBase = 70,
+            HueSpread = 20,
+            HueDrift = 0.10,
+            Saturation = 0.40,
+            Lightness = 0.64,
+            WaveAmplitude = 2.4,
+            WaveSpeed = 1.2,
+            PopScale = 0.32,
+        },
+
+        // Ankylosaurs. Armour hunkers rather than sways; the roll is the event.
+        new Palette
+        {
+            Name = "Anky",
+            Art = "Anky",
+            Tint = 0x6A121A1E,
+            Magnitude = Color.FromRgb(0xC0, 0xB0, 0x90),
+            Chrome = Color.FromRgb(0xCC, 0xC0, 0xA4),
+            Rollover = Color.FromRgb(0xE8, 0xB8, 0x60),
+            HueBase = 40,
+            HueSpread = 10,
+            HueDrift = 0.06,
+            Saturation = 0.30,
+            Lightness = 0.62,
+            // A tank keeps Castle's rule while it holds, then rolls: the
+            // smallest wave in the batch against one of the biggest pops.
+            WaveAmplitude = 1.0,
+            WaveSpeed = 1.0,
+            PopScale = 0.40,
+        },
+
+        // Spinosaurs. The undulation is Snake's slot in this batch: the row
+        // ripples, because that is what the animal itself does.
+        new Palette
+        {
+            Name = "Spino",
+            Art = "Spino",
+            Tint = 0x6A221E0C,
+            Magnitude = Color.FromRgb(0x94, 0xC4, 0xC0),
+            Chrome = Color.FromRgb(0xAC, 0xD0, 0xCC),
+            Rollover = Color.FromRgb(0x78, 0xD8, 0xD0),
+            HueBase = 175,
+            HueSpread = 18,
+            HueDrift = 0.10,
+            Saturation = 0.38,
+            Lightness = 0.64,
+            WaveAmplitude = 4.2,
+            WaveSpeed = 1.6,
+            WavePhase = 0.55,
+            PopScale = 0.28,
+        },
+
+        // Triceratops on their nests. The scrape, then the charge.
+        new Palette
+        {
+            Name = "Ceratops",
+            Art = "Ceratops",
+            Tint = 0x66141C26,
+            Magnitude = Color.FromRgb(0xCC, 0xB4, 0x94),
+            Chrome = Color.FromRgb(0xD4, 0xC4, 0xA8),
+            Rollover = Color.FromRgb(0xFF, 0xB4, 0x70),
+            HueBase = 30,
+            HueSpread = 12,
+            HueDrift = 0.08,
+            Saturation = 0.36,
+            Lightness = 0.66,
+            // The charge lands hard.
+            WaveAmplitude = 1.6,
+            WaveSpeed = 1.2,
+            PopScale = 0.38,
+        },
+
+        // Raptors over a nest of bones. The mantle, then the pounce.
+        new Palette
+        {
+            Name = "Raptor",
+            Art = "Raptor",
+            Tint = 0x6C12180E,
+            Magnitude = Color.FromRgb(0xA8, 0xC0, 0xA0),
+            Chrome = Color.FromRgb(0xBC, 0xCC, 0xB0),
+            Rollover = Color.FromRgb(0x90, 0xE8, 0x70),
+            HueBase = 110,
+            HueSpread = 16,
+            HueDrift = 0.12,
+            Saturation = 0.38,
+            Lightness = 0.64,
+            // The quickest mover in the batch: the fastest wave, and a pop
+            // that snaps rather than swells.
+            WaveAmplitude = 2.0,
+            WaveSpeed = 2.2,
+            WavePhase = 0.45,
+            PopScale = 0.36,
+        },
+
+        // Tyrannosaurs, volcano on the horizon. The roar, then the thrash.
+        new Palette
+        {
+            Name = "Rex",
+            Art = "Rex",
+            Tint = 0x700E101E,
+            Magnitude = Color.FromRgb(0xD0, 0xA8, 0x90),
+            Chrome = Color.FromRgb(0xD8, 0xBC, 0xA8),
+            Rollover = Color.FromRgb(0xFF, 0x78, 0x48),
+            HueBase = 15,
+            HueSpread = 14,
+            HueDrift = 0.08,
+            Saturation = 0.42,
+            Lightness = 0.60,
+            // The apex gets the batch's biggest pop, and the rollover is the
+            // volcano's ember orange.
+            WaveAmplitude = 1.8,
+            WaveSpeed = 1.0,
+            PopScale = 0.46,
+        },
+
+        // The sampler plate: every digit a different species, parasaurolophus
+        // to mosasaur, redrawn one into the next.
+        new Palette
+        {
+            Name = "Plate",
+            Art = "Plate",
+            Tint = 0x68161C1E,
+            Magnitude = Color.FromRgb(0xC8, 0xBC, 0xA0),
+            Chrome = Color.FromRgb(0xD0, 0xC8, 0xB0),
+            Rollover = Color.FromRgb(0xE8, 0xC8, 0x78),
+            HueBase = 45,
+            HueSpread = 24,
+            HueDrift = 0.10,
+            Saturation = 0.34,
+            Lightness = 0.68,
+            WaveAmplitude = 2.2,
+            WaveSpeed = 1.2,
+            PopScale = 0.30,
+        },
+
         // Spiked black ferrofluid — and the only art here that is darker than
         // the widget, so the slab is inverted to suit it. Black digits on a dark
         // backdrop are invisible however cleanly they key, and no amount of
