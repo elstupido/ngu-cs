@@ -187,7 +187,7 @@
     "key": "chroma",
     "despill": "edges",
     "chroma": "0xD102CE",
-    "note": "Thick impasto strokes in a dozen colours. Despill restricted to edges: the full one reaches 30% of the solid digit at 2.7% mean saturation -- Sumo's numbers almost exactly -- and what it reaches is the pink and magenta strokes, which are paint, not spill."
+    "note": "Thick impasto strokes in a dozen colours. Despill restricted to edges: the full one reaches 30% of the solid digit at 2.7% mean saturation -- Sumo's numbers almost exactly -- and what it reaches is the pink and magenta strokes, which are paint, not spill. Idles re-rendered 2026-08-19 and re-measured: screen D403D0 (three points off the key, which stands) and the same despill shape, 32%/2.4%, so edges stands too."
   },
   {
     "name": "Towers",
