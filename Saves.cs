@@ -102,6 +102,16 @@ internal sealed record Save
     public bool Scope { get; init; }
 
     /// <summary>
+    /// Whether the widget was left surging the skin on the beat.
+    /// </summary>
+    /// <remarks>
+    /// The stop on the chrome squiggle's ring after the two scope styles:
+    /// listening, but leaving the number alone. Mutually exclusive with
+    /// <see cref="Scope"/>, since the ring is in one position at a time.
+    /// </remarks>
+    public bool Surge { get; init; }
+
+    /// <summary>
     /// What the scope draws the wave with — a <c>Marks</c> name.
     /// </summary>
     /// <remarks>

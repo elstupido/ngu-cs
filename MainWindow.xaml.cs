@@ -126,10 +126,46 @@ public partial class MainWindow : Window
 
     /// <summary>
     /// Where the beat is. Lives exactly as long as the ear does: it integrates
-    /// a score over time, and there is nothing to integrate while the scope is
-    /// off.
+    /// a score over time, and there is nothing to integrate while nothing is
+    /// listening.
     /// </summary>
     private Pulse? _pulse;
+
+    /// <summary>
+    /// How the surge feels, re-read from a file while the widget runs.
+    /// </summary>
+    /// <remarks>
+    /// Held for the life of the window rather than with the ear, so an edit
+    /// made while the surge is off is already in force when it comes back on.
+    /// </remarks>
+    private readonly Tuning _tune = new();
+
+    /// <summary>
+    /// The water behind the number, and the effect that colours it.
+    /// </summary>
+    /// <remarks>
+    /// One pond for the widget rather than one per digit. Ripples belong to a
+    /// surface, and the surface is the whole window — a wave that stopped at
+    /// the edge of the digit that made it was what made this read as several
+    /// effects at once instead of one.
+    /// </remarks>
+    private readonly Pond _pond = new();
+    private Ripples? _ripples;
+    private double _sinceTest;
+
+    /// <summary>
+    /// Listening, but leaving the number alone — the skin surges on the beat
+    /// and nothing else changes.
+    /// </summary>
+    /// <remarks>
+    /// The last stop on the chrome squiggle's ring, after the two scope
+    /// styles. That placement is the whole opt-in: the widget listens exactly
+    /// when the squiggle is off its rest position, so a player who never
+    /// presses it never has a capture opened on their speakers, and one who
+    /// wants the skin to move does not have to give up looking at the number
+    /// to get it.
+    /// </remarks>
+    private bool _pulseSkin;
 
     /// <summary>
     /// Where a left press landed, and whether it has turned into a drag yet.
@@ -407,6 +443,11 @@ public partial class MainWindow : Window
             PushStats();
         }
 
+        // Before the modes branch, because more than one of them wants it and
+        // the skin surge wants it without drawing a scope at all.
+        Hear(dt);
+        DressGlyphs();
+
         if (_clockMode)
         {
             // The clock has the stage and the number the corner. The growth
@@ -495,6 +536,7 @@ public partial class MainWindow : Window
         Odometer = _odometerScaled.ToString(),
         Clock = _clockMode,
         Scope = _scopeMode,
+        Surge = _pulseSkin,
         Marks = Wave.Mode.ToString(),
         Left = Left,
         Top = Top,
@@ -595,6 +637,10 @@ public partial class MainWindow : Window
         // on a mode rather than on both at once.
         _clockMode = save.Clock;
         _scopeMode = save.Scope && !save.Clock;
+
+        // One ring, one position: the scope and the surge are consecutive
+        // stops on it and a file claiming both lands on the earlier one.
+        _pulseSkin = save.Surge && !_scopeMode;
 
         if (Enum.TryParse<Marks>(save.Marks, out var marks) && Enum.IsDefined(marks))
         {
@@ -1317,7 +1363,10 @@ public partial class MainWindow : Window
         // The toggles glow a little while they are on. What is on screen
         // already says which mode this is; the icons only have to agree.
         ClockButton.Opacity = _clockMode ? 0.85 : 0.5;
-        ScopeMark.Opacity = _scopeMode ? 0.85 : 0.5;
+        // Off is off. While listening this is overwritten every frame by
+        // Hear, which knows whether anything is actually arriving.
+        ScopeMark.Opacity = Listening ? 0.62 : 0.5;
+
     }
 
     /// <summary>
@@ -1526,10 +1575,144 @@ public partial class MainWindow : Window
     /// sixty times a second is not much, but it is not nothing either, and the
     /// only thing that changes its size is a drag on the edge of the window.
     /// </remarks>
-    private void ShowScope(double dt)
+    /// <summary>
+    /// Keep the ear open and the beat current, whatever is drawn with it.
+    /// </summary>
+    /// <remarks>
+    /// One place, called before the display modes branch, because two of them
+    /// want the beat and they want the same one. Each mode advancing the
+    /// tracker for itself would double-feed it on any frame they overlapped
+    /// and starve it on any frame neither ran.
+    /// </remarks>
+    private void Hear(double dt)
     {
+        if (!Listening)
+        {
+            return;
+        }
+
         _ears ??= new Listen();
         _pulse ??= new Pulse();
+
+        _tune.Watch(dt);
+        _ears.Poll(dt);
+        _pulse.Advance(_ears, dt, _tune);
+
+        // Listening and hearing are not the same thing, and from outside the
+        // widget they look identical: a loopback client is fed nothing at all
+        // while its endpoint is idle, so a paused track, a player sending to a
+        // different device, or one holding the device in exclusive mode all
+        // arrive here as a scope that simply does not move.
+        //
+        // The squiggle answers it. Bright means audio is arriving; dim-but-lit
+        // means the widget is listening and the endpoint is silent. Without
+        // this the only way to tell a quiet room from a broken feature is to
+        // go and read the code.
+        ScopeMark.Opacity = _ears.Hearing ? 0.9 : 0.62;
+    }
+
+    /// <summary>Hand the glyphs the beat, as something they can wear.</summary>
+    /// <remarks>
+    /// Rebuilt every frame rather than kept: it is six doubles and a colour,
+    /// and the alternative is a mutable object shared between the window and
+    /// the glyph pool that both have to remember not to hold on to.
+    /// </remarks>
+    private void DressGlyphs()
+    {
+        if (!_pulseSkin || _pulse is null)
+        {
+            _glyphs.Beat = null;
+            WaterBox.Visibility = Visibility.Collapsed;
+            return;
+        }
+
+        var tint = Palette.Turn(_palette.Rollover, _pulse.Count * _tune.Turn, 0);
+
+        _glyphs.Beat = new Surging(
+            Lift: _pulse.Level,
+            Reach: _tune.Reach,
+            Core: _tune.Core,
+            Swell: _tune.Swell,
+            Tint: tint);
+
+        Water(tint);
+    }
+
+    /// <summary>Run the pond and show it.</summary>
+    /// <remarks>
+    /// Fitted every frame, which sounds wasteful and is not: the fit is a
+    /// couple of divisions and it returns immediately unless the grid actually
+    /// changed. Doing it here rather than on a resize event is what makes the
+    /// water survive everything that can move the digits — a drag on the window
+    /// edge, the number gaining a figure, a skin with different proportions.
+    /// </remarks>
+    private void Water(Color tint)
+    {
+        if (_pulse is null)
+        {
+            return;
+        }
+
+        // Sized from the body, not from the image that shows it. An Image with
+        // no Source measures to nothing, so asking the water layer how big it is
+        // before it has anything to display answers zero -- and the pond then
+        // never starts, so the Source is never set, so it stays zero. The
+        // container always knows its own size.
+        _pond.Fit(Body.ActualWidth, Body.ActualHeight);
+        if (!_pond.Ready)
+        {
+            return;
+        }
+
+        // The stones go in first, so the frame that hears the beat is the frame
+        // that shows it.
+        var struck = _pulse.Struck;
+
+        // A self-trigger, for looking at the water with nothing playing at all.
+        // Off unless the tuning file asks for it.
+        if (_tune.Test > 0)
+        {
+            _sinceTest += 1.0 / TickHz;
+            if (_sinceTest >= _tune.Test)
+            {
+                _sinceTest = 0;
+                struck = true;
+            }
+        }
+
+        if (struck)
+        {
+            // Positions relative to the body too, so the stones land in the
+            // same coordinate space the pond was fitted to.
+            _glyphs.Stones(_pond, Body, _tune.Hit);
+        }
+
+        _pond.Damping = _tune.Damping;
+        _pond.Edge = _tune.Edge;
+        _pond.Step(_tune.Warp);
+
+        _ripples ??= new Ripples();
+        _ripples.Tint = tint;
+        _ripples.Crest = _tune.Crest;
+        _ripples.Trail = _tune.Trail;
+
+        if (!ReferenceEquals(WaterBox.Source, _pond.Surface))
+        {
+            WaterBox.Source = _pond.Surface;
+            WaterBox.Effect = _ripples;
+        }
+
+        if (WaterBox.Visibility != Visibility.Visible)
+        {
+            WaterBox.Visibility = Visibility.Visible;
+        }
+    }
+
+    /// <summary>Is the widget listening at all?</summary>
+    private bool Listening => _scopeMode || _pulseSkin;
+
+    private void ShowScope(double dt)
+    {
         WriteFigures(dt);
 
         // After the figures, not before: in the number style it is the length
@@ -1543,14 +1726,12 @@ public partial class MainWindow : Window
         // False when nothing is playing. The scope holds and sinks the last
         // thing it heard rather than being handed the empty span, so a track
         // ending looks like a track ending.
-        var live = _ears.Trace(_wave, dt);
+        var live = _ears!.Trace(_wave, dt);
 
-        // The beat runs off its own tap on the ear rather than off the samples
-        // just drawn. The display wants the newest window and does not care
-        // what it skipped; a tracker that skips is a tracker that loses the
-        // beat, so it reads every sample in order from its own cursor.
-        _pulse.Advance(_ears, dt);
-        Wave.Beats = _pulse.Count;
+        // The beat came from Hear, off its own cursor on the ear rather than
+        // off the samples just drawn. The display wants the newest window and
+        // does not care what it skipped; a tracker that skips loses the beat.
+        Wave.Beats = _pulse!.Count;
         Wave.Lift = _pulse.Level;
 
         Wave.Push(_wave, dt, live);
@@ -1642,7 +1823,7 @@ public partial class MainWindow : Window
         }
         else
         {
-            CloseEars();
+            CloseEarsIfIdle();
         }
 
         ApplyMode();
@@ -1650,15 +1831,32 @@ public partial class MainWindow : Window
     }
 
     /// <summary>Let go of the audio endpoint.</summary>
+    /// <summary>Let go of the ear, but only if nothing still wants it.</summary>
+    /// <remarks>
+    /// The scope and the skin surge are separate stops on the same ring and
+    /// either can be listening. Whichever switches off asks; the ear closes
+    /// when the answer is neither.
+    /// </remarks>
+    private void CloseEarsIfIdle()
+    {
+        if (Listening)
+        {
+            return;
+        }
+
+        CloseEars();
+    }
+
     private void CloseEars()
     {
         _ears?.Dispose();
         _ears = null;
 
-        // The swell goes with it, or switching the scope back on would open on
-        // whatever colour and size the last beat happened to leave behind.
+        // The swell goes with it, or switching back on would open on whatever
+        // colour and size the last beat happened to leave behind.
         _pulse = null;
         Wave.Lift = 0;
+        _glyphs.Beat = null;
     }
 
     private void OnScopeToggle(object sender, MouseButtonEventArgs e)
@@ -1686,7 +1884,14 @@ public partial class MainWindow : Window
     {
         var styles = Enum.GetValues<Marks>();
 
-        if (!_scopeMode)
+        if (_pulseSkin)
+        {
+            // Last stop. Round to silence, and wind the style back so the next
+            // press starts the ring rather than ending it again.
+            SetPulseSkin(false);
+            Restyle(styles[0]);
+        }
+        else if (!_scopeMode)
         {
             SetScopeMode(true);
         }
@@ -1699,14 +1904,39 @@ public partial class MainWindow : Window
             }
             else
             {
-                // Round the end and off — wound back to the first style, so
-                // the next press starts the ring rather than ending it again.
+                // Past the last scope style is the one that gives the stage
+                // back: still listening, but the number is the number again
+                // and only the skin moves.
+                //
+                // The surge goes on before the scope goes off, so Listening
+                // never dips false between the two and the ear is not torn
+                // down and rebuilt -- which would drop the beat and spend a
+                // couple of seconds finding it again, on a transition where
+                // the music never stopped.
+                SetPulseSkin(true);
                 SetScopeMode(false);
-                Restyle(styles[0]);
             }
         }
 
         SaveInBackground();
+    }
+
+    /// <summary>Surge the skin on the beat, or stop.</summary>
+    private void SetPulseSkin(bool on)
+    {
+        if (_pulseSkin == on)
+        {
+            return;
+        }
+
+        _pulseSkin = on;
+
+        if (!on)
+        {
+            CloseEarsIfIdle();
+        }
+
+        ApplyMode();
     }
 
     /// <summary>Point the scope at a style, and give it what that style needs.</summary>

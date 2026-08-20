@@ -36,6 +36,16 @@
 
   <ItemGroup>
     <!--
+      The compiled pixel shader for the beat surge. Committed rather than
+      built; see Surge.cs for why. Resource rather than Content so it travels
+      inside the assembly and the pack URI in Surge.cs resolves.
+    -->
+    <Resource Include="Surge.ps" />
+    <Resource Include="Ripples.ps" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!--
       The only dependency the game has, and it buys WASAPI loopback: the
       scope's ear on whatever Windows is playing. See Listen.
 
