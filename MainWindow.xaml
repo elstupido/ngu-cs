@@ -143,7 +143,6 @@
             <MenuItem x:Name="SkinItem" Style="{StaticResource Row}" />
             <MenuItem x:Name="DifficultyMenu" Header="Difficulty" Style="{StaticResource Row}" />
             <MenuItem x:Name="NotationMenu" Header="Notation" Style="{StaticResource Row}" />
-            <MenuItem x:Name="ScopeMenu" Header="Scope" Style="{StaticResource Row}" />
         </ContextMenu>
     </Window.ContextMenu>
 
