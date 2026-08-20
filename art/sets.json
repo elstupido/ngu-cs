@@ -161,6 +161,42 @@
     "note": "Wrestlers under wooden dohyo arches, purple noren curtains and cherry blossom. A ninth distinct magenta, and the least blue of the lot at DA01D6. Despill restricted to edges, and this is the set that most needs it -- the blossom and the curtains are the screen's own colour, and the full despill flattened 37% of the digit to reclaim them, worse than Hex did."
   },
   {
+    "name": "Donut",
+    "source": "donut",
+    "key": "chroma",
+    "chroma": "0xD204CD",
+    "note": "Numerals baked as donuts -- pink frosting, chocolate glaze, sprinkles, one eclair. The frosting looked like a despill casualty and measured as nothing: 0.2% mean saturation, because its pinks run red-first and the test needs blue up too. Default despill."
+  },
+  {
+    "name": "Ghost",
+    "source": "ghost",
+    "key": "chroma",
+    "chroma": "0xC504C4",
+    "note": "Sheet ghosts with eye holes, one per digit. White fabric next to a magenta screen soaks up spill, and here the full despill is doing exactly its job -- what it pulls off the sheets is bounce light from the screen, not paint. 0.3% mean saturation. Default despill, and the dimmest screen of any set so far at C504C4."
+  },
+  {
+    "name": "Gummy",
+    "source": "gummy",
+    "key": "chroma",
+    "chroma": "0xCB04CF",
+    "note": "Translucent gummy-candy numerals in rainbow stripes. Translucency is the thing to watch in a key -- the screen shows through the sweet -- but the candy is saturated enough that the key never fires inside it. 0.2% mean saturation on the full despill. Default."
+  },
+  {
+    "name": "Paint",
+    "source": "paint",
+    "key": "chroma",
+    "despill": "edges",
+    "chroma": "0xD102CE",
+    "note": "Thick impasto strokes in a dozen colours. Despill restricted to edges: the full one reaches 30% of the solid digit at 2.7% mean saturation -- Sumo's numbers almost exactly -- and what it reaches is the pink and magenta strokes, which are paint, not spill."
+  },
+  {
+    "name": "Towers",
+    "source": "towers",
+    "key": "chroma",
+    "chroma": "0xDB03E4",
+    "note": "Skyscrapers bent into numerals, blue glass and steel. The full despill touches a third of the digit but takes only 0.8% mean saturation and no pixel loses more than 40 -- the same shape as Snake, which also kept the default. The glass picks up magenta reflections from the screen side, and pulling those back is the despill working as intended."
+  },
+  {
     "name": "Ferro",
     "source": "ferro",
     "key": "chroma",

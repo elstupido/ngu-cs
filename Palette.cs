@@ -622,6 +622,108 @@ public sealed record Palette
             PopScale = 0.30,
         },
 
+        // Donuts. Pink frosting, chocolate glaze, sprinkles.
+        new Palette
+        {
+            Name = "Donut",
+            Art = "Donut",
+            Tint = 0x66141C2A,
+            Magnitude = Color.FromRgb(0xF0, 0xC0, 0xC8),
+            Chrome = Color.FromRgb(0xF0, 0xD0, 0xC0),
+            Rollover = Color.FromRgb(0xFF, 0xA8, 0xC0),
+            HueBase = 340,
+            HueSpread = 24,
+            HueDrift = 0.14,
+            Saturation = 0.48,
+            Lightness = 0.76,
+            // Squashy. A donut is the most poppable object in the project.
+            WaveAmplitude = 2.4,
+            WaveSpeed = 1.4,
+            PopScale = 0.44,
+        },
+
+        // Sheet ghosts, one per digit, eye holes and all.
+        new Palette
+        {
+            Name = "Ghost",
+            Art = "Ghost",
+            Tint = 0x70201612,
+            Magnitude = Color.FromRgb(0xC8, 0xD0, 0xDC),
+            Chrome = Color.FromRgb(0xD8, 0xDC, 0xE4),
+            Rollover = Color.FromRgb(0xB0, 0xE8, 0xFF),
+            HueBase = 210,
+            HueSpread = 12,
+            HueDrift = 0.08,
+            Saturation = 0.20,
+            Lightness = 0.82,
+            // The one skin where the wave is the whole point: a ghost hovers.
+            // Wide, slow, and long in phase, so the row undulates.
+            WaveAmplitude = 4.4,
+            WaveSpeed = 1.0,
+            WavePhase = 0.6,
+            PopScale = 0.26,
+        },
+
+        // Translucent gummy candy in rainbow stripes.
+        new Palette
+        {
+            Name = "Gummy",
+            Art = "Gummy",
+            Tint = 0x68120E1C,
+            Magnitude = Color.FromRgb(0xE8, 0xC8, 0x88),
+            Chrome = Color.FromRgb(0xE8, 0xD8, 0xA8),
+            Rollover = Color.FromRgb(0xFF, 0xD8, 0x60),
+            HueBase = 20,
+            HueSpread = 40,
+            HueDrift = 0.20,
+            Saturation = 0.55,
+            Lightness = 0.72,
+            // Candy bounces nearly as hard as donuts squash.
+            WaveAmplitude = 3.0,
+            WaveSpeed = 1.7,
+            PopScale = 0.40,
+        },
+
+        // Impasto paint, a dozen colours a stroke.
+        new Palette
+        {
+            Name = "Paint",
+            Art = "Paint",
+            Tint = 0x681A1A1E,
+            Magnitude = Color.FromRgb(0xD8, 0xC8, 0xB8),
+            Chrome = Color.FromRgb(0xE0, 0xD4, 0xC8),
+            Rollover = Color.FromRgb(0xFF, 0xB8, 0x70),
+            HueBase = 30,
+            HueSpread = 30,
+            HueDrift = 0.16,
+            Saturation = 0.50,
+            Lightness = 0.70,
+            WaveAmplitude = 2.2,
+            WaveSpeed = 1.3,
+            PopScale = 0.30,
+        },
+
+        // Skyscrapers bent into numerals, blue glass and steel.
+        new Palette
+        {
+            Name = "Towers",
+            Art = "Towers",
+            Tint = 0x6C1E1610,
+            Magnitude = Color.FromRgb(0x9C, 0xC0, 0xD8),
+            Chrome = Color.FromRgb(0xB8, 0xD0, 0xE0),
+            Rollover = Color.FromRgb(0x70, 0xC8, 0xFF),
+            HueBase = 205,
+            HueSpread = 14,
+            HueDrift = 0.08,
+            Saturation = 0.42,
+            Lightness = 0.68,
+            // Castle's rule, only more so: buildings do not sway, and a
+            // skyscraper that visibly did would be a structural emergency.
+            WaveAmplitude = 0.8,
+            WaveSpeed = 1.1,
+            PopScale = 0.22,
+        },
+
         // Spiked black ferrofluid — and the only art here that is darker than
         // the widget, so the slab is inverted to suit it. Black digits on a dark
         // backdrop are invisible however cleanly they key, and no amount of
