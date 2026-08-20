@@ -126,6 +126,55 @@ public sealed record Palette
             (byte)Math.Round((b + m) * 255));
     }
 
+    /// <summary>
+    /// The same colour with its hue turned by <paramref name="degrees"/> and
+    /// its lightness lifted by <paramref name="lift"/>.
+    /// </summary>
+    /// <remarks>
+    /// For the scope, which walks the hue on every beat. Turning the skin's own
+    /// accent rather than picking from a list is what keeps a Cactus looking
+    /// like a Cactus while it does it: the colour moves around the wheel from
+    /// wherever the skin put it, and a skin whose accent is nearly grey stays
+    /// nearly grey, because turning the hue of something unsaturated barely
+    /// changes it. That is the correct answer rather than a limitation.
+    /// </remarks>
+    public static Color Turn(Color colour, double degrees, double lift)
+    {
+        var r = colour.R / 255.0;
+        var g = colour.G / 255.0;
+        var b = colour.B / 255.0;
+
+        var high = Math.Max(r, Math.Max(g, b));
+        var low = Math.Min(r, Math.Min(g, b));
+        var span = high - low;
+
+        var lightness = (high + low) / 2;
+
+        var saturation = span == 0
+            ? 0
+            : span / (1 - Math.Abs((2 * lightness) - 1));
+
+        double hue;
+        if (span == 0)
+        {
+            hue = 0;
+        }
+        else if (high == r)
+        {
+            hue = 60 * (((g - b) / span) % 6);
+        }
+        else if (high == g)
+        {
+            hue = 60 * (((b - r) / span) + 2);
+        }
+        else
+        {
+            hue = 60 * (((r - g) / span) + 4);
+        }
+
+        return FromHsl(hue + degrees, saturation, Math.Clamp(lightness + lift, 0, 1));
+    }
+
     // ========================================================================
     //  The skins. Add yours to this array and it appears in the menu.
     // ========================================================================

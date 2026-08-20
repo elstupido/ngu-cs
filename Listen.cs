@@ -116,6 +116,21 @@ internal sealed class Listen : IDisposable
     private double _peak;
     private double _sinceCheck = CheckEvery;
 
+    /// <summary>The endpoint's sample rate, or zero when nothing is open.</summary>
+    private double _rate;
+
+    /// <summary>
+    /// Where <see cref="Harvest"/> has read up to, as a fractional position in
+    /// the same absolute count <see cref="_written"/> uses.
+    /// </summary>
+    /// <remarks>
+    /// Fractional because the beat tracker wants a rate the endpoint probably
+    /// is not running at, so this advances by a non-integer step. Keeping the
+    /// position rather than a leftover buffer is what makes the conversion
+    /// seamless across calls — no click at the join, no drift.
+    /// </remarks>
+    private double _readAt;
+
     /// <summary>The smoothed peak the gain is derived from, 0 to 1.</summary>
     public double Level => _peak;
 
@@ -230,6 +245,63 @@ internal sealed class Listen : IDisposable
     }
 
     /// <summary>
+    /// Take everything that has arrived since the last call, resampled to
+    /// <paramref name="rate"/>, and return how many samples that came to.
+    /// </summary>
+    /// <remarks>
+    /// <para>A second, independent reader on the same ring. <see cref="Trace"/>
+    /// wants the newest window and does not care what it skipped; the beat
+    /// tracker wants <b>every</b> sample in order, because it is integrating a
+    /// score over time and a gap is a lie about the music. Hence a cursor
+    /// rather than a look at the end of the buffer.</para>
+    ///
+    /// <para>Linear interpolation for the rate change, which is well below
+    /// what an audiophile would accept and far above what this needs: the
+    /// consumer reduces 512 samples to a single number describing how much the
+    /// spectrum moved. The alternative was carrying a resampling library to
+    /// feed an onset detector.</para>
+    /// </remarks>
+    public int Harvest(double rate, Span<double> into)
+    {
+        if (_capture is null || _rate <= 0 || rate <= 0 || into.Length == 0)
+        {
+            return 0;
+        }
+
+        var step = _rate / rate;
+        var taken = 0;
+
+        lock (_gate)
+        {
+            // Fallen behind further than the ring holds — a hitch, or the
+            // scope was off for a while. Skip to the recent past rather than
+            // reading samples that have already been overwritten.
+            if (_written - _readAt > Capacity - 2)
+            {
+                _readAt = _written - (Capacity / 2);
+            }
+
+            while (taken < into.Length)
+            {
+                var index = (long)Math.Floor(_readAt);
+                if (index + 1 >= _written)
+                {
+                    break;
+                }
+
+                var fraction = _readAt - index;
+                var a = _ring[(int)(index & Mask)];
+                var b = _ring[(int)((index + 1) & Mask)];
+
+                into[taken++] = (a * (1 - fraction)) + (b * fraction);
+                _readAt += step;
+            }
+        }
+
+        return taken;
+    }
+
+    /// <summary>
     /// Keep a capture open on whatever the default endpoint currently is.
     /// </summary>
     /// <remarks>
@@ -306,7 +378,10 @@ internal sealed class Listen : IDisposable
             lock (_gate)
             {
                 _written = 0;
+                _readAt = 0;
             }
+
+            _rate = format.SampleRate;
 
             _stopped = false;
             _arrived = Environment.TickCount64;
@@ -345,6 +420,7 @@ internal sealed class Listen : IDisposable
         _endpoint = null;
         _stopped = false;
         _window = 0;
+        _rate = 0;
 
         if (capture is null)
         {
