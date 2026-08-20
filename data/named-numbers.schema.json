@@ -1,0 +1,68 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "named-numbers.schema.json",
+  "title": "Named Numbers registry",
+  "description": "Every named number in existence, as data. One flat array, sorted ascending by magnitude10 (nulls last). See NAMED-NUMBERS.md for the brief.",
+  "type": "array",
+  "items": { "$ref": "#/$defs/entry" },
+  "$defs": {
+    "intString": {
+      "type": "string",
+      "pattern": "^-?[0-9]+$",
+      "description": "Arbitrary-precision integer as a string. Never a JSON float."
+    },
+    "decimalString": {
+      "type": "string",
+      "pattern": "^-?[0-9]+(\\.[0-9]+)?$",
+      "description": "Exact decimal as a string (e.g. Avogadro's mantissa 6.02214076)."
+    },
+    "value": {
+      "type": "object",
+      "description": "One fixed shape for C# deserialization. Positional values set base+exponent (and optionally mantissa); the unrepresentable set expression (and magnitude_hint where one can be given).",
+      "properties": {
+        "mantissa":       { "anyOf": [ { "$ref": "#/$defs/decimalString" }, { "type": "null" } ], "description": "null means 1" },
+        "base":           { "anyOf": [ { "type": "integer", "minimum": 2 }, { "type": "null" } ] },
+        "exponent":       { "anyOf": [ { "$ref": "#/$defs/intString" }, { "type": "null" } ] },
+        "expression":     { "anyOf": [ { "type": "string", "minLength": 1 }, { "type": "null" } ], "description": "e.g. \"10^(10^100)\", \"g_64 (Graham)\", \"TREE(3)\"" },
+        "magnitude_hint": { "anyOf": [ { "type": "string", "minLength": 1 }, { "type": "null" } ], "description": "Human-readable bound for expression entries, e.g. \"> 10^(10^100)\"" }
+      },
+      "required": [ "mantissa", "base", "exponent", "expression", "magnitude_hint" ],
+      "additionalProperties": false,
+      "anyOf": [
+        { "properties": { "base": { "type": "integer" }, "exponent": { "$ref": "#/$defs/intString" } } },
+        { "properties": { "expression": { "type": "string" } } }
+      ]
+    },
+    "entry": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+          "description": "Stable kebab-case key, save-file-safe. Disambiguate collisions by system, e.g. billion-long-scale."
+        },
+        "name":    { "type": "string", "minLength": 1, "description": "Canonical name as written (Latin transliteration for non-Latin traditions)." },
+        "aliases": { "type": "array", "items": { "type": "string" }, "description": "Spellings, transliterations, plurals." },
+        "script":  { "anyOf": [ { "type": "string" }, { "type": "null" } ], "description": "Original script where non-Latin (漢字, देवनागरी)." },
+        "value":   { "$ref": "#/$defs/value" },
+        "magnitude10": {
+          "anyOf": [ { "$ref": "#/$defs/intString" }, { "type": "null" } ],
+          "description": "floor(log10(value)) as an integer string where computable; null for expression-only entries and indefinites. Join key against the game's decade counter."
+        },
+        "kind": {
+          "enum": [ "unit", "landmark", "indefinite" ],
+          "description": "unit = countable magnitude (three myriad); landmark = one specific quantity (Avogadro); indefinite = zillion, no value."
+        },
+        "system":   { "type": "string", "minLength": 1, "description": "short-scale, long-scale, SI, IEC, Vedic, Chinese-zhongshu, googology, ..." },
+        "language": { "type": "string", "minLength": 1, "description": "Language, and region where it matters." },
+        "era":      { "anyOf": [ { "type": "string" }, { "type": "null" } ], "description": "When attested, free text (\"1484\", \"3rd c. BCE\", \"2022\")." },
+        "attestation": { "enum": [ "standard", "historical", "regional", "informal", "contested" ] },
+        "source":   { "type": "string", "minLength": 1, "description": "Citation, ideally primary. Required — uncited entries are omitted or contested." },
+        "conflicts": { "type": "array", "items": { "type": "string" }, "description": "ids of entries naming a different value with the same name." },
+        "notes":    { "anyOf": [ { "type": "string" }, { "type": "null" } ] }
+      },
+      "required": [ "id", "name", "aliases", "script", "value", "magnitude10", "kind", "system", "language", "era", "attestation", "source", "conflicts", "notes" ],
+      "additionalProperties": false
+    }
+  }
+}
