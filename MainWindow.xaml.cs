@@ -97,6 +97,24 @@ public partial class MainWindow : Window
     /// <summary>Showing the time rather than the number.</summary>
     private bool _clockMode;
 
+    /// <summary>Showing what the machine is playing rather than the number.</summary>
+    private bool _scopeMode;
+
+    /// <summary>
+    /// The ear on the system's audio, or null when the scope is off.
+    /// </summary>
+    /// <remarks>
+    /// Opened on demand and closed again on the way out, rather than held for
+    /// the life of the process. Holding it means holding a loopback client on
+    /// the default endpoint, and a widget that sits on the desktop all day
+    /// should not be listening to the speakers all day to draw a line nobody
+    /// has asked to see.
+    /// </remarks>
+    private Listen? _ears;
+
+    /// <summary>The window of audio being drawn, sized to the scope's width.</summary>
+    private float[] _wave = [];
+
     /// <summary>
     /// Where a left press landed, and whether it has turned into a drag yet.
     /// </summary>
@@ -186,7 +204,9 @@ public partial class MainWindow : Window
         MiniNumber.Foreground = new SolidColorBrush(_palette.Magnitude);
         Odometer.Foreground = new SolidColorBrush(_palette.Magnitude);
         PrestigeMark.Foreground = new SolidColorBrush(_palette.Chrome);
+        ScopeMark.Stroke = new SolidColorBrush(_palette.Chrome);
         _flare.Color = _palette.Rollover;
+        Wave.Dress(_palette);
         Title = $"ngu — {_palette.Name}";
 
         // The art follows, off the UI thread. The previous set stays on screen
@@ -259,6 +279,14 @@ public partial class MainWindow : Window
             return;
         }
 
+        if (_scopeMode)
+        {
+            // Same bargain as the clock: the stage is the audio's, the number
+            // keeps climbing behind it and reports from the corner.
+            ShowScope(dt);
+            return;
+        }
+
         ShowOdometer();
 
         if (_expanded)
@@ -328,6 +356,8 @@ public partial class MainWindow : Window
         HighestDecades = HighWater(),
         Odometer = _odometerScaled.ToString(),
         Clock = _clockMode,
+        Scope = _scopeMode,
+        Marks = Wave.Mode.ToString(),
         Left = Left,
         Top = Top,
         Width = Width,
@@ -412,10 +442,21 @@ public partial class MainWindow : Window
         // every launch — the flare marks the crossing, and this one is old news.
         _prestigeReady = _progress.Ready(Value);
 
-        // The clock comes back like everything else on the window. ApplyMode
-        // runs after this, in the constructor, so the restored mode is on
-        // screen from the first frame rather than after a click.
+        // The clock and the scope come back like everything else on the
+        // window. ApplyMode runs after this, in the constructor, so the
+        // restored mode is on screen from the first frame rather than after a
+        // click.
+        //
+        // The clock wins a file that somehow claims both. Nothing writes one —
+        // the two setters are exclusive — but a hand-edited save should land
+        // on a mode rather than on both at once.
         _clockMode = save.Clock;
+        _scopeMode = save.Scope && !save.Clock;
+
+        if (Enum.TryParse<Marks>(save.Marks, out var marks) && Enum.IsDefined(marks))
+        {
+            Wave.Mode = marks;
+        }
 
         // The size is the player's now, so it comes back. Clamped to the same
         // minimum the window enforces, so a save written before that minimum
@@ -734,9 +775,10 @@ public partial class MainWindow : Window
         Saves.Write(Snapshot());
 
         // Last chance to push anything set since the periodic flush, then let go
-        // of Steam before the process does.
+        // of Steam — and of the audio endpoint — before the process does.
         PushStats();
         Steam.Stop();
+        CloseEars();
 
         base.OnClosing(e);
     }
@@ -950,10 +992,10 @@ public partial class MainWindow : Window
         _pressed = null;
         _dragging = false;
 
-        // A body click toggles the expanded view — but not over the clock,
-        // where every digit of the number is exactly what was put away. The
-        // corner number is the way back.
-        if (wasClick && !_clockMode)
+        // A body click toggles the expanded view — but not over the clock or
+        // the scope, where every digit of the number is exactly what was put
+        // away. The corner number is the way back.
+        if (wasClick && !_clockMode && !_scopeMode)
         {
             ToggleExpanded();
         }
@@ -1097,28 +1139,39 @@ public partial class MainWindow : Window
     /// <remarks>
     /// One place rather than toggles scattered through the handlers, because
     /// the modes share parts: the clock borrows the summary's digit and
-    /// magnitude rows, the expanded view replaces both, and the corner number
-    /// belongs to the clock alone. Deriving every visibility from the two
-    /// flags is what keeps a missed branch from leaving two views on screen at
-    /// once.
+    /// magnitude rows, the expanded view replaces both, the scope replaces
+    /// everything, and the corner number belongs to the two views that put the
+    /// number away. Deriving every visibility from the flags is what keeps a
+    /// missed branch from leaving two views on screen at once.
     /// </remarks>
     private void ApplyMode()
     {
-        DigitsBox.Visibility = _expanded ? Visibility.Collapsed : Visibility.Visible;
-        MagnitudeBox.Visibility = _expanded ? Visibility.Collapsed : Visibility.Visible;
-        FullNumber.Visibility = _expanded ? Visibility.Visible : Visibility.Collapsed;
-        MiniNumberHit.Visibility = _clockMode ? Visibility.Visible : Visibility.Collapsed;
+        // The scope takes the whole stage — it is a shape drawn to the room it
+        // is given, and it has nothing to say about a magnitude.
+        var typeset = !_scopeMode;
 
-        // The odometer rides along with the number's views, summary and
-        // expanded both, but leaves the clock its stage — and does not exist
-        // at all until the first prestige has given it a value.
-        OdometerBox.Visibility = !_odometerScaled.IsZero && !_clockMode
+        DigitsBox.Visibility = typeset && !_expanded ? Visibility.Visible : Visibility.Collapsed;
+        MagnitudeBox.Visibility = typeset && !_expanded ? Visibility.Visible : Visibility.Collapsed;
+        FullNumber.Visibility = typeset && _expanded ? Visibility.Visible : Visibility.Collapsed;
+        Wave.Visibility = _scopeMode ? Visibility.Visible : Visibility.Collapsed;
+
+        // The corner number, and the way back from whichever view took the
+        // stage off it.
+        MiniNumberHit.Visibility = _clockMode || _scopeMode
             ? Visibility.Visible
             : Visibility.Collapsed;
 
-        // The toggle glows a little while it is on. The clock on screen already
-        // says which mode this is; the icon only has to agree.
+        // The odometer rides along with the number's views, summary and
+        // expanded both, but leaves the clock and the scope their stage — and
+        // does not exist at all until the first prestige has given it a value.
+        OdometerBox.Visibility = !_odometerScaled.IsZero && !_clockMode && !_scopeMode
+            ? Visibility.Visible
+            : Visibility.Collapsed;
+
+        // The toggles glow a little while they are on. What is on screen
+        // already says which mode this is; the icons only have to agree.
         ClockButton.Opacity = _clockMode ? 0.85 : 0.5;
+        ScopeMark.Opacity = _scopeMode ? 0.85 : 0.5;
     }
 
     /// <summary>
@@ -1228,6 +1281,14 @@ public partial class MainWindow : Window
 
         _glyphs.Animate(dt, time, _palette);
 
+        ShowMiniNumber();
+    }
+
+    /// <summary>
+    /// The number in the corner, for whichever view has taken the stage off it.
+    /// </summary>
+    private void ShowMiniNumber()
+    {
         var (mantissa, magnitude) = Naming.Summarise(Value, MiniFigures, _palette.Radix);
         MiniNumber.Text = magnitude.Length == 0 ? mantissa : $"{mantissa} {magnitude}";
     }
@@ -1280,6 +1341,11 @@ public partial class MainWindow : Window
         if (on)
         {
             _expanded = false;
+
+            // One stage, three views. The scope steps off it here rather than
+            // going on drawing behind the clock with its capture still open.
+            _scopeMode = false;
+            CloseEars();
         }
 
         ApplyMode();
@@ -1298,6 +1364,197 @@ public partial class MainWindow : Window
     {
         e.Handled = true;
         SetClockMode(false);
+        SetScopeMode(false);
+    }
+
+    // ========================================================================
+    //  Scope mode
+    // ========================================================================
+
+    /// <summary>Draw whatever the machine is playing, once.</summary>
+    /// <remarks>
+    /// The point count comes off the scope's own width, so a resized widget
+    /// gets more or fewer samples per pixel rather than the same line
+    /// stretched. The buffer is reused between frames: a few hundred floats
+    /// sixty times a second is not much, but it is not nothing either, and the
+    /// only thing that changes its size is a drag on the edge of the window.
+    /// </remarks>
+    private void ShowScope(double dt)
+    {
+        _ears ??= new Listen();
+        WriteFigures(dt);
+
+        // After the figures, not before: in the number style it is the length
+        // of the number that decides how many marks there is room for.
+        var points = Wave.Points;
+        if (_wave.Length != points)
+        {
+            _wave = new float[points];
+        }
+
+        // False when nothing is playing. The scope holds and sinks the last
+        // thing it heard rather than being handed the empty span, so a track
+        // ending looks like a track ending.
+        var live = _ears.Trace(_wave, dt);
+        Wave.Push(_wave, dt, live);
+
+        ShowMiniNumber();
+    }
+
+    /// <summary>
+    /// Decades past which the number is written out for the scope on a timer
+    /// rather than every frame.
+    /// </summary>
+    /// <remarks>
+    /// Writing a big integer out in digits is the one operation that becomes
+    /// ruinous with size, and the expanded view is otherwise the only thing
+    /// that pays it. Four hundred digits is nothing — a fraction of a
+    /// millisecond — and the number spends most of a playthrough under it, so
+    /// under that this runs every frame and the low digits tick as fast as
+    /// they really change.
+    /// </remarks>
+    private const double FiguresEveryFrame = 400;
+
+    /// <summary>Seconds between writings once the number is past that.</summary>
+    /// <remarks>
+    /// By then the scope is showing the leading hundred or so characters of a
+    /// number thousands long, and those change about once a minute. Four times
+    /// a second is indistinguishable from every frame at a fifteenth of the
+    /// cost.
+    /// </remarks>
+    private const double FiguresEvery = 0.25;
+
+    private double _sinceFigures = FiguresEvery;
+
+    /// <summary>Hand the scope the number to ride on, if that is the style.</summary>
+    private void WriteFigures(double dt)
+    {
+        if (Wave.Mode == Marks.Traced)
+        {
+            // The same few figures the summary shows. That style is the number
+            // display as well as the scope — the digit row is hidden behind it
+            // — and it is the only one where the count is set by what will fit
+            // as a shape rather than by what will fit as a row.
+            //
+            // No throttle: Summarise takes a logarithm and formats four
+            // characters. It never writes the number out, so it costs the same
+            // at a thousand digits as at one.
+            Wave.Figures = Naming.Summarise(Value, FitFigures(), _palette.Radix).Mantissa;
+            return;
+        }
+
+        if (Wave.Mode != Marks.Number)
+        {
+            return;
+        }
+
+        _sinceFigures += dt;
+
+        // The bit-length estimate, as everywhere else that asks how big the
+        // number is without asking for the number.
+        var small = (_scaled.GetBitLength() - Shift) * LogTwo <= FiguresEveryFrame;
+        if (!small && _sinceFigures < FiguresEvery)
+        {
+            return;
+        }
+
+        _sinceFigures = 0;
+        Wave.Figures = Naming.Digits(Value, _palette.Radix);
+    }
+
+    /// <summary>Show the audio, or the number again.</summary>
+    /// <remarks>
+    /// Exclusive with the clock and with the expanded view, the same way those
+    /// two are with each other. Saved immediately, like a difficulty change —
+    /// a mode picked deliberately should survive a close that beats the
+    /// autosave timer.
+    /// </remarks>
+    private void SetScopeMode(bool on)
+    {
+        if (_scopeMode == on)
+        {
+            return;
+        }
+
+        _scopeMode = on;
+        if (on)
+        {
+            _expanded = false;
+            _clockMode = false;
+        }
+        else
+        {
+            CloseEars();
+        }
+
+        ApplyMode();
+        SaveInBackground();
+    }
+
+    /// <summary>Let go of the audio endpoint.</summary>
+    private void CloseEars()
+    {
+        _ears?.Dispose();
+        _ears = null;
+    }
+
+    private void OnScopeToggle(object sender, MouseButtonEventArgs e)
+    {
+        // Handled, like the clock and the close: the press must not bubble to
+        // OnDrag, where its release would read as a body click.
+        e.Handled = true;
+        Cycle();
+    }
+
+    /// <summary>
+    /// The squiggle advances: off, then each style in turn, then off again.
+    /// </summary>
+    /// <remarks>
+    /// A ring rather than a toggle, because the two styles are worth flicking
+    /// between and the alternative is opening a menu every time to compare
+    /// them. Off, the digits on the wave, the wave bent into the number, off
+    /// again — three presses round, which is short enough that the button
+    /// still behaves like a button. The menu names them both, for going
+    /// straight to one.
+    /// </remarks>
+    private void Cycle()
+    {
+        var styles = Enum.GetValues<Marks>();
+
+        if (!_scopeMode)
+        {
+            SetScopeMode(true);
+        }
+        else
+        {
+            var next = Array.IndexOf(styles, Wave.Mode) + 1;
+            if (next < styles.Length)
+            {
+                Restyle(styles[next]);
+            }
+            else
+            {
+                // Round the end and off — wound back to the first style, so
+                // the next press starts the ring rather than ending it again.
+                SetScopeMode(false);
+                Restyle(styles[0]);
+            }
+        }
+
+        RefreshMenu();
+        SaveInBackground();
+    }
+
+    /// <summary>Point the scope at a style, and give it what that style needs.</summary>
+    private void Restyle(Marks marks)
+    {
+        Wave.Mode = marks;
+
+        // Both of the number's styles count their marks off the number itself,
+        // so the characters have to be there before the next frame asks how
+        // many there is room for.
+        _sinceFigures = FiguresEvery;
+        WriteFigures(0);
     }
 
     // ========================================================================
@@ -1339,6 +1596,31 @@ public partial class MainWindow : Window
                 SaveInBackground();
             };
             DifficultyMenu.Items.Add(item);
+        }
+
+        // What the scope draws with. A settings row rather than a fourth thing
+        // hung off the chrome squiggle: the squiggle answers "audio or number",
+        // which is a thing you flip; this answers "drawn how", which is a thing
+        // you choose once and forget, like a difficulty.
+        foreach (var marks in Enum.GetValues<Marks>())
+        {
+            var item = new MenuItem
+            {
+                Header = Label(marks),
+                Tag = marks,
+                IsCheckable = true,
+                Style = (Style)Resources["Row"],
+            };
+            item.Click += (_, _) =>
+            {
+                Restyle(marks);
+
+                // Picking a style is also asking to see it.
+                SetScopeMode(true);
+                RefreshMenu();
+                SaveInBackground();
+            };
+            ScopeMenu.Items.Add(item);
         }
 
         // Prestige, and the unlock it pays for — hung off the corner star
@@ -1391,7 +1673,24 @@ public partial class MainWindow : Window
             ((MenuItem)DifficultyMenu.Items[i]!).IsChecked = ReferenceEquals(Difficulty.All[i], _difficulty);
         }
 
+        foreach (MenuItem item in ScopeMenu.Items)
+        {
+            item.IsChecked = item.Tag is Marks marks && marks == Wave.Mode;
+        }
     }
+
+    /// <summary>What a scope style is called in the menu.</summary>
+    /// <remarks>
+    /// Off the enum rather than on it. The names describe what you see — a
+    /// line, a row of heights, the number itself — and the enum names describe
+    /// what the code does with them, and those are not always the same
+    /// sentence.
+    /// </remarks>
+    private static string Label(Marks marks) => marks switch
+    {
+        Marks.Traced => "Traced",
+        _ => "The number",
+    };
 
     /// <summary>
     /// Word the star's entries for wherever the number currently is.

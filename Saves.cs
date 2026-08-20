@@ -88,6 +88,25 @@ internal sealed record Save
     /// </remarks>
     public bool Clock { get; init; }
 
+    /// <summary>Whether the widget was left showing the audio scope.</summary>
+    /// <remarks>
+    /// As with the clock above, and mutually exclusive with it. Absent from an
+    /// older save, which reads as false.
+    /// </remarks>
+    public bool Scope { get; init; }
+
+    /// <summary>
+    /// What the scope draws the wave with — a <c>Marks</c> name.
+    /// </summary>
+    /// <remarks>
+    /// The name rather than the number, like the skin and the difficulty
+    /// above: a save is meant to be readable, and reordering an enum should
+    /// not silently change what somebody's widget looks like. Unparseable or
+    /// absent falls back to the digits — which is also how a save naming one
+    /// of the two styles that were tried and dropped lands somewhere sane.
+    /// </remarks>
+    public string Marks { get; init; } = "";
+
     // The widget's resting place. A desktop widget that reopens somewhere else
     // has not really picked up where it left off.
     public double Left { get; init; } = double.NaN;
