@@ -316,6 +316,51 @@
         </Viewbox>
 
         <!--
+            The startup splash: the studio's card, while the art warms up.
+
+            It exists to cover the first decode. The worn skin's art is decoded
+            off-thread while the window comes up, and until it lands the digits
+            would show as type and then snap to pictures — which on a skin
+            switch is hidden by leaving the old art up, but at startup there is
+            no old art to leave. So the logo holds the stage instead, and the
+            number arrives dressed.
+
+            The logo ships luma-keyed to alpha, the same trade the digit art
+            makes: it was drawn neon on black, and the black is the acrylic's
+            job here, not the picture's. Its Source is set from code so a
+            checkout without the file degrades to the wordmark below rather
+            than to a broken-image glyph — the same answer the digits have
+            always had for missing art.
+
+            The wordmark fallback keeps the widget's own layout on purpose:
+            the name sits where the number sits, in the number's face, and the
+            title rides below where the magnitude rides. Visibility and the
+            fallback's colour come from code — the splash only shows when the
+            restored skin actually has art to wait for.
+        -->
+        <Viewbox x:Name="Splash" Grid.Row="0" Grid.RowSpan="2"
+                 Stretch="Uniform" StretchDirection="DownOnly"
+                 HorizontalAlignment="Center" VerticalAlignment="Center"
+                 Visibility="Collapsed">
+            <StackPanel>
+                <Image x:Name="SplashLogo"
+                       Height="128"
+                       Stretch="Uniform"
+                       Visibility="Collapsed" />
+                <TextBlock x:Name="SplashMark"
+                           Text="ngu"
+                           FontFamily="Sitka Banner" FontSize="72"
+                           HorizontalAlignment="Center" />
+                <TextBlock x:Name="SplashWord"
+                           Text="number go up"
+                           FontFamily="Sitka Display" FontSize="15"
+                           Opacity="0.72"
+                           HorizontalAlignment="Center"
+                           Margin="0,2,0,0" />
+            </StackPanel>
+        </Viewbox>
+
+        <!--
             The window chrome, such as it is: the scope toggle, the clock
             toggle and the close, in a row at the top right. Two of the three
             are text glyphs — the close always has been, and Segoe MDL2 Assets
