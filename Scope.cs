@@ -217,28 +217,99 @@ internal sealed class Scope : FrameworkElement
             _stencil = null;
         }
 
-        _line = Frozen(palette.Rollover, 2.0);
-
-        var accent = palette.Rollover;
-        _ghost = Frozen(Color.FromArgb(0x30, accent.R, accent.G, accent.B), 1.0);
-
-        var brush = new SolidColorBrush(accent);
-        brush.Freeze();
-        _ink = brush;
+        _accent = palette.Rollover;
 
         var rest = palette.Magnitude;
         _rest = Frozen(Color.FromArgb(0x38, rest.R, rest.G, rest.B), 1.0);
 
-        Effect = new DropShadowEffect
+        _glow = new DropShadowEffect
         {
-            Color = accent,
+            Color = _accent,
             BlurRadius = 16,
             ShadowDepth = 0,
-            Opacity = 0.5,
+            Opacity = GlowAtRest,
         };
+        Effect = _glow;
 
+        // Force the beat-coloured pens to be rebuilt against the new accent.
+        _dressedFor = -1;
         _cast = [];
         InvalidateVisual();
+    }
+
+    // ========================================================================
+    //  The beat
+    // ========================================================================
+
+    /// <summary>Degrees round the colour wheel per beat.</summary>
+    /// <remarks>
+    /// Enough that consecutive beats are visibly different and slow enough that
+    /// it takes about sixteen of them — four bars — to come back round, so the
+    /// colour drifts through a phrase rather than strobing through a rainbow.
+    /// </remarks>
+    private const double TurnPerBeat = 23.0;
+
+    /// <summary>How much larger the trace is drawn at the peak of a beat.</summary>
+    /// <remarks>
+    /// Five per cent. It reads clearly as a pulse and it does not move the
+    /// number enough to make it hard to read, which rules out anything much
+    /// past this — the point is a widget that breathes, not one that lunges.
+    /// </remarks>
+    private const double Bloom = 0.05;
+
+    private const double GlowAtRest = 0.5;
+
+    /// <summary>Beats counted so far. Drives the colour.</summary>
+    public int Beats { get; set; }
+
+    /// <summary>The beat swell, 0 between beats and 1 on one.</summary>
+    public double Lift { get; set; }
+
+    private Color _accent = Colors.White;
+    private DropShadowEffect? _glow;
+    private readonly ScaleTransform _bloom = new();
+
+    /// <summary>
+    /// What <see cref="_line"/> and <see cref="_ghost"/> were last built for,
+    /// as a beat count and a quantised lift.
+    /// </summary>
+    /// <remarks>
+    /// A pen and its brush cannot be changed once frozen and should not be
+    /// rebuilt sixty times a second for a colour that has not moved. Quantising
+    /// the lift means the pens are rebuilt a few dozen times across a beat and
+    /// not at all between them.
+    /// </remarks>
+    private int _dressedFor = -1;
+
+    private void Colour()
+    {
+        var step = (int)(Lift * 64);
+        var want = (Beats * 128) + step;
+
+        if (want == _dressedFor)
+        {
+            return;
+        }
+        _dressedFor = want;
+
+        var lit = Palette.Turn(_accent, Beats * TurnPerBeat, Lift * 0.16);
+
+        _line = Frozen(lit, 2.0 + (Lift * 0.8));
+        _ghost = Frozen(Color.FromArgb(0x30, lit.R, lit.G, lit.B), 1.0);
+
+        var brush = new SolidColorBrush(lit);
+        brush.Freeze();
+        _ink = brush;
+
+        // The numerals are laid out with the brush baked in, so a colour change
+        // means casting them again.
+        _cast = [];
+
+        if (_glow is not null)
+        {
+            _glow.Color = lit;
+            _glow.Opacity = GlowAtRest + (Lift * 0.3);
+        }
     }
 
     /// <summary>
@@ -247,9 +318,10 @@ internal sealed class Scope : FrameworkElement
     /// </summary>
     public void Push(ReadOnlySpan<float> wave, double dt, bool live)
     {
-        if (!live && _fade <= 0)
+        if (!live && _fade <= 0 && Lift <= 0)
         {
-            // Nothing playing, and nothing left of the last thing that was:
+            // Nothing playing, nothing left of the last thing that was, and no
+            // beat still fading:
             // the picture is a flat trace on the baseline and would be exactly
             // that again next frame. Invalidating anyway repaints it sixty
             // times a second for as long as the machine stays quiet, which for
@@ -333,12 +405,38 @@ internal sealed class Scope : FrameworkElement
     {
         var width = ActualWidth;
         var height = ActualHeight;
-        var count = _shown.Length;
 
         if (width <= 1 || height <= 1)
         {
             return;
         }
+
+        Colour();
+
+        // The pulse, as one transform over everything rather than a swell
+        // worked into each style separately. About the centre, so the trace
+        // breathes in place. At full lift the wave still clears the edge — the
+        // clearance the styles keep is sized for exactly this.
+        var scale = 1 + (Lift * Bloom);
+        _bloom.ScaleX = scale;
+        _bloom.ScaleY = scale;
+        _bloom.CenterX = width / 2;
+        _bloom.CenterY = height / 2;
+
+        dc.PushTransform(_bloom);
+        try
+        {
+            Paint(dc, width, height);
+        }
+        finally
+        {
+            dc.Pop();
+        }
+    }
+
+    private void Paint(DrawingContext dc, double width, double height)
+    {
+        var count = _shown.Length;
 
         // The one style with something to show before a note has been played:
         // the number is a shape whether or not anything is rippling it, and it

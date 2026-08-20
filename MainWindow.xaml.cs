@@ -116,6 +116,13 @@ public partial class MainWindow : Window
     private float[] _wave = [];
 
     /// <summary>
+    /// Where the beat is. Lives exactly as long as the ear does: it integrates
+    /// a score over time, and there is nothing to integrate while the scope is
+    /// off.
+    /// </summary>
+    private Pulse? _pulse;
+
+    /// <summary>
     /// Where a left press landed, and whether it has turned into a drag yet.
     /// </summary>
     /// <remarks>
@@ -1382,6 +1389,7 @@ public partial class MainWindow : Window
     private void ShowScope(double dt)
     {
         _ears ??= new Listen();
+        _pulse ??= new Pulse();
         WriteFigures(dt);
 
         // After the figures, not before: in the number style it is the length
@@ -1396,6 +1404,15 @@ public partial class MainWindow : Window
         // thing it heard rather than being handed the empty span, so a track
         // ending looks like a track ending.
         var live = _ears.Trace(_wave, dt);
+
+        // The beat runs off its own tap on the ear rather than off the samples
+        // just drawn. The display wants the newest window and does not care
+        // what it skipped; a tracker that skips is a tracker that loses the
+        // beat, so it reads every sample in order from its own cursor.
+        _pulse.Advance(_ears, dt);
+        Wave.Beats = _pulse.Count;
+        Wave.Lift = _pulse.Level;
+
         Wave.Push(_wave, dt, live);
 
         ShowMiniNumber();
@@ -1496,6 +1513,11 @@ public partial class MainWindow : Window
     {
         _ears?.Dispose();
         _ears = null;
+
+        // The swell goes with it, or switching the scope back on would open on
+        // whatever colour and size the last beat happened to leave behind.
+        _pulse = null;
+        Wave.Lift = 0;
     }
 
     private void OnScopeToggle(object sender, MouseButtonEventArgs e)
@@ -1510,12 +1532,14 @@ public partial class MainWindow : Window
     /// The squiggle advances: off, then each style in turn, then off again.
     /// </summary>
     /// <remarks>
-    /// A ring rather than a toggle, because the two styles are worth flicking
-    /// between and the alternative is opening a menu every time to compare
-    /// them. Off, the digits on the wave, the wave bent into the number, off
-    /// again — three presses round, which is short enough that the button
-    /// still behaves like a button. The menu names them both, for going
-    /// straight to one.
+    /// A ring rather than a toggle, and the only way in: off, the digits on
+    /// the wave, the wave bent into the number, off again. Three presses round,
+    /// which is short enough that the button still behaves like a button.
+    ///
+    /// The styles had a row in the right-click menu for a while as well. It was
+    /// redundant the moment the squiggle cycled — two ways to reach the same
+    /// two things, one of which was a settings menu asking about something you
+    /// change by looking at it.
     /// </remarks>
     private void Cycle()
     {
@@ -1541,7 +1565,6 @@ public partial class MainWindow : Window
             }
         }
 
-        RefreshMenu();
         SaveInBackground();
     }
 
@@ -1598,30 +1621,6 @@ public partial class MainWindow : Window
             DifficultyMenu.Items.Add(item);
         }
 
-        // What the scope draws with. A settings row rather than a fourth thing
-        // hung off the chrome squiggle: the squiggle answers "audio or number",
-        // which is a thing you flip; this answers "drawn how", which is a thing
-        // you choose once and forget, like a difficulty.
-        foreach (var marks in Enum.GetValues<Marks>())
-        {
-            var item = new MenuItem
-            {
-                Header = Label(marks),
-                Tag = marks,
-                IsCheckable = true,
-                Style = (Style)Resources["Row"],
-            };
-            item.Click += (_, _) =>
-            {
-                Restyle(marks);
-
-                // Picking a style is also asking to see it.
-                SetScopeMode(true);
-                RefreshMenu();
-                SaveInBackground();
-            };
-            ScopeMenu.Items.Add(item);
-        }
 
         // Prestige, and the unlock it pays for — hung off the corner star
         // rather than added here. See OnPrestigeMark.
@@ -1673,24 +1672,7 @@ public partial class MainWindow : Window
             ((MenuItem)DifficultyMenu.Items[i]!).IsChecked = ReferenceEquals(Difficulty.All[i], _difficulty);
         }
 
-        foreach (MenuItem item in ScopeMenu.Items)
-        {
-            item.IsChecked = item.Tag is Marks marks && marks == Wave.Mode;
-        }
     }
-
-    /// <summary>What a scope style is called in the menu.</summary>
-    /// <remarks>
-    /// Off the enum rather than on it. The names describe what you see — a
-    /// line, a row of heights, the number itself — and the enum names describe
-    /// what the code does with them, and those are not always the same
-    /// sentence.
-    /// </remarks>
-    private static string Label(Marks marks) => marks switch
-    {
-        Marks.Traced => "Traced",
-        _ => "The number",
-    };
 
     /// <summary>
     /// Word the star's entries for wherever the number currently is.
