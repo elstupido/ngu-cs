@@ -1,0 +1,24 @@
+﻿{
+  "comment": "The trophy case compositing manifest. The game draws hero over nothing, then for each EARNED slot composites its looping patch at box (hero pixel coords, x0 y0 x1 y1 of the alcove interior). Unearned slots draw nothing - the hero's empty alcove shows through. Empty case = no patches. boxes are null until that alcove's plate is measured.",
+  "hero": "hero-empty.png",
+  "heroSize": [1672, 941],
+  "fps": 24,
+  "slots": [
+    { "id": "googol",       "name": "Googol",           "value": "10^100",      "box": [1105, 722, 1390, 824], "patch": "patch-googol.mp4", "status": "done" },
+    { "id": "millinillion", "name": "Millinillion",     "value": "10^3003",     "box": [933, 647, 1065, 829],  "patch": "patch-millinillion.mp4", "status": "done" },
+    { "id": "ten-thousand", "name": "Ten Thousand",     "value": "10^4",        "box": [345, 335, 500, 490], "patch": null, "status": "unbuilt" },
+    { "id": "million",      "name": "Million",          "value": "10^6",        "box": [335, 520, 495, 675], "patch": null, "status": "unbuilt" },
+    { "id": "billion",      "name": "Billion",          "value": "10^9",        "box": null, "patch": null, "status": "benched - the render's 4 has six alcoves, not seven" },
+    { "id": "jokes",        "name": "The joke curio box","value": "69, 420, 1337, 9000", "box": [620, 370, 770, 495], "patch": null, "status": "unbuilt - plate cut" },
+    { "id": "avogadro",     "name": "Avogadro",         "value": "6.022e23",    "box": [625, 70, 770, 345],  "patch": null, "status": "unbuilt - plate cut" },
+    { "id": "int-max",      "name": "INT_MAX",          "value": "2^31-1",      "box": [515, 525, 645, 675], "patch": null, "status": "unbuilt - plate cut" },
+    { "id": "decillion",    "name": "Decillion",        "value": "10^33",       "box": [655, 525, 775, 840], "patch": null, "status": "unbuilt" },
+    { "id": "eddington",    "name": "Eddington",        "value": "10^80",       "box": null, "patch": null, "status": "unbuilt" },
+    { "id": "shannon",      "name": "Shannon",          "value": "10^120",      "box": null, "patch": null, "status": "unbuilt" },
+    { "id": "centillion",   "name": "Centillion",       "value": "10^303",      "box": null, "patch": null, "status": "unbuilt" },
+    { "id": "tree3",        "name": "TREE(3)",          "value": "TREE(3)",     "box": null, "patch": null, "status": "unbuilt" },
+    { "id": "graham",       "name": "Graham",           "value": "g64",         "box": null, "patch": null, "status": "unbuilt" },
+    { "id": "sand-reckoner","name": "The Sand Reckoner","value": "10^(8e16)",   "box": null, "patch": null, "status": "unbuilt" }
+  ]
+}
+
