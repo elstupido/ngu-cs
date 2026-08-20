@@ -7,7 +7,9 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
+using System.Windows.Media.Animation;
 using System.Windows.Media.Effects;
+using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 
 namespace Ngu;
@@ -162,6 +164,7 @@ public partial class MainWindow : Window
         // SourceInitialized goes on to apply and the widget never appears in the
         // wrong place and then jumps.
         Restore();
+        RaiseSplash();
         ApplyMode();
         BuildMenu();
         MarkPrestige();
@@ -200,6 +203,104 @@ public partial class MainWindow : Window
         _timer.Start();
     }
 
+    // ========================================================================
+    //  The startup splash
+    // ========================================================================
+
+    /// <summary>
+    /// The studio card is up and the number's views are keeping off the stage.
+    /// Set once, before the first frame, and cleared once, when the first art
+    /// has landed — nothing raises it again.
+    /// </summary>
+    private bool _splashing;
+
+    /// <summary>
+    /// Seconds the splash holds even when the decode beats it, measured from
+    /// launch.
+    /// </summary>
+    /// <remarks>
+    /// The decode this covers takes a fifth of a second on a warm machine, and
+    /// a card that appears for a fifth of a second is not a splash, it is a
+    /// flicker — the one thing worse than the type-to-art snap it exists to
+    /// hide. Long enough to be read as deliberate, short enough that nobody
+    /// waits on it: the number is already growing underneath.
+    /// </remarks>
+    private const double SplashLeast = 1.2;
+
+    /// <summary>Seconds the splash takes to fade off the stage.</summary>
+    private const double SplashFade = 0.45;
+
+    /// <summary>
+    /// Put the studio card on the stage, if this launch has a decode worth
+    /// covering.
+    /// </summary>
+    /// <remarks>
+    /// <para>Skipped entirely when the restored skin has no art: the type the
+    /// splash would be hiding is the final look, so there is nothing to cover
+    /// and the number should simply be there, the way it always was.</para>
+    ///
+    /// <para>The logo is loose content like the digit art, not a baked
+    /// resource, so it is loaded by hand and a missing file falls back to the
+    /// wordmark — the same degradation the digits have always had, applied to
+    /// the studio's name.</para>
+    /// </remarks>
+    private void RaiseSplash()
+    {
+        if (string.IsNullOrEmpty(_palette.Art))
+        {
+            return;
+        }
+
+        _splashing = true;
+        Splash.Visibility = Visibility.Visible;
+
+        try
+        {
+            var path = Path.Combine(AppContext.BaseDirectory, "Assets", "splash.png");
+            if (File.Exists(path))
+            {
+                var logo = new BitmapImage();
+                logo.BeginInit();
+                logo.UriSource = new Uri(path);
+                logo.CacheOption = BitmapCacheOption.OnLoad;
+                logo.EndInit();
+                logo.Freeze();
+
+                SplashLogo.Source = logo;
+                SplashLogo.Visibility = Visibility.Visible;
+                SplashMark.Visibility = Visibility.Collapsed;
+            }
+        }
+        catch
+        {
+            // A splash is not worth an exception. The wordmark stands in.
+        }
+    }
+
+    /// <summary>
+    /// Fade the card off and hand the stage to the number.
+    /// </summary>
+    /// <remarks>
+    /// The number's views come back before the fade begins, so the splash
+    /// dissolves into a number already ticking — a crossfade rather than a
+    /// blackout. The visibility flip waits for the animation because a
+    /// collapsed element stops rendering mid-fade.
+    /// </remarks>
+    private void DropSplash()
+    {
+        if (!_splashing)
+        {
+            return;
+        }
+
+        _splashing = false;
+        ApplyMode();
+
+        var fade = new DoubleAnimation(1, 0, TimeSpan.FromSeconds(SplashFade));
+        fade.Completed += (_, _) => Splash.Visibility = Visibility.Collapsed;
+        Splash.BeginAnimation(OpacityProperty, fade);
+    }
+
     /// <summary>
     /// Which skin request is current. Bumped on every switch so a set that
     /// finishes loading after the player has moved on is discarded rather than
@@ -221,6 +322,12 @@ public partial class MainWindow : Window
         ScopeMark.Stroke = new SolidColorBrush(_palette.Chrome);
         _flare.Color = _palette.Rollover;
         Wave.Dress(_palette);
+
+        // The wordmark fallback wears the palette like the number it stands
+        // where. The logo does not — it has its own colours, which is the
+        // point of a logo.
+        SplashMark.Foreground = new SolidColorBrush(_palette.Rollover);
+        SplashWord.Foreground = new SolidColorBrush(_palette.Magnitude);
         Title = $"ngu — {_palette.Name}";
 
         // The art follows, off the UI thread. The previous set stays on screen
@@ -241,6 +348,21 @@ public partial class MainWindow : Window
         // Art if the skin has any, type if not. The widget works either way, so
         // a missing or half-finished set degrades to Sitka rather than nothing.
         _glyphs.Film = film;
+
+        // The first art has landed, so the card has done its job — after its
+        // minimum, counted from launch so the hold covers the whole startup
+        // rather than restarting here. Any completing apply drops it: if the
+        // player somehow switches skin mid-splash, the overtaken load returns
+        // above and the newer one carries the splash down with it.
+        if (_splashing)
+        {
+            var left = SplashLeast - _clock.Elapsed.TotalSeconds;
+            if (left > 0)
+            {
+                await Task.Delay(TimeSpan.FromSeconds(left));
+            }
+            DropSplash();
+        }
     }
 
     private void Tick(object? sender, EventArgs e)
@@ -1169,24 +1291,26 @@ public partial class MainWindow : Window
     private void ApplyMode()
     {
         // The scope takes the whole stage — it is a shape drawn to the room it
-        // is given, and it has nothing to say about a magnitude.
-        var typeset = !_scopeMode;
+        // is given, and it has nothing to say about a magnitude. The splash
+        // outranks every view while it is up: whichever mode was restored is
+        // still ticking underneath, it just waits its turn on the stage.
+        var typeset = !_scopeMode && !_splashing;
 
         DigitsBox.Visibility = typeset && !_expanded ? Visibility.Visible : Visibility.Collapsed;
         MagnitudeBox.Visibility = typeset && !_expanded ? Visibility.Visible : Visibility.Collapsed;
         FullNumber.Visibility = typeset && _expanded ? Visibility.Visible : Visibility.Collapsed;
-        Wave.Visibility = _scopeMode ? Visibility.Visible : Visibility.Collapsed;
+        Wave.Visibility = _scopeMode && !_splashing ? Visibility.Visible : Visibility.Collapsed;
 
         // The corner number, and the way back from whichever view took the
         // stage off it.
-        MiniNumberHit.Visibility = _clockMode || _scopeMode
+        MiniNumberHit.Visibility = (_clockMode || _scopeMode) && !_splashing
             ? Visibility.Visible
             : Visibility.Collapsed;
 
         // The odometer rides along with the number's views, summary and
         // expanded both, but leaves the clock and the scope their stage — and
         // does not exist at all until the first prestige has given it a value.
-        OdometerBox.Visibility = !_odometerScaled.IsZero && !_clockMode && !_scopeMode
+        OdometerBox.Visibility = !_odometerScaled.IsZero && !_clockMode && !_scopeMode && !_splashing
             ? Visibility.Visible
             : Visibility.Collapsed;
 
