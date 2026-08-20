@@ -35,6 +35,21 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!--
+      The only dependency the game has, and it buys WASAPI loopback: the
+      scope's ear on whatever Windows is playing. See Listen.
+
+      Everything else here is hand-rolled interop because everything else here
+      is one call — Acrylic is a single undocumented user32 export. A capture
+      client is not: device enumeration, mix-format negotiation, an
+      event-driven buffer loop and the COM lifetime around all of it. That is
+      a library's worth of work, and this library is MIT, two decades old, and
+      two DLLs next to two hundred megabytes of digit frames.
+    -->
+    <PackageReference Include="NAudio.Wasapi" Version="2.3.0" />
+  </ItemGroup>
+
+  <ItemGroup>
     <!-- Copied rather than embedded: the digit art is meant to be swapped and
          re-rendered while the game is running, and a resource baked into the
          assembly would need a rebuild for every take. -->
