@@ -1,0 +1,4454 @@
+[
+ {
+  "id": "beetlejuice-three",
+  "name": "saying the name three times (Beetlejuice)",
+  "aliases": [
+   "3",
+   "Beetlejuice Beetlejuice Beetlejuice"
+  ],
+  "script": null,
+  "value": {
+   "mantissa": "3",
+   "base": 10,
+   "exponent": "0",
+   "expression": null,
+   "magnitude_hint": null
+  },
+  "magnitude10": "0",
+  "kind": "landmark",
+  "system": "pop-culture-film",
+  "language": "English",
+  "era": "1988",
+  "attestation": "standard",
+  "source": "Beetlejuice (1988) — saying his name three times summons the character",
+  "conflicts": [],
+  "notes": "A ubiquitous incantation-number joke; \"say it three times\" is now a stock reference format used far beyond the original film."
+ },
+ {
+  "id": "good-things-come-in-threes",
+  "name": "the rule of three",
+  "aliases": [
+   "3",
+   "third time's the charm"
+  ],
+  "script": null,
+  "value": {
+   "mantissa": "3",
+   "base": 10,
+   "exponent": "0",
+   "expression": null,
+   "magnitude_hint": null
+  },
+  "magnitude10": "0",
+  "kind": "landmark",
+  "system": "western-superstition",
+  "language": "English",
+  "era": null,
+  "attestation": "standard",
+  "source": "General Western folklore ('deaths come in threes', 'third time's the charm', storytelling rule of three)",
+  "conflicts": [],
+  "notes": "Western folk-superstition that events cluster in threes (celebrity deaths, bad luck), plus the positive spin 'third time's the charm' and the storytelling/rhetorical 'rule of three' — 3 carries both a lucky and an ominous charge depending on context."
+ },
+ {
+  "id": "lost-4",
+  "name": "4 (a Lost number)",
+  "aliases": [
+   "four"
+  ],
+  "script": null,
+  "value": {
+   "mantissa": "4",
+   "base": 10,
+   "exponent": "0",
+   "expression": null,
+   "magnitude_hint": null
+  },
+  "magnitude10": "0",
+  "kind": "landmark",
+  "system": "pop-culture-tv",
+  "language": "English",
+  "era": "2004",
+  "attestation": "standard",
+  "source": "Lost (ABC, 2004-2010) — one of the six numbers (4 8 15 16 23 42) Hurley used to win the lottery and that had to be entered into the Swan station computer every 108 minutes",
+  "conflicts": [],
+  "notes": "Also independently a retired Yankees number (Lou Gehrig); part of the Valenzetti Equation mythology within the show."
+ },
+ {
+  "id": "tetraphobia-4",
+  "name": "unlucky 4 (tetraphobia)",
+  "aliases": [
+   "4",
+   "si",
+   "unlucky four",
+   "tetraphobia",
+   "four, the unlucky number",
+   "shi"
+  ],
+  "script": "四",
+  "value": {
+   "mantissa": "4",
+   "base": 10,
+   "exponent": "0",
+   "expression": null,
+   "magnitude_hint": null
+  },
+  "magnitude10": "0",
+  "kind": "landmark",
+  "system": "east-asian-numerology",
+  "language": "Chinese",
+  "era": null,
+  "attestation": "regional",
+  "source": "https://en.wikipedia.org/wiki/Tetraphobia",
+  "conflicts": [],
+  "notes": "In Chinese, Japanese, and Korean, 4 (si/shi/sa) is a near-homophone for 'death'. Many East Asian buildings, hospitals, and hotels skip floor 4 (and room numbers with 4) the way Western buildings skip 13."
+ },
+ {
+  "id": "khamsa-5",
+  "name": "khamsa (hand of five)",
+  "aliases": [
+   "5",
+   "hamsa"
+  ],
+  "script": "Arabic",
+  "value": {
+   "mantissa": "5",
+   "base": 10,
+   "exponent": "0",
+   "expression": null,
+   "magnitude_hint": null
+  },
+  "magnitude10": "0",
+  "kind": "landmark",
+  "system": "middle-eastern-north-african-folk",
+  "language": "Arabic",
+  "era": null,
+  "attestation": "regional",
+  "source": "General knowledge of Khamsa/Hamsa hand-amulet folklore across Middle Eastern, North African, and Jewish traditions",
+  "conflicts": [],
+  "notes": "The khamsa ('five' in Arabic) is a palm-shaped amulet with an eye in the center, worn across North Africa, the Middle East, and Sephardic Jewish communities to ward off the evil eye — the number 5 itself carries the protective charge via the five fingers of the hand."
+ },
+ {
+  "id": "perfect-number-6",
+  "name": "the first perfect number",
+  "aliases": [
+   "6"
+  ],
+  "script": null,
+  "value": {
+   "mantissa": "6",
+   "base": 10,
+   "exponent": "0",
+   "expression": "1+2+3",
+   "magnitude_hint": "small exact integer, exactly 6"
+  },
+  "magnitude10": "0",
+  "kind": "landmark",
+  "system": "number theory (perfect numbers)",
+  "language": "English",
+  "era": "known to ancient Greek mathematicians and numerologists",
+  "attestation": "standard",
+  "source": "source: \"Documented since Euclid's Elements; St. Augustine's City of God (XI.30) argues God chose six days because 6 is perfect — and that it would remain perfect even if the six-day creation did not exist; Wikipedia 'Perfect number'.\"",
+  "conflicts": [],
+  "notes": "The smallest perfect number: 1+2+3=6, and 1x2x3=6 too. Ancient numerologists (Augustine among them) treated its self-summing property as cosmically significant, tying it to the 6 days of Creation -- the original mystical perfect number."
+ },
+ {
+  "id": "the-prisoner-six",
+  "name": "Number Six",
+  "aliases": [
+   "6",
+   "I am not a number, I am a free man"
+  ],
+  "script": null,
+  "value": {
+   "mantissa": "6",
+   "base": 10,
+   "exponent": "0",
+   "expression": null,
+   "magnitude_hint": null
+  },
+  "magnitude10": "0",
+  "kind": "landmark",
+  "system": "pop-culture-tv",
+  "language": "English",
+  "era": "1967",
+  "attestation": "standard",
+  "source": "The Prisoner (ITV, 1967-68) — protagonist stripped of his name and designated \"Number Six\"; his catchphrase \"I am not a number, I am a free man!\"",
+  "conflicts": [],
+  "notes": "The show's central theme (dehumanization via numbering) made \"Number Six\" and the declaration against it a lasting cultural touchstone about identity vs. bureaucratic reduction to a digit."
+ },
+ {
+  "id": "007-bond",
+  "name": "007",
+  "aliases": [
+   "Double-O-Seven",
+   "James Bond's number"
+  ],
+  "script": null,
+  "value": {
+   "mantissa": "7",
+   "base": 10,
+   "exponent": "0",
+   "expression": null,
+   "magnitude_hint": null
+  },
+  "magnitude10": "0",
+  "kind": "landmark",
+  "system": "pop-culture-film",
+  "language": "English",
+  "era": "1953",
+  "attestation": "standard",
+  "source": "Ian Fleming's James Bond novels (1953-) and film franchise",
+  "conflicts": [],
+  "notes": "James Bond's code number, the \"license to kill\" double-oh designation. One of the most recognized numeric brands in pop culture, printed/spoken thousands of times across 60+ years of films."
+ },
+ {
+  "id": "lucky-seven",
+  "name": "lucky seven",
+  "aliases": [
+   "7",
+   "lucky number 7"
+  ],
+  "script": null,
+  "value": {
+   "mantissa": "7",
+   "base": 10,
+   "exponent": "0",
+   "expression": null,
+   "magnitude_hint": null
+  },
+  "magnitude10": "0",
+  "kind": "landmark",
+  "system": "western-superstition",
+  "language": "English",
+  "era": null,
+  "attestation": "standard",
+  "source": "General Western folklore; slot machine jackpot symbolism, '7 come 11' craps slang",
+  "conflicts": [],
+  "notes": "The archetypal Western lucky number: triple-7 jackpots on slot machines, 'lucky number 7' as a stock phrase, and craps players shouting for a 7 on the come-out roll."
+ },
+ {
+  "id": "eight-ball-trouble",
+  "name": "behind the eight ball",
+  "aliases": [
+   "8-ball",
+   "behind the 8"
+  ],
+  "script": null,
+  "value": {
+   "mantissa": "8",
+   "base": 10,
+   "exponent": "0",
+   "expression": null,
+   "magnitude_hint": null
+  },
+  "magnitude10": "0",
+  "kind": "landmark",
+  "system": "idiom",
+  "language": "English",
+  "era": "early 20th century",
+  "attestation": "standard",
+  "source": "https://en.wikipedia.org/wiki/Eight_ball",
+  "conflicts": [],
+  "notes": "American pool-hall idiom for being in a tough spot, from a kelly-pool/eight-ball variant where a player whose cue ball ends up snookered behind the black 8 ball is in trouble. Contrasts with the Chinese lucky-8 tradition."
+ },
+ {
+  "id": "gr8-m8-8",
+  "name": "gr8 / m8 (leetspeak numeral 8)",
+  "aliases": [
+   "8",
+   "gr8",
+   "m8"
+  ],
+  "script": null,
+  "value": {
+   "mantissa": "8",
+   "base": 10,
+   "exponent": "0",
+   "expression": null,
+   "magnitude_hint": "units"
+  },
+  "magnitude10": "0",
+  "kind": "landmark",
+  "system": "leetspeak",
+  "language": "English",
+  "era": "1990s-present",
+  "attestation": "informal",
+  "source": "Chatspeak/txt-speak convention substituting the digit 8 for the 'ate'/'eight' sound in words (gr8='great', m8='mate', l8r='later', h8='hate'); a staple of 90s-2000s SMS and forum shorthand, later ironic on social media.",
+  "conflicts": [],
+  "notes": "The number 8 doubles as a phonetic stand-in for 'ate'/'eight' inside words, giving rise to a whole family of chatspeak abbreviations; used earnestly in early texting culture and now mostly deployed ironically for comic effect."
+ },
+ {
+  "id": "lost-8",
+  "name": "8 (a Lost number)",
+  "aliases": [
+   "eight"
+  ],
+  "script": null,
+  "value": {
+   "mantissa": "8",
+   "base": 10,
+   "exponent": "0",
+   "expression": null,
+   "magnitude_hint": null
+  },
+  "magnitude10": "0",
+  "kind": "landmark",
+  "system": "pop-culture-tv",
+  "language": "English",
+  "era": "2004",
+  "attestation": "standard",
+  "source": "Lost (ABC, 2004-2010), second of the six numbers",
+  "conflicts": [],
+  "notes": "Retired Yankees number for Yogi Berra and Bill Dickey; part of the show's numeric mythology."
+ },
+ {
+  "id": "lucky-eight-china",
+  "name": "lucky 8 (China)",
+  "aliases": [
+   "8",
+   "ba",
+   "fa",
+   "lucky eight",
+   "发",
+   "eight, the lucky number",
+   "ba/fa"
+  ],
+  "script": "八",
+  "value": {
+   "mantissa": "8",
+   "base": 10,
+   "exponent": "0",
+   "expression": null,
+   "magnitude_hint": null
+  },
+  "magnitude10": "0",
+  "kind": "landmark",
+  "system": "chinese-numerology",
+  "language": "Chinese",
+  "era": null,
+  "attestation": "regional",
+  "source": "https://en.wikipedia.org/wiki/Chinese_numerology",
+  "conflicts": [],
+  "notes": "In Chinese, 8 (ba) sounds like 發 (fa), 'prosper/wealth'. Considered the luckiest digit in Chinese culture - phone numbers, license plates, and building floors with lots of 8s command huge price premiums; the 2008 Beijing Olympics opened at 8:08:08pm on 8/8/08 for this reason."
+ },
+ {
+  "id": "jiu-eternity-china",
+  "name": "jiu (long-lasting)",
+  "aliases": [
+   "9",
+   "jiu"
+  ],
+  "script": "Chinese",
+  "value": {
+   "mantissa": "9",
+   "base": 10,
+   "exponent": "0",
+   "expression": null,
+   "magnitude_hint": null
+  },
+  "magnitude10": "0",
+  "kind": "landmark",
+  "system": "chinese-numerology",
+  "language": "Chinese",
+  "era": "imperial China onward",
+  "attestation": "regional",
+  "source": "General knowledge of Chinese imperial numerology — the Forbidden City's famous '9,999.5 rooms' legend, emperors' association with 9 as the highest yang number",
+  "conflicts": [],
+  "notes": "Directly contrasts with Japan's ku ('suffering') reading of the same digit: in Mandarin, 9 (jiu) is a homophone for 'long-lasting/eternal', making it the number of emperors and eternity — the Forbidden City is popularly said to have 9,999.5 rooms, just short of heaven's mythical 10,000."
+ },
+ {
+  "id": "nine-suffering-japan",
+  "name": "ku (suffering)",
+  "aliases": [
+   "9",
+   "ku"
+  ],
+  "script": "Japanese",
+  "value": {
+   "mantissa": "9",
+   "base": 10,
+   "exponent": "0",
+   "expression": null,
+   "magnitude_hint": null
+  },
+  "magnitude10": "0",
+  "kind": "landmark",
+  "system": "japanese-numerology",
+  "language": "Japanese",
+  "era": null,
+  "attestation": "regional",
+  "source": "General knowledge of Japanese number superstition; hospital room/floor numbering avoids 9 alongside 4",
+  "conflicts": [],
+  "notes": "In Japanese, 9 can be read 'ku', a homophone for kurushii/kutsuu ('suffering' / 'pain'), so it's avoided in hospital rooms and gift counts the same way 4 (shi, 'death') is — the two combine to make '49' doubly cursed (see separate entry)."
+ },
+ {
+  "id": "bakers-dozen",
+  "name": "baker's dozen",
+  "aliases": [
+   "13"
+  ],
+  "script": null,
+  "value": {
+   "mantissa": "1.3",
+   "base": 10,
+   "exponent": "1",
+   "expression": null,
+   "magnitude_hint": null
+  },
+  "magnitude10": "1",
+  "kind": "unit",
+  "system": "folk-counting-unit",
+  "language": "English",
+  "era": "medieval",
+  "attestation": "standard",
+  "source": "https://www.britannica.com/story/why-is-a-bakers-dozen-13",
+  "conflicts": [],
+  "notes": "13 items for the price/count of 12. Traced to medieval English bakers adding an extra ('vantage') loaf to dozens sold, to avoid being flogged or fined for underweight loaves under the Assize of Bread and Ale (1266)."
+ },
+ {
+  "id": "triskaidekaphobia-13",
+  "name": "unlucky 13 (triskaidekaphobia)",
+  "aliases": [
+   "13",
+   "unlucky thirteen",
+   "triskaidekaphobia"
+  ],
+  "script": null,
+  "value": {
+   "mantissa": "1.3",
+   "base": 10,
+   "exponent": "1",
+   "expression": null,
+   "magnitude_hint": null
+  },
+  "magnitude10": "1",
+  "kind": "landmark",
+  "system": "western-superstition",
+  "language": "English",
+  "era": null,
+  "attestation": "standard",
+  "source": "https://en.wikipedia.org/wiki/Triskaidekaphobia",
+  "conflicts": [],
+  "notes": "Widespread Western superstition holding 13 unlucky (Friday the 13th, buildings that skip a labeled 13th floor, airlines that skip row 13). One of the most famous 'unlucky number' beliefs in the world."
+ },
+ {
+  "id": "fourteen-words",
+  "name": "the 14 Words",
+  "aliases": [
+   "14"
+  ],
+  "script": null,
+  "value": {
+   "mantissa": "1.4",
+   "base": 10,
+   "exponent": "1",
+   "expression": null,
+   "magnitude_hint": null
+  },
+  "magnitude10": "1",
+  "kind": "landmark",
+  "system": "hate-symbol-code",
+  "language": "English",
+  "era": "1980s-present",
+  "attestation": "regional",
+  "source": "https://www.dictionary.com/culture/politics/1488",
+  "conflicts": [],
+  "notes": "Shorthand for the white supremacist slogan 'We must secure the existence of our people and a future for white children' (14 words in the phrase), coined by David Lane. Frequently combined with 88 to form 1488."
+ },
+ {
+  "id": "lost-15",
+  "name": "15 (a Lost number)",
+  "aliases": [
+   "fifteen"
+  ],
+  "script": null,
+  "value": {
+   "mantissa": "1.5",
+   "base": 10,
+   "exponent": "1",
+   "expression": null,
+   "magnitude_hint": null
+  },
+  "magnitude10": "1",
+  "kind": "landmark",
+  "system": "pop-culture-tv",
+  "language": "English",
+  "era": "2004",
+  "attestation": "standard",
+  "source": "Lost (ABC, 2004-2010), third of the six numbers",
+  "conflicts": [],
+  "notes": "Retired Yankees number for Thurman Munson."
+ },
+ {
+  "id": "lost-16",
+  "name": "16 (a Lost number)",
+  "aliases": [
+   "sixteen"
+  ],
+  "script": null,
+  "value": {
+   "mantissa": "1.6",
+   "base": 10,
+   "exponent": "1",
+   "expression": null,
+   "magnitude_hint": null
+  },
+  "magnitude10": "1",
+  "kind": "landmark",
+  "system": "pop-culture-tv",
+  "language": "English",
+  "era": "2004",
+  "attestation": "standard",
+  "source": "Lost (ABC, 2004-2010), fourth of the six numbers",
+  "conflicts": [],
+  "notes": "Retired Yankees number for Whitey Ford."
+ },
+ {
+  "id": "italy-unlucky-17",
+  "name": "17 (unlucky number in Italy, VIXI)",
+  "aliases": [
+   "XVII"
+  ],
+  "script": "XVII",
+  "value": {
+   "mantissa": "1.7",
+   "base": 10,
+   "exponent": "1",
+   "expression": null,
+   "magnitude_hint": null
+  },
+  "magnitude10": "1",
+  "kind": "landmark",
+  "system": "western-superstition",
+  "language": "Italian",
+  "era": "ancient Rome-present",
+  "attestation": "regional",
+  "source": "Mental Floss 'Why Ancient Romans Feared the Number 17'; An American in Rome blog",
+  "conflicts": [],
+  "notes": "Italy's answer to triskaidekaphobia. The Roman numeral for 17, XVII, anagrams to VIXI, Latin for 'I have lived' - a phrase traditionally carved on tombstones meaning one's life is over. Italian buildings skip a 17th floor, hotels skip room 17, Alitalia skipped row/seat 17, and Renault sold its R17 model in Italy as the R177."
+ },
+ {
+  "id": "least-random-number-17",
+  "name": "the least random number",
+  "aliases": [
+   "17",
+   "MIT's favorite number"
+  ],
+  "script": null,
+  "value": {
+   "mantissa": "1.7",
+   "base": 10,
+   "exponent": "1",
+   "expression": null,
+   "magnitude_hint": "small exact integer, exactly 17"
+  },
+  "magnitude10": "1",
+  "kind": "landmark",
+  "system": "psychology of randomness / MIT/hacker lore",
+  "language": "English",
+  "era": "hacker culture, at least since the 1970s-80s MIT/computing folklore",
+  "attestation": "informal",
+  "source": "Documented in hacker-culture references such as the Jargon File ('17'), and repeatedly cited MIT lore that 17 is the number students pick when told to 'choose a random number' in psychology-style demonstrations.",
+  "conflicts": [],
+  "notes": "Long-running in-joke, especially in MIT and hacker circles, that when people are asked to pick a number 'at random' between 1 and 20, 17 comes up disproportionately often -- the Jargon File even lists 17 under a dedicated entry celebrating its reputation as the canonical least-random random number."
+ },
+ {
+  "id": "chai-18",
+  "name": "chai (life)",
+  "aliases": [
+   "18",
+   "chai"
+  ],
+  "script": "Hebrew",
+  "value": {
+   "mantissa": "1.8",
+   "base": 10,
+   "exponent": "1",
+   "expression": null,
+   "magnitude_hint": null
+  },
+  "magnitude10": "1",
+  "kind": "landmark",
+  "system": "hebrew-gematria",
+  "language": "Hebrew",
+  "era": null,
+  "attestation": "regional",
+  "source": "General knowledge of Hebrew gematria — the letters chet+yud spell 'chai' (life) and sum to 18",
+  "conflicts": [],
+  "notes": "In Hebrew gematria, the two letters spelling chai ('life' or 'living') — chet (8) and yud (10) — sum to 18, making it the classic lucky number in Jewish culture; monetary gifts are traditionally given in multiples of $18 ('give in multiples of chai')."
+ },
+ {
+  "id": "korean-curse-18",
+  "name": "18 / ship-pal (Korean numeric near-homophone for a curse word)",
+  "aliases": [
+   "ship-pal",
+   "십팔"
+  ],
+  "script": "십팔",
+  "value": {
+   "mantissa": "1.8",
+   "base": 10,
+   "exponent": "1",
+   "expression": null,
+   "magnitude_hint": null
+  },
+  "magnitude10": "1",
+  "kind": "landmark",
+  "system": "korean-wordplay",
+  "language": "Korean",
+  "era": null,
+  "attestation": "regional",
+  "source": "Language Log 'Oh, 18!'; LingoDeer Korean Profanity guide",
+  "conflicts": [],
+  "notes": "The Korean pronunciation of 18 (ship-pal) sounds close enough to the vulgar curse ssi-bal (roughly 'f***') that broadcasters avoid saying the number on air, and some teachers counting aloud skip straight from 17 to 19. The number itself is innocent, but the near-homophone makes it a running joke/euphemism in speech and online."
+ },
+ {
+  "id": "half-of-42",
+  "name": "REMOVE as written - or rebuild the entry around the real joke: name '9+10 = 21 (you stupid)', aliases ['21','9+10'], era '2013-present', attestation 'standard', source Know Your Meme '9 + 10 = 21' (knowyourmeme.com/memes/9-10-21), notes describing the Vine. Value 21 stays correct either way.",
+  "aliases": [
+   "21"
+  ],
+  "script": null,
+  "value": {
+   "mantissa": "2.1",
+   "base": 10,
+   "exponent": "1",
+   "expression": null,
+   "magnitude_hint": "tens"
+  },
+  "magnitude10": "1",
+  "kind": "landmark",
+  "system": "internet-hacker-meme",
+  "language": "English",
+  "era": "2000s-present",
+  "attestation": "contested",
+  "source": "Know Your Meme: 'The Game' (mind game where thinking about it makes you lose); fan riffs joking that since 42 is 'the Answer', 21 must be 'half an answer' or a lesser trivia stat.",
+  "conflicts": [],
+  "notes": "A grab-bag internet in-joke number: sometimes invoked as 'half of 42' (implying an incomplete or joke answer to the Ultimate Question), and separately floated in some forum threads about The Game's variant rules. Sourcing for a single fixed 21-and-The-Game connection is thin/inconsistent, hence contested."
+ },
+ {
+  "id": "catch-22",
+  "name": "Catch-22",
+  "aliases": [
+   "22"
+  ],
+  "script": null,
+  "value": {
+   "mantissa": "2.2",
+   "base": 10,
+   "exponent": "1",
+   "expression": null,
+   "magnitude_hint": null
+  },
+  "magnitude10": "1",
+  "kind": "landmark",
+  "system": "pop-culture-literature",
+  "language": "English",
+  "era": "1961",
+  "attestation": "standard",
+  "source": "Joseph Heller's novel Catch-22 (1961) — reportedly renumbered from \"Catch-18\" to avoid clashing with another book's title",
+  "conflicts": [],
+  "notes": "The specific number 22 became detached from the book to name an entire class of paradoxical no-win rule ever since, entering standard English as a common noun (\"a real catch-22\")."
+ },
+ {
+  "id": "lost-23",
+  "name": "23 (a Lost number)",
+  "aliases": [
+   "twenty-three"
+  ],
+  "script": null,
+  "value": {
+   "mantissa": "2.3",
+   "base": 10,
+   "exponent": "1",
+   "expression": null,
+   "magnitude_hint": null
+  },
+  "magnitude10": "1",
+  "kind": "landmark",
+  "system": "pop-culture-tv",
+  "language": "English",
+  "era": "2004",
+  "attestation": "standard",
+  "source": "Lost (ABC, 2004-2010), fifth of the six numbers",
+  "conflicts": [],
+  "notes": "Retired Yankees number for Don Mattingly; also independently the \"23 enigma\" conspiracy-culture number."
+ },
+ {
+  "id": "twenty-three-enigma",
+  "name": "the 23 Enigma",
+  "aliases": [
+   "23",
+   "the 23 enigma"
+  ],
+  "script": null,
+  "value": {
+   "mantissa": "2.3",
+   "base": 10,
+   "exponent": "1",
+   "expression": null,
+   "magnitude_hint": null
+  },
+  "magnitude10": "1",
+  "kind": "landmark",
+  "system": "discordianism-conspiracy",
+  "language": "English",
+  "era": "1960s-present",
+  "attestation": "contested",
+  "source": "William S. Burroughs originated the idea in Tangier: a Captain Clark who ran a ferry to Spain boasted of 23 years without an accident, and his ferry sank that same day, killing him; that evening the radio reported a New York-Miami Flight 23 crash whose pilot was another Captain Clark. Popularized by Robert Anton Wilson & Robert Shea's The Illuminatus! Trilogy and Discordianism",
+  "conflicts": [],
+  "notes": "Pop-conspiracy belief that the number 23 recurs with sinister frequency; referenced in the film 'The Number 23' and countless internet numerology threads. Explained skeptically as apophenia/confirmation bias."
+ },
+ {
+  "id": "twenty-seven-club",
+  "name": "the 27 Club",
+  "aliases": [
+   "27"
+  ],
+  "script": null,
+  "value": {
+   "mantissa": "2.7",
+   "base": 10,
+   "exponent": "1",
+   "expression": null,
+   "magnitude_hint": null
+  },
+  "magnitude10": "1",
+  "kind": "landmark",
+  "system": "pop-culture",
+  "language": "English",
+  "era": "popularized 1970s-1994",
+  "attestation": "contested",
+  "source": "Wikipedia '27 Club'; The Conversation (sociologist debunking the statistical claim); Rolling Stone history",
+  "conflicts": [],
+  "notes": "Cultural myth that musicians are cursed to die at 27 — Brian Jones, Jimi Hendrix, Janis Joplin, and Jim Morrison all died at that age within two years (1969-71), and the idea exploded again after Kurt Cobain (1994) and later Amy Winehouse (2011). Statistically debunked (a BMJ study found no real spike at 27) but the folklore is stronger than the data, which is the joke."
+ },
+ {
+  "id": "perfect-number-28",
+  "name": "the second perfect number",
+  "aliases": [
+   "28"
+  ],
+  "script": null,
+  "value": {
+   "mantissa": "2.8",
+   "base": 10,
+   "exponent": "1",
+   "expression": "1+2+4+7+14",
+   "magnitude_hint": "small exact integer, exactly 28"
+  },
+  "magnitude10": "1",
+  "kind": "landmark",
+  "system": "number theory (perfect numbers)",
+  "language": "English",
+  "era": "known to ancient Greek mathematicians and numerologists",
+  "attestation": "standard",
+  "source": "Documented since antiquity alongside 6 as a perfect number; Wikipedia 'Perfect number' notes numerologists linked it to the ~28-day lunar month.",
+  "conflicts": [],
+  "notes": "The second perfect number (1+2+4+7+14=28); ancient numerologists paired it with 6 as evidence of numerical harmony in nature, noting it roughly matches the lunar month -- a recurring 'perfect numbers rule the cosmos' talking point."
+ },
+ {
+  "id": "31-flavors",
+  "name": "31 flavors (Baskin-Robbins)",
+  "aliases": [
+   "thirty-one flavors"
+  ],
+  "script": null,
+  "value": {
+   "mantissa": "3.1",
+   "base": 10,
+   "exponent": "1",
+   "expression": null,
+   "magnitude_hint": null
+  },
+  "magnitude10": "1",
+  "kind": "landmark",
+  "system": "pop-culture",
+  "language": "English",
+  "era": "1953-present",
+  "attestation": "standard",
+  "source": "https://en.wikipedia.org/wiki/Baskin-Robbins",
+  "conflicts": [],
+  "notes": "Baskin-Robbins branded itself as '31 flavors' in 1953 - one flavor for every day of the month - and the number became inseparable from the brand in American culture, referenced in countless jokes and jingles."
+ },
+ {
+  "id": "rule-34",
+  "name": "Rule 34",
+  "aliases": [
+   "Rule #34"
+  ],
+  "script": null,
+  "value": {
+   "mantissa": "3.4",
+   "base": 10,
+   "exponent": "1",
+   "expression": null,
+   "magnitude_hint": null
+  },
+  "magnitude10": "1",
+  "kind": "landmark",
+  "system": "pop-culture",
+  "language": "English",
+  "era": "2003-present",
+  "attestation": "standard",
+  "source": "https://en.wikipedia.org/wiki/Rule_34; https://knowyourmeme.com/memes/rule-34",
+  "conflicts": [],
+  "notes": "Internet adage 'if it exists, there is porn of it, no exceptions' - coined in an August 2003 webcomic by Peter Morley-Souter reacting to Calvin and Hobbes fan porn. One of the most famous entries in the fan-made 'Rules of the Internet' list."
+ },
+ {
+  "id": "lamed-vav-tzadikim",
+  "name": "the 36 Hidden Righteous Ones",
+  "aliases": [
+   "Lamed Vav Tzadikim",
+   "the Lamed-Vovniks"
+  ],
+  "script": "ל״ו",
+  "value": {
+   "mantissa": "3.6",
+   "base": 10,
+   "exponent": "1",
+   "expression": null,
+   "magnitude_hint": null
+  },
+  "magnitude10": "1",
+  "kind": "landmark",
+  "system": "jewish-mysticism",
+  "language": "Hebrew",
+  "era": "Talmudic-present",
+  "attestation": "regional",
+  "source": "Jewish mystical tradition (rooted in the Talmud, Sanhedrin 97b, via Abbaye) holding that 36 anonymous righteous people exist in every generation, upholding the world's right to exist; Hebrew letters lamed (30) + vav (6) = 36",
+  "conflicts": [],
+  "notes": "Referenced in Yiddish literature, the term 'lamed-vovnik' used for a secretly righteous person; a numerological/gematria-driven cultural number."
+ },
+ {
+  "id": "most-common-random-number-37",
+  "name": "the most common 'random' number",
+  "aliases": [
+   "37"
+  ],
+  "script": null,
+  "value": {
+   "mantissa": "3.7",
+   "base": 10,
+   "exponent": "1",
+   "expression": null,
+   "magnitude_hint": "small exact integer, exactly 37"
+  },
+  "magnitude10": "1",
+  "kind": "landmark",
+  "system": "psychology of randomness / internet meme statistics",
+  "language": "English",
+  "era": "recurring meme, notably a 2019-2021 wave of viral 'pick a number 1-100' Twitter polls",
+  "attestation": "informal",
+  "source": "source: \"Repeated viral 'pick a random number 1-100' experiments; best documented by Veritasium's 2024 video 'Why is this number everywhere?' (200k-person survey with 37/73 spikes) and long-running 'world's most common random number' lore (e.g. FSU's Silicon Zoo page).\" Consider extending era to mention the 2024 survey as the best-documented instance.",
+  "conflicts": [],
+  "notes": "When asked to name a 'random' number between 1 and 100, people disproportionately answer 37 -- attributed to it feeling arbitrary (odd, prime, not a round multiple, not a birthday-adjacent number) -- making it a running joke about humans being bad at true randomness."
+ },
+ {
+  "id": "sanba-38",
+  "name": "sanba (nosy busybody)",
+  "aliases": [
+   "38",
+   "san ba",
+   "sanba / 38 (Chinese slang for a nosy/silly woman)",
+   "三八"
+  ],
+  "script": "Chinese",
+  "value": {
+   "mantissa": "3.8",
+   "base": 10,
+   "exponent": "1",
+   "expression": null,
+   "magnitude_hint": null
+  },
+  "magnitude10": "1",
+  "kind": "landmark",
+  "system": "chinese-slang",
+  "language": "Chinese",
+  "era": null,
+  "attestation": "regional",
+  "source": "General knowledge of Taiwanese/Chinese slang usage",
+  "conflicts": [],
+  "notes": "Taiwanese/Chinese slang using '38' (san-ba) to call someone (often a woman) nosy, gossipy, or scatterbrained. Folk etymology ties it to March 8th (International Women's Day) read pejoratively, but the insult likely predates the holiday's spread — Taiwanese Hokkien sam-pat ('silly, airheaded') is attested earlier; the digit pair alone is enough to convey the insult in casual texting."
+ },
+ {
+  "id": "dullest-number-39",
+  "name": "the first uninteresting number",
+  "aliases": [
+   "39"
+  ],
+  "script": null,
+  "value": {
+   "mantissa": "3.9",
+   "base": 10,
+   "exponent": "1",
+   "expression": null,
+   "magnitude_hint": "small exact integer, exactly 39"
+  },
+  "magnitude10": "1",
+  "kind": "landmark",
+  "system": "interesting number paradox (self-referential logic joke)",
+  "language": "English",
+  "era": "the paradox is old folklore; 39 specifically was popularized by a widely-cited 1980s example",
+  "attestation": "contested",
+  "source": "Documented in Wikipedia 'Interesting number paradox', which cites 39 as a commonly used example of the 'first uninteresting number' (though the specific number cited varies by author/decade).",
+  "conflicts": [],
+  "notes": "The interesting number paradox argues every natural number is 'interesting', because if a set of uninteresting numbers existed it would have a smallest member -- and being the smallest uninteresting number is itself an interesting property, a contradiction. 39 is one of the most commonly cited placeholder values for 'the first boring number' in retellings of the paradox, though which number holds the dubious title shifts by source."
+ },
+ {
+  "id": "thank-you-39-japan",
+  "name": "san-kyu (thank you)",
+  "aliases": [
+   "39",
+   "sankyuu",
+   "39 / san-kyuu (Japanese numeric pun for 'thank you')",
+   "san-kyu",
+   "39 (thank you)",
+   "san-kyuu",
+   "サンキュー"
+  ],
+  "script": "Japanese",
+  "value": {
+   "mantissa": "3.9",
+   "base": 10,
+   "exponent": "1",
+   "expression": null,
+   "magnitude_hint": null
+  },
+  "magnitude10": "1",
+  "kind": "landmark",
+  "system": "japanese-numerology",
+  "language": "Japanese",
+  "era": null,
+  "attestation": "regional",
+  "source": "General knowledge of Japanese number wordplay (goroawase); March 9 is informally 'Thank You Day' in Japan for this reason",
+  "conflicts": [],
+  "notes": "3 (san) + 9 (kyu) read together as 'san-kyu', a phonetic pun on English 'thank you' — a beloved piece of goroawase (number wordplay) used in texting and on novelty dates like 3/9."
+ },
+ {
+  "id": "biblical-forty",
+  "name": "forty (biblical many)",
+  "aliases": [
+   "40"
+  ],
+  "script": null,
+  "value": {
+   "mantissa": "4",
+   "base": 10,
+   "exponent": "1",
+   "expression": null,
+   "magnitude_hint": null
+  },
+  "magnitude10": "1",
+  "kind": "landmark",
+  "system": "biblical-idiom",
+  "language": "English",
+  "era": "antiquity",
+  "attestation": "standard",
+  "source": "General biblical scholarship; 40 days/nights of flood, 40 years in the wilderness, 40 days of Lent",
+  "conflicts": [],
+  "notes": "Used throughout the Bible as a stand-in for 'a long while' rather than a literal count: 40 days and nights of the Flood, 40 years the Israelites wandered the wilderness, 40 days of Jesus's fast — the number became idiomatic shorthand for a long, trial-filled span of time."
+ },
+ {
+  "id": "ub40-band",
+  "name": "UB40 (unemployment benefit form)",
+  "aliases": [
+   "UB 40"
+  ],
+  "script": null,
+  "value": {
+   "mantissa": "4",
+   "base": 10,
+   "exponent": "1",
+   "expression": null,
+   "magnitude_hint": null
+  },
+  "magnitude10": "1",
+  "kind": "landmark",
+  "system": "pop-culture",
+  "language": "English",
+  "era": "1978-present",
+  "attestation": "standard",
+  "source": "https://en.wikipedia.org/wiki/UB40",
+  "conflicts": [],
+  "notes": "British reggae band UB40 named themselves after the UB40 form, the British unemployment benefit card most of the founding members were carrying when they formed the band in 1978 Birmingham - the number is a direct class-conscious joke baked into the band's identity."
+ },
+ {
+  "id": "sum-41",
+  "name": "Sum 41",
+  "aliases": [
+   "41",
+   "the 41st day of summer"
+  ],
+  "script": null,
+  "value": {
+   "mantissa": "4.1",
+   "base": 10,
+   "exponent": "1",
+   "expression": null,
+   "magnitude_hint": null
+  },
+  "magnitude10": "1",
+  "kind": "landmark",
+  "system": "music",
+  "language": "English",
+  "era": "1996 (band renamed)",
+  "attestation": "standard",
+  "source": "Sum 41 band history; Deryck Whibley interviews",
+  "conflicts": [],
+  "notes": "Unlike most band-name numbers, this one has a documented literal meaning: the group renamed itself on the 41st day of that summer, counting from the last day of high school, giving \"Sum(mer) 41.\""
+ },
+ {
+  "id": "hitchhikers-42",
+  "name": "the Answer to the Ultimate Question of Life, the Universe, and Everything",
+  "aliases": [
+   "42",
+   "the Answer"
+  ],
+  "script": null,
+  "value": {
+   "mantissa": "4.2",
+   "base": 10,
+   "exponent": "1",
+   "expression": null,
+   "magnitude_hint": null
+  },
+  "magnitude10": "1",
+  "kind": "landmark",
+  "system": "pop-culture-literature",
+  "language": "English",
+  "era": "era: \"1978 (radio series); novel 1979\". Optionally amend source to \"Douglas Adams, The Hitchhiker's Guide to the Galaxy (radio 1978; novel 1979)\".",
+  "attestation": "informal",
+  "source": "Douglas Adams, The Hitchhiker's Guide to the Galaxy (1979) — the supercomputer Deep Thought's answer, deliberately absurd because nobody knew the real question.",
+  "conflicts": [],
+  "notes": "Deep Thought computes 42 as the answer to life, the universe, and everything after 7.5 million years, and it's famously useless because no one agreed on the actual question. Adopted wholesale by math/CS/science nerd culture as THE go-to 'meaningful but arbitrary' number — variable names, easter eggs, conference badge numbers, all reach for 42."
+ },
+ {
+  "id": "lost-42",
+  "name": "42 (a Lost number)",
+  "aliases": [
+   "forty-two"
+  ],
+  "script": null,
+  "value": {
+   "mantissa": "4.2",
+   "base": 10,
+   "exponent": "1",
+   "expression": null,
+   "magnitude_hint": null
+  },
+  "magnitude10": "1",
+  "kind": "landmark",
+  "system": "pop-culture-tv",
+  "language": "English",
+  "era": "2004",
+  "attestation": "standard",
+  "source": "Lost (ABC, 2004-2010), sixth of the six numbers",
+  "conflicts": [],
+  "notes": "Retired Yankees number for Mariano Rivera; also shares its value with the Hitchhiker's Guide Answer to the Ultimate Question, a coincidence Lost fans love pointing out."
+ },
+ {
+  "id": "star-trek-47",
+  "name": "47 (Star Trek's inside-joke number)",
+  "aliases": [
+   "forty-seven",
+   "the number 47",
+   "47",
+   "Star Trek 47",
+   "Pomona 47"
+  ],
+  "script": null,
+  "value": {
+   "mantissa": "4.7",
+   "base": 10,
+   "exponent": "1",
+   "expression": null,
+   "magnitude_hint": null
+  },
+  "magnitude10": "1",
+  "kind": "landmark",
+  "system": "pop-culture-tv",
+  "language": "English",
+  "era": "1964-present",
+  "attestation": "informal",
+  "source": "Pomona College Magazine 'The Mystery of 47'; Memory Alpha '47'; Looper 'The Inside Joke That Appears In Nearly Every Star Trek Series'",
+  "conflicts": [],
+  "notes": "Started as a Pomona College math-department in-joke (professor Donald Bentley's tongue-in-cheek 'proof' that all numbers equal 47, cementing '47 is the quintessential random number' as campus lore). Pomona alum and Trek writer Joe Menosky started slipping 47 into Star Trek: TNG scripts in the '90s; it has since appeared as stardates, deck numbers, casualty counts, and shield readings in nearly every Trek series since."
+ },
+ {
+  "id": "forty-nine-funerary",
+  "name": "the 49 days of mourning",
+  "aliases": [
+   "49",
+   "qī qī"
+  ],
+  "script": null,
+  "value": {
+   "mantissa": "4.9",
+   "base": 10,
+   "exponent": "1",
+   "expression": null,
+   "magnitude_hint": null
+  },
+  "magnitude10": "1",
+  "kind": "landmark",
+  "system": "east-asian-tradition",
+  "language": "multiple",
+  "era": null,
+  "attestation": "regional",
+  "source": "General knowledge of Buddhist/Chinese/Japanese funerary custom (49-day mourning period, Bardo teachings)",
+  "conflicts": [],
+  "notes": "Chinese, Japanese, and Tibetan Buddhist funerary tradition holds that the soul wanders/transitions for 49 days after death (7 weeks of 7, tied to the Bardo Thodol / 'Tibetan Book of the Dead'), making 49 a number strongly associated with death and mourning rites rather than ordinary bad luck."
+ },
+ {
+  "id": "five-o",
+  "name": "the Five-O",
+  "aliases": [
+   "5-0",
+   "five-oh"
+  ],
+  "script": null,
+  "value": {
+   "mantissa": "5",
+   "base": 10,
+   "exponent": "1",
+   "expression": null,
+   "magnitude_hint": null
+  },
+  "magnitude10": "1",
+  "kind": "landmark",
+  "system": "slang",
+  "language": "English",
+  "era": "1968-present",
+  "attestation": "informal",
+  "source": "https://www.grunge.com/1881125/why-police-called-five-o/",
+  "conflicts": [],
+  "notes": "American slang for police, from the 1968 TV show 'Hawaii Five-O,' whose title referenced Hawaii as the 50th US state. The show's fictional police unit was never real, but the slang stuck; attested in print by 1983."
+ },
+ {
+  "id": "area-51",
+  "name": "Area 51",
+  "aliases": [
+   "51"
+  ],
+  "script": null,
+  "value": {
+   "mantissa": "5.1",
+   "base": 10,
+   "exponent": "1",
+   "expression": null,
+   "magnitude_hint": null
+  },
+  "magnitude10": "1",
+  "kind": "landmark",
+  "system": "pop-culture-conspiracy",
+  "language": "English",
+  "era": "1955 (site); meme era 2019",
+  "attestation": "standard",
+  "source": "USAF Groom Lake test facility \"Area 51\"; exploded into pop culture via UFO conspiracy lore and the 2019 \"Storm Area 51\" internet meme event",
+  "conflicts": [],
+  "notes": "51 by itself now reads as shorthand for UFO/government-coverup conspiracy culture, especially after the viral \"They Can't Stop All of Us\" Area 51 raid meme."
+ },
+ {
+  "id": "studio-54",
+  "name": "Studio 54",
+  "aliases": [
+   "54"
+  ],
+  "script": null,
+  "value": {
+   "mantissa": "5.4",
+   "base": 10,
+   "exponent": "1",
+   "expression": null,
+   "magnitude_hint": null
+  },
+  "magnitude10": "1",
+  "kind": "landmark",
+  "system": "pop-culture",
+  "language": "English",
+  "era": "1977-1986",
+  "attestation": "standard",
+  "source": "https://en.wikipedia.org/wiki/Studio_54",
+  "conflicts": [],
+  "notes": "The legendary NYC disco nightclub took its name simply from its address, 254 West 54th Street - but '54' alone became synonymous worldwide with disco-era decadence, celebrity culture, and velvet-rope exclusivity."
+ },
+ {
+  "id": "grothendieck-prime-57",
+  "name": "the Grothendieck prime",
+  "aliases": [
+   "57"
+  ],
+  "script": null,
+  "value": {
+   "mantissa": "5.7",
+   "base": 10,
+   "exponent": "1",
+   "expression": null,
+   "magnitude_hint": "small exact integer, exactly 57"
+  },
+  "magnitude10": "1",
+  "kind": "landmark",
+  "system": "math community anecdote (algebraic geometry)",
+  "language": "English",
+  "era": "era: \"anecdote published in Allyn Jackson's Grothendieck profile, Notices of the AMS (2004); widely retold, and revived after his death (2014)\".",
+  "attestation": "contested",
+  "source": "Widely retold math-community anecdote (e.g. via mathematician David Mumford's recollections and various math blogs/MathOverflow threads); 57 is famously NOT prime (57 = 3 x 19).",
+  "conflicts": [],
+  "notes": "Legend has it that when asked to pick a specific prime number as an example during a talk, Alexander Grothendieck -- a mathematician who thought in extreme generality rather than concrete cases -- offered 57, which is not actually prime; math nerds have affectionately called 57 the 'Grothendieck prime' ever since as an in-joke about abstraction over computation."
+ },
+ {
+  "id": "heinz-57",
+  "name": "Heinz 57",
+  "aliases": [
+   "57",
+   "57 varieties"
+  ],
+  "script": null,
+  "value": {
+   "mantissa": "5.7",
+   "base": 10,
+   "exponent": "1",
+   "expression": null,
+   "magnitude_hint": null
+  },
+  "magnitude10": "1",
+  "kind": "landmark",
+  "system": "pop-culture-advertising",
+  "language": "English",
+  "era": "1896",
+  "attestation": "standard",
+  "source": "H.J. Heinz Company slogan \"57 Varieties\" (1896), coined by founder Henry Heinz who liked the look of 57 and 5 despite the company already making more than 57 products at the time",
+  "conflicts": [],
+  "notes": "An arbitrary marketing number Heinz admitted was chosen because he just liked how \"57\" and \"5\" looked in print — became so embedded in culture that \"Heinz 57\" is now slang for a mixed-breed dog or generic mutt-mix of anything."
+ },
+ {
+  "id": "kanreki",
+  "name": "kanreki (60th birthday)",
+  "aliases": [
+   "60"
+  ],
+  "script": "還暦",
+  "value": {
+   "mantissa": "6",
+   "base": 10,
+   "exponent": "1",
+   "expression": null,
+   "magnitude_hint": null
+  },
+  "magnitude10": "1",
+  "kind": "landmark",
+  "system": "japanese-age-milestone",
+  "language": "Japanese",
+  "era": null,
+  "attestation": "standard",
+  "source": "https://www.nippon.com/en/japan-data/h01872/",
+  "conflicts": [],
+  "notes": "Japanese celebration of turning 60: the 60-year cycle of the Chinese zodiac/calendar completes and restarts ('return to the calendar'), symbolizing rebirth. Honoree traditionally wears a red baby-like jacket (chanchanko)."
+ },
+ {
+  "id": "rule-63",
+  "name": "Rule 63",
+  "aliases": [
+   "Rule #63"
+  ],
+  "script": null,
+  "value": {
+   "mantissa": "6.3",
+   "base": 10,
+   "exponent": "1",
+   "expression": null,
+   "magnitude_hint": null
+  },
+  "magnitude10": "1",
+  "kind": "landmark",
+  "system": "pop-culture",
+  "language": "English",
+  "era": "2007-present",
+  "attestation": "standard",
+  "source": "https://knowyourmeme.com/memes/rule-63",
+  "conflicts": [],
+  "notes": "Internet 'Rules of the Internet' entry: for every fictional character there exists a gender-swapped counterpart. First appeared in the expanded Rules of the Internet list circa 2007, a fixture of fan-art culture ever since."
+ },
+ {
+  "id": "order-66",
+  "name": "Order 66",
+  "aliases": [
+   "execute Order 66",
+   "the Jedi purge order"
+  ],
+  "script": null,
+  "value": {
+   "mantissa": "6.6",
+   "base": 10,
+   "exponent": "1",
+   "expression": null,
+   "magnitude_hint": null
+  },
+  "magnitude10": "1",
+  "kind": "landmark",
+  "system": "star-wars",
+  "language": "English",
+  "era": "2005 onward",
+  "attestation": "standard",
+  "source": "Star Wars: Revenge of the Sith (2005); clone biochip backstory in Star Wars: The Clone Wars season 6",
+  "conflicts": [],
+  "notes": "The secret contingency order biochip-programmed into every clone trooper, commanding them to instantly execute their Jedi generals; triggered by Palpatine to annihilate the Jedi Order at the end of the Clone Wars. One of the franchise's most-quoted numbers, distinct from the highway \"Route 66\" already logged."
+ },
+ {
+  "id": "route-66",
+  "name": "Route 66",
+  "aliases": [
+   "66",
+   "the Mother Road"
+  ],
+  "script": null,
+  "value": {
+   "mantissa": "6.6",
+   "base": 10,
+   "exponent": "1",
+   "expression": null,
+   "magnitude_hint": null
+  },
+  "magnitude10": "1",
+  "kind": "landmark",
+  "system": "pop-culture-americana",
+  "language": "English",
+  "era": "1926",
+  "attestation": "standard",
+  "source": "U.S. Route 66 (established 1926), immortalized in Bobby Troup's song \"(Get Your Kicks on) Route 66\" (1946) and the TV series Route 66",
+  "conflicts": [],
+  "notes": "A literal highway designation that became pure Americana shorthand for the open road/classic road trip, cited constantly detached from any actual navigation use."
+ },
+ {
+  "id": "nice-69",
+  "name": "nice (sixty-nine)",
+  "aliases": [
+   "69",
+   "sixty-nine",
+   "nice",
+   "nice number"
+  ],
+  "script": null,
+  "value": {
+   "mantissa": "6.9",
+   "base": 10,
+   "exponent": "1",
+   "expression": null,
+   "magnitude_hint": "tens"
+  },
+  "magnitude10": "1",
+  "kind": "landmark",
+  "system": "internet-hacker-meme",
+  "language": "English",
+  "era": "2010s-present",
+  "attestation": "informal",
+  "source": "Know Your Meme: 'Nice' / 69; long-running internet in-joke where any appearance of the number 69 (prices, stats, timestamps) is met with 'nice' in reference to the sex position.",
+  "conflicts": [],
+  "notes": "Any incidental occurrence of 69 in a screenshot, price, or stat gets 'nice' as a reply-meme. One of the most reflexive number-jokes on the internet."
+ },
+ {
+  "id": "koki",
+  "name": "koki (70th birthday)",
+  "aliases": [
+   "70"
+  ],
+  "script": "古稀",
+  "value": {
+   "mantissa": "7",
+   "base": 10,
+   "exponent": "1",
+   "expression": null,
+   "magnitude_hint": null
+  },
+  "magnitude10": "1",
+  "kind": "landmark",
+  "system": "japanese-age-milestone",
+  "language": "Japanese",
+  "era": null,
+  "attestation": "standard",
+  "source": "https://www.nippon.com/en/japan-data/h01872/",
+  "conflicts": [],
+  "notes": "Japanese 70th-birthday celebration; name from a Du Fu poem line stating it is 'rare since ancient times' to live to 70. Honoree wears purple."
+ },
+ {
+  "id": "ham-radio-73",
+  "name": "73 (ham radio 'best regards')",
+  "aliases": [
+   "73"
+  ],
+  "script": null,
+  "value": {
+   "mantissa": "7.3",
+   "base": 10,
+   "exponent": "1",
+   "expression": null,
+   "magnitude_hint": null
+  },
+  "magnitude10": "1",
+  "kind": "landmark",
+  "system": "ham-radio-slang",
+  "language": "English",
+  "era": "19th century",
+  "attestation": "informal",
+  "source": "https://en.wikipedia.org/wiki/Amateur_radio_code",
+  "conflicts": [],
+  "notes": "Telegraph/ham-radio Q-code numeral meaning 'best regards', still used to sign off amateur radio and Morse contacts. Adopted as geek-culture trivia (also noted for being a 'nerdy' prime with symmetric properties amateur mathematicians enjoy citing)."
+ },
+ {
+  "id": "sheldon-73",
+  "name": "the Sheldon prime",
+  "aliases": [
+   "73",
+   "Sheldon Cooper's best number"
+  ],
+  "script": null,
+  "value": {
+   "mantissa": "7.3",
+   "base": 10,
+   "exponent": "1",
+   "expression": null,
+   "magnitude_hint": null
+  },
+  "magnitude10": "1",
+  "kind": "landmark",
+  "system": "pop-culture-tv-math",
+  "language": "English",
+  "era": "2010",
+  "attestation": "standard",
+  "source": "The Big Bang Theory, Sheldon Cooper: \"73 is the best number... 73 is the 21st prime number. Its mirror, 37, is the 12th, and its mirror, 21, is the product of 7 and 3.\" The term \"Sheldon prime\" was coined by Byrnes, Spicer, and Turnquist (Math Horizons, 2015); Carl Pomerance and Chris Spicer then proved 73 is the only prime with both properties (\"Proof of the Sheldon Conjecture,\" American Mathematical Monthly, 2019).",
+  "conflicts": [
+   "sheldon-prime-73"
+  ],
+  "notes": "Rare case of a sitcom joke becoming an actual published, named mathematical object — 73 in binary (1001001) is also a palindrome, cited as a bonus in the bit."
+ },
+ {
+  "id": "sheldon-prime-73",
+  "name": "the Sheldon prime",
+  "aliases": [
+   "73"
+  ],
+  "script": null,
+  "value": {
+   "mantissa": "7.3",
+   "base": 10,
+   "exponent": "1",
+   "expression": "21st prime; mirror 37 is the 12th prime; 73 in binary is 1001001, a palindrome",
+   "magnitude_hint": "small exact integer, exactly 73"
+  },
+  "magnitude10": "1",
+  "kind": "landmark",
+  "system": "pop-math trivia (named after a TV character, formalized by mathematicians)",
+  "language": "English",
+  "era": "named 2019, referencing a 2010 'The Big Bang Theory' episode",
+  "attestation": "standard",
+  "source": "source: \"Defined and named in Byrnes, Spicer & Turnquist, 'The Sheldon Conjecture', Math Horizons (Nov 2015); proven unique in Pomerance & Spicer, 'Proof of the Sheldon Conjecture', American Mathematical Monthly 126:8 (2019), after Sheldon Cooper's speech in The Big Bang Theory S4 (2010); Wikipedia '73 (number)'.\" Also set era to \"defined 2015, proven 2019, referencing a 2010 'The Big Bang Theory' episode\".",
+  "conflicts": [
+   "sheldon-73"
+  ],
+  "notes": "Sheldon Cooper declares 73 his favorite number on-screen because it's the 21st prime, its mirror (37) is the 12th prime, 21 reversed is 12, and 73 in binary (1001001) is a palindrome; mathematicians later formalized 'Sheldon primes' as the (rare) set of primes sharing all these properties, proving 73 is in fact the only Sheldon prime."
+ },
+ {
+  "id": "kiju",
+  "name": "kiju (77th birthday)",
+  "aliases": [
+   "77"
+  ],
+  "script": "喜寿",
+  "value": {
+   "mantissa": "7.7",
+   "base": 10,
+   "exponent": "1",
+   "expression": null,
+   "magnitude_hint": null
+  },
+  "magnitude10": "1",
+  "kind": "landmark",
+  "system": "japanese-age-milestone",
+  "language": "Japanese",
+  "era": null,
+  "attestation": "standard",
+  "source": "https://www.nippon.com/en/japan-data/h01872/",
+  "conflicts": [],
+  "notes": "Japanese 77th-birthday celebration: the cursive/archaic form of the character for 'joy' (㐂) can be decomposed into 七十七, i.e. 77, giving the number its meaning."
+ },
+ {
+  "id": "agent-86",
+  "name": "Agent 86 (Maxwell Smart)",
+  "aliases": [
+   "86"
+  ],
+  "script": null,
+  "value": {
+   "mantissa": "8.6",
+   "base": 10,
+   "exponent": "1",
+   "expression": null,
+   "magnitude_hint": null
+  },
+  "magnitude10": "1",
+  "kind": "landmark",
+  "system": "pop-culture",
+  "language": "English",
+  "era": "1965-1970",
+  "attestation": "standard",
+  "source": "https://getsmart.fandom.com/wiki/Agent_86",
+  "conflicts": [],
+  "notes": "Get Smart's bumbling spy Maxwell Smart was Agent 86, a number chosen as a wink to diner/bar slang '86' meaning to get rid of / discontinue something, and as a parody one-notch-below Bond's 007."
+ },
+ {
+  "id": "eighty-six-restaurant-slang",
+  "name": "86 it",
+  "aliases": [
+   "86",
+   "eighty-six"
+  ],
+  "script": null,
+  "value": {
+   "mantissa": "8.6",
+   "base": 10,
+   "exponent": "1",
+   "expression": null,
+   "magnitude_hint": null
+  },
+  "magnitude10": "1",
+  "kind": "landmark",
+  "system": "american-slang",
+  "language": "English",
+  "era": "1930s diner slang (contested origin)",
+  "attestation": "contested",
+  "source": "General American diner/soda-jerk slang history; multiple competing origin stories (Chumley's bar at 86 Bedford St, diner code, rhyming slang for 'nix')",
+  "conflicts": [],
+  "notes": "Restaurant and bar slang for 'we're out of this' or 'get rid of it/them' — a menu item that's 86'd is sold out; a person who's 86'd is thrown out. Origin is genuinely disputed: soda-fountain code numbering, a rhyme with 'nix', or the speakeasy Chumley's at 86 Bedford Street kicking out cops through a back door are all floated."
+ },
+ {
+  "id": "chinese-idiot-87",
+  "name": "87, idiot",
+  "aliases": [
+   "ba-qi"
+  ],
+  "script": "八七",
+  "value": {
+   "mantissa": "8.7",
+   "base": 10,
+   "exponent": "1",
+   "expression": null,
+   "magnitude_hint": null
+  },
+  "magnitude10": "1",
+  "kind": "landmark",
+  "system": "chinese-internet-slang",
+  "language": "Chinese",
+  "era": "2000s-present",
+  "attestation": "regional",
+  "source": "Derives from Hokkien 白癡/白痴 (pe̍h-chhi, 'idiot'), whose sound resembles Mandarin '八七' (ba-qi, 87); adopted as Chinese internet number-slang for 'idiot' or 'as stupid as being 87% (not fully 100%) there'",
+  "conflicts": [],
+  "notes": "Part of the same homophone-substitution tradition as 250 (erbaiwu) and 38 (sanba), already in the registry; often combined as an insult."
+ },
+ {
+  "id": "back-to-the-future-88",
+  "name": "88 miles per hour",
+  "aliases": [
+   "88 mph",
+   "88"
+  ],
+  "script": null,
+  "value": {
+   "mantissa": "8.8",
+   "base": 10,
+   "exponent": "1",
+   "expression": null,
+   "magnitude_hint": null
+  },
+  "magnitude10": "1",
+  "kind": "landmark",
+  "system": "pop-culture-film",
+  "language": "English",
+  "era": "1985",
+  "attestation": "standard",
+  "source": "Back to the Future (1985) — the DeLorean time machine must hit 88 mph to time travel",
+  "conflicts": [],
+  "notes": "CAUTION/double meaning: 88 is also used as a white-supremacist numeric code (H=8th letter, \"HH\" = Heil Hitler) — a hate symbol. Recording here strictly for the Back to the Future pop-culture sense; the entry's story is the time-travel speed, not the hate symbol, but the ambiguity should be flagged wherever 88 crossing events fire in-game."
+ },
+ {
+  "id": "beiju",
+  "name": "beiju (88th birthday)",
+  "aliases": [
+   "88",
+   "rice age"
+  ],
+  "script": "米寿",
+  "value": {
+   "mantissa": "8.8",
+   "base": 10,
+   "exponent": "1",
+   "expression": null,
+   "magnitude_hint": null
+  },
+  "magnitude10": "1",
+  "kind": "landmark",
+  "system": "japanese-age-milestone",
+  "language": "Japanese",
+  "era": null,
+  "attestation": "standard",
+  "source": "https://www.nippon.com/en/japan-data/h01872/",
+  "conflicts": [],
+  "notes": "Japanese 88th-birthday celebration, 'rice age': the character for rice (米) visually decomposes into the strokes for eight-tens-eight (八十八), i.e. 88."
+ },
+ {
+  "id": "heil-hitler-88",
+  "name": "Heil Hitler code",
+  "aliases": [
+   "88",
+   "HH"
+  ],
+  "script": null,
+  "value": {
+   "mantissa": "8.8",
+   "base": 10,
+   "exponent": "1",
+   "expression": null,
+   "magnitude_hint": null
+  },
+  "magnitude10": "1",
+  "kind": "landmark",
+  "system": "hate-symbol-code",
+  "language": "English",
+  "era": "20th century-present",
+  "attestation": "regional",
+  "source": "https://www.adl.org/resources/hate-symbol/88",
+  "conflicts": [],
+  "notes": "White supremacist numeric code for 'Heil Hitler': H is the 8th letter of the alphabet, so 8-8 = H-H. One of the most common hate symbols, used as tattoos, group names, and sign-offs; documented by the ADL Hate Symbols Database."
+ },
+ {
+  "id": "hakuju",
+  "name": "hakuju (99th birthday)",
+  "aliases": [
+   "99",
+   "white age"
+  ],
+  "script": "白寿",
+  "value": {
+   "mantissa": "9.9",
+   "base": 10,
+   "exponent": "1",
+   "expression": null,
+   "magnitude_hint": null
+  },
+  "magnitude10": "1",
+  "kind": "landmark",
+  "system": "japanese-age-milestone",
+  "language": "Japanese",
+  "era": null,
+  "attestation": "standard",
+  "source": "https://www.nippon.com/en/japan-data/h01872/",
+  "conflicts": [],
+  "notes": "Japanese 99th-birthday celebration, 'white age': the character for white (白) is the character for hundred (百) with the top stroke ('one') removed, i.e. 100 minus 1 = 99."
+ },
+ {
+  "id": "keep-it-100",
+  "name": "keep it 100 / 100 emoji",
+  "aliases": [
+   "100",
+   "💯"
+  ],
+  "script": null,
+  "value": {
+   "mantissa": null,
+   "base": 10,
+   "exponent": "2",
+   "expression": null,
+   "magnitude_hint": "hundreds"
+  },
+  "magnitude10": "2",
+  "kind": "landmark",
+  "system": "internet-hacker-meme",
+  "language": "English",
+  "era": "2010s-present",
+  "attestation": "standard",
+  "source": "Know Your Meme: '100 Emoji' / 'Keep It 100'; AAVE-derived slang for total honesty/authenticity, paired with the 💯 emoji introduced to Unicode/Emoji sets in 2010s messaging platforms.",
+  "conflicts": [],
+  "notes": "Used to mean 'completely, 100% real/honest'; the 💯 emoji became inseparable from the number as a stand-alone reaction meaning 'perfect' or 'facts', detached from any numeric context."
+ },
+ {
+  "id": "room-101",
+  "name": "Room 101 / Course 101",
+  "aliases": [
+   "101",
+   "intro 101"
+  ],
+  "script": null,
+  "value": {
+   "mantissa": "1.01",
+   "base": 10,
+   "exponent": "2",
+   "expression": null,
+   "magnitude_hint": null
+  },
+  "magnitude10": "2",
+  "kind": "landmark",
+  "system": "pop-culture",
+  "language": "English",
+  "era": "1949 (Orwell's 1984)",
+  "attestation": "standard",
+  "source": "George Orwell, 'Nineteen Eighty-Four' (1949) — the torture chamber containing 'the worst thing in the world' for each victim",
+  "conflicts": [],
+  "notes": "Orwell's 1984 named its worst-fears torture chamber Room 101; the number then separately became genericized in American university course numbering as the standard 'intro to X' course code (Bio 101, Psych 101), and 'Room 101' itself became a standalone British idiom/TV show for 'things you'd banish forever'."
+ },
+ {
+  "id": "ten-four",
+  "name": "10-4 (roger that)",
+  "aliases": [
+   "10-4",
+   "ten-four"
+  ],
+  "script": null,
+  "value": {
+   "mantissa": "1.04",
+   "base": 10,
+   "exponent": "2",
+   "expression": null,
+   "magnitude_hint": null
+  },
+  "magnitude10": "2",
+  "kind": "landmark",
+  "system": "cb-radio-code",
+  "language": "English",
+  "era": "20th century",
+  "attestation": "standard",
+  "source": "https://en.wikipedia.org/wiki/Ten-code",
+  "conflicts": [],
+  "notes": "Police/CB-radio ten-code meaning 'message received/acknowledged,' popularized to the public via 1970s trucker CB culture and media like 'Smokey and the Bandit.' Became general slang for 'okay, understood.'"
+ },
+ {
+  "id": "lost-108",
+  "name": "108 (Lost's timer/Buddhist number)",
+  "aliases": [
+   "108 minutes"
+  ],
+  "script": null,
+  "value": {
+   "mantissa": "1.08",
+   "base": 10,
+   "exponent": "2",
+   "expression": null,
+   "magnitude_hint": null
+  },
+  "magnitude10": "2",
+  "kind": "landmark",
+  "system": "pop-culture-tv",
+  "language": "English",
+  "era": "2004",
+  "attestation": "standard",
+  "source": "Lost (ABC) — sum of 4+8+15+16+23+42; the Swan station's countdown timer had to be reset every 108 minutes",
+  "conflicts": [],
+  "notes": "Doubles as a real sacred number in Hinduism/Buddhism (108 beads on a mala, 108 defilements), which the show's writers were aware of and leaned into deliberately."
+ },
+ {
+  "id": "sacred-108",
+  "name": "108 (sacred number in Hinduism, Buddhism, Jainism)",
+  "aliases": [
+   "mala beads",
+   "108, the sacred number",
+   "108",
+   "sacred 108"
+  ],
+  "script": "Sanskrit",
+  "value": {
+   "mantissa": "1.08",
+   "base": 10,
+   "exponent": "2",
+   "expression": null,
+   "magnitude_hint": null
+  },
+  "magnitude10": "2",
+  "kind": "unit",
+  "system": "dharmic-tradition",
+  "language": "Sanskrit / Pali",
+  "era": "ancient-present",
+  "attestation": "standard",
+  "source": "Buddha Weekly 'Buddhism 108'; DAKSHIS 'Why 108 Beads'",
+  "conflicts": [],
+  "notes": "Considered a number of cosmic completeness across Dharmic traditions: malas (prayer bead strings) are strung with 108 beads for counting mantra repetitions, there are traditionally said to be 108 Upanishads and 108 names for various deities in Hinduism, and 108 kleshas (mental afflictions) to overcome in Buddhism. People genuinely count mantra repetitions in units of 108, hence 'unit' rather than a one-off landmark."
+ },
+ {
+  "id": "biblical-fish-narcissistic-153",
+  "name": "the 153 fish / narcissistic number",
+  "aliases": [
+   "153"
+  ],
+  "script": null,
+  "value": {
+   "mantissa": "1.53",
+   "base": 10,
+   "exponent": "2",
+   "expression": "1^3 + 5^3 + 3^3 = 153",
+   "magnitude_hint": "small exact integer, exactly 153"
+  },
+  "magnitude10": "2",
+  "kind": "landmark",
+  "system": "recreational number theory (narcissistic/Armstrong numbers) with a scriptural crossover",
+  "language": "English",
+  "era": "Gospel of John (1st century CE); narcissistic-number framing is modern recreational math",
+  "attestation": "standard",
+  "source": "Gospel of John 21:11 (the miraculous catch of 153 fish); the narcissistic-number property documented in Wikipedia '153 (number)' and OEIS A046197.",
+  "conflicts": [],
+  "notes": "153 is the specific count of fish in the Gospel of John's miraculous catch, a number theologians have puzzled over for centuries -- and it's also a genuine mathematical curiosity: a narcissistic (Armstrong) number, equal to the sum of the cubes of its own digits (1^3+5^3+3^3=153), making it a favorite crossover fact between biblical numerology and recreational number theory."
+ },
+ {
+  "id": "blink-182",
+  "name": "Blink-182",
+  "aliases": [
+   "182"
+  ],
+  "script": null,
+  "value": {
+   "mantissa": "1.82",
+   "base": 10,
+   "exponent": "2",
+   "expression": null,
+   "magnitude_hint": null
+  },
+  "magnitude10": "2",
+  "kind": "landmark",
+  "system": "music",
+  "language": "English",
+  "era": "1995 (band renamed)",
+  "attestation": "contested",
+  "source": "Blink-182 band history; Mark Hoppus interviews",
+  "conflicts": [],
+  "notes": "The pop-punk trio was just \"Blink\" until a trademark clash with an Irish electronica act forced a number onto the end, picked essentially at random on a phone call with their label. The band has since given joke-explanations for '182' (Pacino's F-bomb count in Scarface, Tom DeLonge's ideal weight) while maintaining in print that it means nothing."
+ },
+ {
+  "id": "187-murder-code",
+  "name": "one-eight-seven",
+  "aliases": [
+   "187",
+   "one eighty-seven",
+   "the 187",
+   "187, murder"
+  ],
+  "script": null,
+  "value": {
+   "mantissa": "1.87",
+   "base": 10,
+   "exponent": "2",
+   "expression": null,
+   "magnitude_hint": null
+  },
+  "magnitude10": "2",
+  "kind": "landmark",
+  "system": "legal-code-slang",
+  "language": "English",
+  "era": "California Penal Code; hip-hop slang from 1992 onward",
+  "attestation": "regional",
+  "source": "California Penal Code §187 (defines murder); Dr. Dre ft. Snoop Dogg, \"Deep Cover\" (1992): \"it's 1-8-7 on an undercover cop\"",
+  "conflicts": [],
+  "notes": "California's penal code section for murder became hip-hop shorthand for killing, popularized by Dr. Dre and Snoop Dogg's 1992 track \"Deep Cover\" and spread widely through West Coast and later mainstream rap (50 Cent, Lil Wayne, etc.)."
+ },
+ {
+  "id": "lychrel-candidate-196",
+  "name": "the 196 palindrome problem",
+  "aliases": [
+   "196",
+   "196-algorithm"
+  ],
+  "script": null,
+  "value": {
+   "mantissa": "1.96",
+   "base": 10,
+   "exponent": "2",
+   "expression": null,
+   "magnitude_hint": null
+  },
+  "magnitude10": "2",
+  "kind": "landmark",
+  "system": "math-in-joke",
+  "language": "English",
+  "era": null,
+  "attestation": "standard",
+  "source": "Recreational-mathematics literature on the reverse-and-add process and Lychrel numbers; OEIS and Wikipedia entries on 196.",
+  "conflicts": [],
+  "notes": "196 is the smallest number that, under the 'reverse the digits and add' process repeated over and over, has never been proven to produce a palindrome — despite billions of iterations computed. It's the mascot number of the still-unsolved Lychrel-number question, a favorite 'small number, deep unsolved mystery' factoid among recreational mathematicians."
+ },
+ {
+  "id": "code-211",
+  "name": "211 (armed robbery)",
+  "aliases": [
+   "two-eleven"
+  ],
+  "script": null,
+  "value": {
+   "mantissa": "2.11",
+   "base": 10,
+   "exponent": "2",
+   "expression": null,
+   "magnitude_hint": null
+  },
+  "magnitude10": "2",
+  "kind": "landmark",
+  "system": "police-code",
+  "language": "English",
+  "era": "20th century-present",
+  "attestation": "regional",
+  "source": "https://en.wikipedia.org/wiki/California_Penal_Code",
+  "conflicts": [],
+  "notes": "California Penal Code section for robbery; entered West Coast slang and hip-hop (used as a rapper alias/song title) as a byword for a robbery/stickup, the way '187' became slang for murder."
+ },
+ {
+  "id": "amicable-pair-220",
+  "name": "amicable number (lesser of 220/284)",
+  "aliases": [
+   "220"
+  ],
+  "script": null,
+  "value": {
+   "mantissa": "2.2",
+   "base": 10,
+   "exponent": "2",
+   "expression": null,
+   "magnitude_hint": "small exact integer, exactly 220"
+  },
+  "magnitude10": "2",
+  "kind": "landmark",
+  "system": "number theory (amicable numbers)",
+  "language": "English",
+  "era": "known to Pythagoreans, c. 6th century BCE",
+  "attestation": "standard",
+  "source": "Attributed to Pythagoras by Iamblichus; documented in Wikipedia 'Amicable numbers' and '220 (number)'.",
+  "conflicts": [],
+  "notes": "The proper divisors of 220 (1+2+4+5+10+11+20+22+44+55+110) sum to 284, and the proper divisors of 284 sum back to 220 -- the oldest known amicable pair, prized since Pythagorean times as a numerical symbol of friendship (some traditions had talismans inscribed with 220 and 284 given to lovers)."
+ },
+ {
+  "id": "chinese-laughter-233",
+  "name": "hahaha (233)",
+  "aliases": [
+   "233",
+   "233 (Chinese internet laughter)",
+   "2333",
+   "23333",
+   "haha"
+  ],
+  "script": "Chinese",
+  "value": {
+   "mantissa": "2.33",
+   "base": 10,
+   "exponent": "2",
+   "expression": null,
+   "magnitude_hint": null
+  },
+  "magnitude10": "2",
+  "kind": "landmark",
+  "system": "chinese-internet-slang",
+  "language": "Chinese",
+  "era": "2000s BBS culture",
+  "attestation": "informal",
+  "source": "General knowledge of Chinese internet meme history — Mop/Baidu Tieba forum emoticon numbering",
+  "conflicts": [],
+  "notes": "On early Chinese BBS forums (like Mop), emoticon #233 in the picker was a rolling-on-the-floor-laughing face; typing the number '233' became shorthand for laughing out loud, and stacking more 3s ('2333333') scales the laughter, much like Western 'lol' vs 'lolol'."
+ },
+ {
+  "id": "room-237",
+  "name": "Room 237 (The Shining)",
+  "aliases": [
+   "237",
+   "Room 237"
+  ],
+  "script": null,
+  "value": {
+   "mantissa": "2.37",
+   "base": 10,
+   "exponent": "2",
+   "expression": null,
+   "magnitude_hint": null
+  },
+  "magnitude10": "2",
+  "kind": "landmark",
+  "system": "pop-culture",
+  "language": "English",
+  "era": "1980",
+  "attestation": "standard",
+  "source": "https://www.npr.org/2013/03/28/175285059/what-happened-in-the-overlooks-room-237",
+  "conflicts": [],
+  "notes": "The forbidden haunted room in Kubrick's The Shining — changed from the book's Room 217 at the request of the Timberline Lodge (the film's exterior location), which had a real Room 217 and feared guests would avoid it. Spawned an entire 2012 documentary, \"Room 237,\" cataloguing fan numerology and conspiracy theories about the film."
+ },
+ {
+  "id": "erbaiwu-250",
+  "name": "erbaiwu (idiot)",
+  "aliases": [
+   "250",
+   "er bai wu",
+   "erbaiwu (250, meaning idiot)",
+   "èrbǎiwǔ / 250 (Chinese slang for idiot)",
+   "二百五"
+  ],
+  "script": "Chinese",
+  "value": {
+   "mantissa": "2.5",
+   "base": 10,
+   "exponent": "2",
+   "expression": null,
+   "magnitude_hint": null
+  },
+  "magnitude10": "2",
+  "kind": "landmark",
+  "system": "chinese-slang",
+  "language": "Chinese",
+  "era": null,
+  "attestation": "contested",
+  "source": "General knowledge of Chinese slang; multiple competing folk-etymologies (half of 500 taels, mahjong scoring, imperial-era bounty-split legend)",
+  "conflicts": [],
+  "notes": "250 (er-bai-wu) is common Mandarin slang for a stupid or foolish person. Origin stories are all folk-etymology and disputed — a half-share of 500 silver taels being a dishonorable sum, a mahjong scoring quirk, or an apocryphal tale about a bounty split among killers each nicknamed '250' — but the insult usage is universally understood in Chinese-speaking regions, which is why people avoid the number on license plates and phone numbers."
+ },
+ {
+  "id": "byte-max",
+  "name": "byte max value",
+  "aliases": [
+   "255",
+   "0xFF",
+   "2^8-1"
+  ],
+  "script": null,
+  "value": {
+   "mantissa": "2.55",
+   "base": 10,
+   "exponent": "2",
+   "expression": null,
+   "magnitude_hint": "hundreds"
+  },
+  "magnitude10": "2",
+  "kind": "landmark",
+  "system": "computing-type-limits",
+  "language": "English",
+  "era": "1970s-present",
+  "attestation": "standard",
+  "source": "Maximum value of an unsigned 8-bit byte (2^8 - 1); classic overflow/wraparound landmark, e.g. Pac-Man's level 256 kill screen is caused by an 8-bit level counter overflowing right after this value.",
+  "conflicts": [],
+  "notes": "The single most recognized 'programmer number' after powers of two themselves — RGB channel max, byte max, and the classic overflow-bug punchline."
+ },
+ {
+  "id": "nuclear-gandhi-255",
+  "name": "Nuclear Gandhi overflow",
+  "aliases": [
+   "255"
+  ],
+  "script": null,
+  "value": {
+   "mantissa": "2.55",
+   "base": 10,
+   "exponent": "2",
+   "expression": null,
+   "magnitude_hint": "hundreds"
+  },
+  "magnitude10": "2",
+  "kind": "landmark",
+  "system": "gaming meme / computer science teaching example",
+  "language": "English",
+  "era": "Civilization (1991) legend, meme crystallized ~2012",
+  "attestation": "contested",
+  "source": "Know Your Meme: Nuclear Gandhi; TheGamer's debunking coverage; Wikipedia 'Nuclear Gandhi'",
+  "conflicts": [],
+  "notes": "Urban legend claims Gandhi's aggression stat, set to the lowest value of 1, underflowed to the max 8-bit value 255 when Civilization switched him to democracy (which drops aggression by 2), making him the most nuke-happy leader in the game. Sid Meier says the bug never existed in the actual code, but 255-as-Nuclear-Gandhi is now a standard textbook example of integer underflow/wraparound."
+ },
+ {
+  "id": "pow2-8",
+  "name": "2^8",
+  "aliases": [
+   "256"
+  ],
+  "script": null,
+  "value": {
+   "mantissa": "2.56",
+   "base": 10,
+   "exponent": "2",
+   "expression": null,
+   "magnitude_hint": "hundreds"
+  },
+  "magnitude10": "2",
+  "kind": "landmark",
+  "system": "computing-type-limits",
+  "language": "English",
+  "era": "1970s-present",
+  "attestation": "standard",
+  "source": "Drop the quip or replace with a real one (e.g. 'why do programmers confuse Halloween and Christmas? Oct 31 == Dec 25'). The Pac-Man level-256 kill screen claim is accurate and can stay.",
+  "conflicts": [],
+  "notes": "Companion to 255; the classic 'programmers love powers of two' joke number, and the trigger point for the Pac-Man kill-screen bug (level 256)."
+ },
+ {
+  "id": "amicable-pair-284",
+  "name": "amicable number (greater of 220/284)",
+  "aliases": [
+   "284"
+  ],
+  "script": null,
+  "value": {
+   "mantissa": "2.84",
+   "base": 10,
+   "exponent": "2",
+   "expression": null,
+   "magnitude_hint": "small exact integer, exactly 284"
+  },
+  "magnitude10": "2",
+  "kind": "landmark",
+  "system": "number theory (amicable numbers)",
+  "language": "English",
+  "era": "known to Pythagoreans, c. 6th century BCE",
+  "attestation": "standard",
+  "source": "Attributed to Pythagoras by Iamblichus; documented in Wikipedia 'Amicable numbers' and '284 (number)'.",
+  "conflicts": [],
+  "notes": "Partner of 220 in the oldest known amicable pair: the proper divisors of 284 (1+2+4+71+142) sum to 220, and vice versa -- symbolically used as a token of friendship since antiquity, sometimes each number given as a keepsake to the other party."
+ },
+ {
+  "id": "sparta-300",
+  "name": "300 (Spartans at Thermopylae)",
+  "aliases": [
+   "300",
+   "the 300"
+  ],
+  "script": null,
+  "value": {
+   "mantissa": "3",
+   "base": 10,
+   "exponent": "2",
+   "expression": null,
+   "magnitude_hint": null
+  },
+  "magnitude10": "2",
+  "kind": "landmark",
+  "system": "pop-culture-history-film",
+  "language": "English",
+  "era": "480 BC / 2006 film",
+  "attestation": "standard",
+  "source": "Battle of Thermopylae (480 BC); popularized as a standalone cultural number by Frank Miller's graphic novel and Zack Snyder's film 300 (2006), \"THIS IS SPARTA!\"",
+  "conflicts": [],
+  "notes": "The count of Spartan (plus allied) defenders at Thermopylae, turned into a meme/reference number by the 300 film — \"madness? THIS IS SPARTA\" and the number itself became a stand-in for a heroic last stand."
+ },
+ {
+  "id": "skull-and-bones-322",
+  "name": "322 (Skull and Bones)",
+  "aliases": [
+   "Society 322"
+  ],
+  "script": null,
+  "value": {
+   "mantissa": "3.22",
+   "base": 10,
+   "exponent": "2",
+   "expression": null,
+   "magnitude_hint": null
+  },
+  "magnitude10": "2",
+  "kind": "landmark",
+  "system": "fraternal-lore",
+  "language": "English",
+  "era": "1832-present",
+  "attestation": "contested",
+  "source": "https://en.wikipedia.org/wiki/Skull_and_Bones",
+  "conflicts": [],
+  "notes": "Yale's Skull and Bones secret society styles itself 'Order 322.' Origin disputed: popular theories tie it to founding in 1832 (322 = 32 + 2, or a Greek-letter/founding-order cipher), but the society has never confirmed a meaning."
+ },
+ {
+  "id": "noscope-360",
+  "name": "360 no-scope",
+  "aliases": [
+   "360noscope",
+   "360"
+  ],
+  "script": null,
+  "value": {
+   "mantissa": "3.6",
+   "base": 10,
+   "exponent": "2",
+   "expression": null,
+   "magnitude_hint": "hundreds"
+  },
+  "magnitude10": "2",
+  "kind": "landmark",
+  "system": "gamer-meme",
+  "language": "English",
+  "era": "2000s-present",
+  "attestation": "standard",
+  "source": "Know Your Meme: '360 No-Scope'; FPS gamer trick-shot trope (Halo/Call of Duty era montages) of spinning a full 360-degree turn and landing a kill without using the sniper scope.",
+  "conflicts": [],
+  "notes": "A full 360-degree spin-and-kill without scoping in became the ultimate 'epic gamer' flex clip in mid-2000s to-2010s montage culture, later mocked/memed as the try-hard's signature move ('quickscope, 360 no-scope, MLG' bingo)."
+ },
+ {
+  "id": "404-not-found",
+  "name": "404 Not Found",
+  "aliases": [
+   "404",
+   "page not found",
+   "error 404",
+   "404, Not Found",
+   "404 error",
+   "brain not found"
+  ],
+  "script": null,
+  "value": {
+   "mantissa": "4.04",
+   "base": 10,
+   "exponent": "2",
+   "expression": null,
+   "magnitude_hint": "hundreds"
+  },
+  "magnitude10": "2",
+  "kind": "landmark",
+  "system": "internet-hacker-meme",
+  "language": "English",
+  "era": "1990-present",
+  "attestation": "standard",
+  "source": "HTTP/1.0 status code spec (RFC 1945); widely mythologized (falsely) as CERN room 404, but regardless became the internet's universal 'this doesn't exist' joke.",
+  "conflicts": [],
+  "notes": "The HTTP error code for a missing resource; used as a stand-alone joke number meaning 'not found' / 'missing' for anything (e.g. '404: motivation not found')."
+ },
+ {
+  "id": "four-one-nine-scam",
+  "name": "the 419 scam",
+  "aliases": [
+   "419",
+   "Nigerian prince scam"
+  ],
+  "script": null,
+  "value": {
+   "mantissa": "4.19",
+   "base": 10,
+   "exponent": "2",
+   "expression": null,
+   "magnitude_hint": null
+  },
+  "magnitude10": "2",
+  "kind": "landmark",
+  "system": "criminal-slang",
+  "language": "English",
+  "era": "1980s onward",
+  "attestation": "standard",
+  "source": "Section 419 of the Nigerian Criminal Code (obtaining property by false pretenses); Kaspersky, LegalClarity, and general cybercrime literature",
+  "conflicts": [],
+  "notes": "Named directly after Section 419 of the Nigerian Criminal Code, the fraud-by-false-pretenses statute — became global shorthand for advance-fee fraud emails ('Nigerian prince' scams) after they exploded in the 1980s oil-bust economy and migrated from paper letters to fax to email."
+ },
+ {
+  "id": "420-cannabis",
+  "name": "420, weed day",
+  "aliases": [
+   "4:20",
+   "4/20",
+   "420",
+   "four twenty",
+   "420 (cannabis culture number)",
+   "four-twenty",
+   "blaze it"
+  ],
+  "script": null,
+  "value": {
+   "mantissa": "4.2",
+   "base": 10,
+   "exponent": "2",
+   "expression": null,
+   "magnitude_hint": null
+  },
+  "magnitude10": "2",
+  "kind": "landmark",
+  "system": "subculture-slang",
+  "language": "English",
+  "era": "1971-present",
+  "attestation": "informal",
+  "source": "Coined by 'the Waldos', a group of San Rafael, CA high schoolers in 1971 who met at 4:20pm to search for a rumored cannabis crop; popularized via the Grateful Dead scene",
+  "conflicts": [],
+  "notes": "Became global shorthand for cannabis use; April 20 (4/20) is celebrated as an unofficial cannabis holiday."
+ },
+ {
+  "id": "fahrenheit-451",
+  "name": "451 (Fahrenheit 451 / book-burning reference)",
+  "aliases": [
+   "Fahrenheit 451",
+   "451",
+   "the temperature at which book paper burns"
+  ],
+  "script": null,
+  "value": {
+   "mantissa": "4.51",
+   "base": 10,
+   "exponent": "2",
+   "expression": null,
+   "magnitude_hint": null
+  },
+  "magnitude10": "2",
+  "kind": "landmark",
+  "system": "pop-culture-literature",
+  "language": "English",
+  "era": "1953-present",
+  "attestation": "standard",
+  "source": "Ray Bradbury, 'Fahrenheit 451' (1953) - primary literary source",
+  "conflicts": [],
+  "notes": "Bradbury's novel named for the (claimed) autoignition temperature of paper turned 451 into cultural shorthand for censorship and book-burning; referenced constantly in tech/media discussions of banned books and information suppression."
+ },
+ {
+  "id": "kaprekar-constant-three-digit-495",
+  "name": "Kaprekar's constant for three-digit numbers",
+  "aliases": [
+   "495",
+   "the 3-digit Kaprekar constant"
+  ],
+  "script": null,
+  "value": {
+   "mantissa": "4.95",
+   "base": 10,
+   "exponent": "2",
+   "expression": null,
+   "magnitude_hint": null
+  },
+  "magnitude10": "2",
+  "kind": "landmark",
+  "system": "math-in-joke",
+  "language": "English",
+  "era": "1949",
+  "attestation": "standard",
+  "source": "D. R. Kaprekar's routine; math1089.in \"Converging to 495\" and Mind Your Decisions \"The 'magic' number 495\".",
+  "conflicts": [],
+  "notes": "The lesser-known sibling of 6174 (already in the registry): take any 3-digit number with not-all-equal digits, arrange descending minus ascending, repeat, and you always land on 495 within 6 steps (954-459=495 is the fixed point). Same Kaprekar-routine trick, one digit shorter — a natural pairing that got missed alongside 6174."
+ },
+ {
+  "id": "third-perfect-number-496",
+  "name": "the third perfect number",
+  "aliases": [
+   "496"
+  ],
+  "script": null,
+  "value": {
+   "mantissa": "4.96",
+   "base": 10,
+   "exponent": "2",
+   "expression": null,
+   "magnitude_hint": null
+  },
+  "magnitude10": "2",
+  "kind": "landmark",
+  "system": "math-in-joke",
+  "language": "English",
+  "era": "antiquity (Euclid-Euler perfect number formula)",
+  "attestation": "standard",
+  "source": "Wikipedia: Perfect number; 496 = 2^4(2^5-1), the perfect number after 6, 28 and before 8128 (already logged) — fills the gap in the perfect-number sequence the registry had started collecting.",
+  "conflicts": [],
+  "notes": "Sum of its proper divisors (1+2+4+8+16+31+62+124+248) equals itself. It's the third perfect number, sitting between 28 and 8128 which the registry already has — math nerds cite the run 6, 28, 496, 8128 as a set, so 496 completing the quartet is the missed piece."
+ },
+ {
+  "id": "wo-ai-ni-520",
+  "name": "I love you (520)",
+  "aliases": [
+   "520",
+   "wu er ling",
+   "520 / I love you (wo ai ni)",
+   "wu-er-ling",
+   "520 (I love you)"
+  ],
+  "script": "Chinese",
+  "value": {
+   "mantissa": "5.2",
+   "base": 10,
+   "exponent": "2",
+   "expression": null,
+   "magnitude_hint": null
+  },
+  "magnitude10": "2",
+  "kind": "landmark",
+  "system": "chinese-numerology",
+  "language": "Chinese",
+  "era": null,
+  "attestation": "regional",
+  "source": "General knowledge of Chinese number-homophone love codes; May 20 (5/20) is celebrated as an informal Chinese Valentine's Day for this reason",
+  "conflicts": [],
+  "notes": "520 (wu-er-ling) sounds like wo ai ni, 'I love you', in Mandarin — texted as a love code and celebrated as an unofficial Valentine's Day on May 20th (5/20)."
+ },
+ {
+  "id": "fictional-phone-555",
+  "name": "555 (fictional phone prefix)",
+  "aliases": [
+   "555",
+   "KLondike 5"
+  ],
+  "script": null,
+  "value": {
+   "mantissa": "5.55",
+   "base": 10,
+   "exponent": "2",
+   "expression": null,
+   "magnitude_hint": null
+  },
+  "magnitude10": "2",
+  "kind": "unit",
+  "system": "pop-culture-film-tv",
+  "language": "English",
+  "era": "mid-20th century",
+  "attestation": "standard",
+  "source": "North American film/TV convention of using 555-xxxx numbers so no real phone gets prank-called",
+  "conflicts": [],
+  "notes": "Not a single joke number so much as an industry-wide in-joke: virtually every fictional US phone number in film and TV starts with 555, and audiences recognize it on sight as \"this is fake.\""
+ },
+ {
+  "id": "thai-laughter-555",
+  "name": "ha ha ha (555)",
+  "aliases": [
+   "555",
+   "haha in Thai",
+   "555 (Thai laughter, 'hahaha')",
+   "5555"
+  ],
+  "script": "Thai",
+  "value": {
+   "mantissa": "5.55",
+   "base": 10,
+   "exponent": "2",
+   "expression": null,
+   "magnitude_hint": null
+  },
+  "magnitude10": "2",
+  "kind": "landmark",
+  "system": "thai-slang",
+  "language": "Thai",
+  "era": null,
+  "attestation": "regional",
+  "source": "General knowledge of Thai internet/texting culture",
+  "conflicts": [],
+  "notes": "The Thai word for 'five' is ha, so '555' typed out reads 'ha-ha-ha' — the standard way Thai speakers text laughter, equivalent to English 'lol' or Chinese '233'."
+ },
+ {
+  "id": "613-mitzvot",
+  "name": "the 613 mitzvot",
+  "aliases": [
+   "taryag mitzvot",
+   "תרי״ג"
+  ],
+  "script": "תרי״ג",
+  "value": {
+   "mantissa": "6.13",
+   "base": 10,
+   "exponent": "2",
+   "expression": null,
+   "magnitude_hint": null
+  },
+  "magnitude10": "2",
+  "kind": "landmark",
+  "system": "jewish-law",
+  "language": "Hebrew",
+  "era": "Talmudic-medieval-present",
+  "attestation": "standard",
+  "source": "Rabbinic tradition (Talmud, Makkot 23b; codified by Maimonides) holds the Torah contains exactly 613 commandments — 248 positive, 365 negative — with the count itself carrying symbolic weight (365 = days of year, 248 = traditional bone/organ count)",
+  "conflicts": [],
+  "notes": "The number 613 (TaRYaG) is used as shorthand for 'the whole of Jewish law' in religious and cultural references."
+ },
+ {
+  "id": "earth-616",
+  "name": "Earth-616",
+  "aliases": [
+   "616",
+   "the 616",
+   "main Marvel universe",
+   "Sacred Timeline (Earth-616)"
+  ],
+  "script": null,
+  "value": {
+   "mantissa": "6.16",
+   "base": 10,
+   "exponent": "2",
+   "expression": null,
+   "magnitude_hint": null
+  },
+  "magnitude10": "2",
+  "kind": "landmark",
+  "system": "comics",
+  "language": "English",
+  "era": "1983 (Marvel UK, The Daredevils #7)",
+  "attestation": "standard",
+  "source": "Daredevils #7 (1983), Alan Moore/Alan Davis Captain Britain run; editor Dave Thorpe",
+  "conflicts": [],
+  "notes": "Designation for Marvel Comics' primary/mainstream continuity in its multiverse numbering. Writer Dave Thorpe (who wrote the Captain Britain strip before Moore) derived it from 666, the Number of the Beast, minus 50 — wanting an echo of the beast number without being too on-the-nose; Thorpe intended it for a dead-end parallel Earth, and Alan Moore's run attached it to the mainstream reality instead. Now the MCU's in-universe label for the flagship reality."
+ },
+ {
+  "id": "number-of-the-beast-616",
+  "name": "the Other Number of the Beast",
+  "aliases": [
+   "616",
+   "χιϛ",
+   "616 (the other Number of the Beast)"
+  ],
+  "script": "χιϛ",
+  "value": {
+   "mantissa": "6.16",
+   "base": 10,
+   "exponent": "2",
+   "expression": null,
+   "magnitude_hint": null
+  },
+  "magnitude10": "2",
+  "kind": "landmark",
+  "system": "biblical-superstition",
+  "language": "English",
+  "era": "3rd century CE manuscript (Papyrus 115)",
+  "attestation": "contested",
+  "source": "Papyrus 115 (Oxyrhynchus fragment, published 2005) and Codex Ephraemi Rescriptus; https://en.wikipedia.org/wiki/616_(number)",
+  "conflicts": [],
+  "notes": "A genuine manuscript variant: Papyrus 115, the oldest surviving text of Revelation (found at Oxyrhynchus, read via imaging in 2005), and the Codex Ephraemi Rescriptus both give the beast's number as 616 (χιϛ) rather than 666. Modern critical Greek New Testaments footnote it as a real textual variant, not a myth — record alongside 666 since the manuscript tradition genuinely conflicts."
+ },
+ {
+  "id": "neighbor-of-the-beast-665",
+  "name": "neighbor of the Beast (665, riffing on 666)",
+  "aliases": [
+   "665",
+   "664"
+  ],
+  "script": null,
+  "value": {
+   "mantissa": "6.65",
+   "base": 10,
+   "exponent": "2",
+   "expression": null,
+   "magnitude_hint": null
+  },
+  "magnitude10": "2",
+  "kind": "landmark",
+  "system": "internet-hacker-meme",
+  "language": "English",
+  "era": "1990s-present",
+  "attestation": "contested",
+  "source": "Wikipedia 'Neighbor of the Beast'; Max Payne level-code trivia; rec.humor.funny 1997 archive",
+  "conflicts": [],
+  "notes": "Rewrite: canonical form is 668 (Lionel Fenn novel 1992, Usenet lists by 1997); Max Payne (2001) uses 665 with Max quipping 'the neighbor of the Beast', and Max Payne 2's janitor reuses the gag with 667. Drop the 664-original and Finnish-in-joke claims."
+ },
+ {
+  "id": "beast-number-math-trivia",
+  "name": "the number of the beast",
+  "aliases": [
+   "666"
+  ],
+  "script": null,
+  "value": {
+   "mantissa": "6.66",
+   "base": 10,
+   "exponent": "2",
+   "expression": "sum of squares of the first 7 primes (2^2+3^2+5^2+7^2+11^2+13^2+17^2); also 1+2+...+36",
+   "magnitude_hint": "small exact integer, exactly 666"
+  },
+  "magnitude10": "2",
+  "kind": "landmark",
+  "system": "biblical numerology, adopted into recreational math trivia",
+  "language": "English",
+  "era": "Book of Revelation (1st century CE); math trivia framing is modern",
+  "attestation": "standard",
+  "source": "Book of Revelation 13:18; the math trivia (sum of squares of first 7 primes, and triangular number of 36) is documented in Wikipedia '666 (number)'.",
+  "conflicts": [
+   "liu-liu-liu-awesome",
+   "number-of-the-beast-666"
+  ],
+  "notes": "Best known as the biblical 'number of the beast', but math writers love pointing out 666 is also the sum of the squares of the first seven primes (2^2+3^2+5^2+7^2+11^2+13^2+17^2=666) and the triangular number 1+2+...+36 -- a case of ominous numerology accidentally being a genuinely tidy number-theory fact."
+ },
+ {
+  "id": "liu-liu-liu-awesome",
+  "name": "liu liu liu (awesome/smooth)",
+  "aliases": [
+   "666",
+   "niubi 666"
+  ],
+  "script": "Chinese",
+  "value": {
+   "mantissa": "6.66",
+   "base": 10,
+   "exponent": "2",
+   "expression": null,
+   "magnitude_hint": null
+  },
+  "magnitude10": "2",
+  "kind": "landmark",
+  "system": "chinese-internet-slang",
+  "language": "Chinese",
+  "era": "2010s gaming/livestream culture",
+  "attestation": "informal",
+  "source": "General knowledge of Chinese gaming/livestreaming chat culture",
+  "conflicts": [
+   "beast-number-math-trivia"
+  ],
+  "notes": "In Chinese gaming and livestream chat, spamming '666' (liu liu liu) means 'smooth/awesome/skilled' — 6 (liu) puns with a word for 'flowing/slick' — the polar opposite vibe of the Western 'number of the beast' 666, despite being the identical digit string; recorded as its own entry because the joke and culture are unrelated to the biblical one."
+ },
+ {
+  "id": "number-of-the-beast-666",
+  "name": "Number of the Beast",
+  "aliases": [
+   "666",
+   "six six six",
+   "the beast's number",
+   "the Number of the Beast",
+   "Mark of the Beast"
+  ],
+  "script": null,
+  "value": {
+   "mantissa": "6.66",
+   "base": 10,
+   "exponent": "2",
+   "expression": null,
+   "magnitude_hint": null
+  },
+  "magnitude10": "2",
+  "kind": "landmark",
+  "system": "biblical-pop-culture",
+  "language": "English",
+  "era": "ancient (Revelation, ~1st c. CE) / revived by Iron Maiden 1982",
+  "attestation": "standard",
+  "source": "Book of Revelation 13:18; Iron Maiden's 1982 album/song \"The Number of the Beast\"",
+  "conflicts": [
+   "beast-number-math-trivia"
+  ],
+  "notes": "The Beast's number from Revelation 13:18 (\"let him calculate the number of the beast, for it is the number of a man... 666\"). Became shorthand for Satan/evil in Western pop culture, cemented as a heavy-metal touchstone by Iron Maiden's title track."
+ },
+ {
+  "id": "dab-day-710",
+  "name": "710, Oil Day",
+  "aliases": [
+   "7/10",
+   "seven-ten"
+  ],
+  "script": null,
+  "value": {
+   "mantissa": "7.1",
+   "base": 10,
+   "exponent": "2",
+   "expression": null,
+   "magnitude_hint": null
+  },
+  "magnitude10": "2",
+  "kind": "landmark",
+  "system": "cannabis-slang",
+  "language": "English",
+  "era": "2010s-present",
+  "attestation": "informal",
+  "source": "https://weedmaps.com/learn/cannabis-and-its-evolution/everything-you-need-to-know-about-710",
+  "conflicts": [],
+  "notes": "Cannabis-concentrate holiday (July 10, 7:10): '710' spells 'OIL' when the digits are flipped upside down, referencing hash oil/dabs. Sibling holiday to 420, credited to a hip-hop artist's TinyChat suggestion circa 2011-2012."
+ },
+ {
+  "id": "jackpot-777",
+  "name": "lucky sevens / jackpot (777)",
+  "aliases": [
+   "777",
+   "triple seven",
+   "lucky sevens",
+   "jackpot",
+   "lucky sevens (jackpot)"
+  ],
+  "script": null,
+  "value": {
+   "mantissa": "7.77",
+   "base": 10,
+   "exponent": "2",
+   "expression": null,
+   "magnitude_hint": null
+  },
+  "magnitude10": "2",
+  "kind": "landmark",
+  "system": "pop-culture-gambling",
+  "language": "English",
+  "era": null,
+  "attestation": "standard",
+  "source": "https://en.wikipedia.org/wiki/777_(number)",
+  "conflicts": [],
+  "notes": "777 lighting up on a slot machine is one of the most universally recognized \"you won big\" images in Western pop culture, extending into song titles and casino branding."
+ },
+ {
+  "id": "bismillah-786",
+  "name": "Bismillah (786)",
+  "aliases": [
+   "786"
+  ],
+  "script": "Arabic",
+  "value": {
+   "mantissa": "7.86",
+   "base": 10,
+   "exponent": "2",
+   "expression": null,
+   "magnitude_hint": null
+  },
+  "magnitude10": "2",
+  "kind": "landmark",
+  "system": "abjad-numerology",
+  "language": "Arabic",
+  "era": null,
+  "attestation": "regional",
+  "source": "IslamQA, madinasharif.wordpress.com, and general South Asian Islamic folk-practice sources",
+  "conflicts": [],
+  "notes": "The abjad (Arabic letter-numeral) values of 'Bismillah ir-Rahman ir-Rahim' ('In the name of God, the Merciful, the Compassionate') sum to 786, so South Asian Muslims (India/Pakistan/Bangladesh) write '786' on exam papers, letters, and truck bumpers as a stand-in for the sacred phrase, hoping for good luck — a folk practice not endorsed by mainstream Islamic scholarship (Salafis in particular discourage it)."
+ },
+ {
+  "id": "roland-808",
+  "name": "808 (Roland TR-808)",
+  "aliases": [
+   "TR-808",
+   "the 808"
+  ],
+  "script": null,
+  "value": {
+   "mantissa": "8.08",
+   "base": 10,
+   "exponent": "2",
+   "expression": null,
+   "magnitude_hint": null
+  },
+  "magnitude10": "2",
+  "kind": "landmark",
+  "system": "pop-culture-music-gear",
+  "language": "English",
+  "era": "1980",
+  "attestation": "standard",
+  "source": "Roland TR-808 drum machine (1980), foundational to hip-hop, R&B, and pop production",
+  "conflicts": [],
+  "notes": "Its booming sub-bass kick defined hip-hop and trap; \"the 808\" is used generically now for that bass-drum sound itself, and the number appears in song and album titles (Kanye West's 808s & Heartbreak) as a genre signifier."
+ },
+ {
+  "id": "german-0815-mediocre",
+  "name": "08/15 (null-acht-fuenfzehn, run-of-the-mill)",
+  "aliases": [
+   "0815",
+   "815"
+  ],
+  "script": null,
+  "value": {
+   "mantissa": "8.15",
+   "base": 10,
+   "exponent": "2",
+   "expression": null,
+   "magnitude_hint": null
+  },
+  "magnitude10": "2",
+  "kind": "landmark",
+  "system": "idiom",
+  "language": "German",
+  "era": "WWI",
+  "attestation": "regional",
+  "source": "https://blogs.transparent.com/german/untranslatable-german-words-08-15/; https://en.wikipedia.org/wiki/0815",
+  "conflicts": [],
+  "notes": "German idiom for 'generic, mediocre, run-of-the-mill'. Traces to the MG 08/15, Germany's standard-issue WWI machine gun, whose tedious mandatory drilling made 'acht-fuenfzehn' shorthand for boring and standard-issue."
+ },
+ {
+  "id": "yakuza-893",
+  "name": "yakuza (the losing hand 8-9-3)",
+  "aliases": [
+   "893",
+   "ya-ku-za",
+   "yakuza"
+  ],
+  "script": "893",
+  "value": {
+   "mantissa": "8.93",
+   "base": 10,
+   "exponent": "2",
+   "expression": null,
+   "magnitude_hint": null
+  },
+  "magnitude10": "2",
+  "kind": "landmark",
+  "system": "japanese-slang",
+  "language": "Japanese",
+  "era": null,
+  "attestation": "standard",
+  "source": "https://33rdsquare.com/what-does-893-mean-in-yakuza/; https://en.wikipedia.org/wiki/Oicho-Kabu",
+  "conflicts": [],
+  "notes": "In the card game Oicho-Kabu (like Blackjack to 9), drawing 8-9-3 sums to 20, scoring 0 - the worst possible hand. Pronounced 'ya-ku-za' in archaic Japanese, giving the criminal organization its name; 893 is used online as a numeric stand-in for 'yakuza' or 'good-for-nothing'."
+ },
+ {
+  "id": "roland-909",
+  "name": "909 (Roland TR-909)",
+  "aliases": [
+   "TR-909",
+   "909 Day"
+  ],
+  "script": null,
+  "value": {
+   "mantissa": "9.09",
+   "base": 10,
+   "exponent": "2",
+   "expression": null,
+   "magnitude_hint": null
+  },
+  "magnitude10": "2",
+  "kind": "landmark",
+  "system": "pop-culture-music-gear",
+  "language": "English",
+  "era": "1983",
+  "attestation": "regional",
+  "source": "Roland TR-909 drum machine (1983), foundational to house, techno, and EDM production",
+  "conflicts": [],
+  "notes": "The model number became shorthand for a specific kick/hi-hat sound and an entire genre lineage; \"909 Day\" (9/09) is celebrated in electronic music culture, and the number is tattooed/printed as a badge of dance-music identity."
+ },
+ {
+  "id": "korean-1004-angel",
+  "name": "1004 / angel (cheonsa)",
+  "aliases": [
+   "1004",
+   "chun-sa"
+  ],
+  "script": "천사",
+  "value": {
+   "mantissa": "1.004",
+   "base": 10,
+   "exponent": "3",
+   "expression": null,
+   "magnitude_hint": null
+  },
+  "magnitude10": "3",
+  "kind": "landmark",
+  "system": "korean-wordplay",
+  "language": "Korean",
+  "era": null,
+  "attestation": "regional",
+  "source": "https://en.wikipedia.org/wiki/Korean_internet_slang",
+  "conflicts": [],
+  "notes": "In Korean, 1004 is read cheon(1000)-sa(4), a homophone for 천사 (cheonsa), meaning 'angel'. Used as an affectionate nickname/number code for a sweet or kind person, similar in spirit to Chinese/Japanese digit-homophone slang."
+ },
+ {
+  "id": "programmers-day-1024",
+  "name": "Programmer's Day (China, 1024 = 2^10)",
+  "aliases": [
+   "1024"
+  ],
+  "script": null,
+  "value": {
+   "mantissa": "1.024",
+   "base": 10,
+   "exponent": "3",
+   "expression": "2^10",
+   "magnitude_hint": null
+  },
+  "magnitude10": "3",
+  "kind": "landmark",
+  "system": "programmer-culture",
+  "language": "Chinese",
+  "era": "2015-present",
+  "attestation": "regional",
+  "source": "Wikipedia 'Programmer's Day'; UTStarcom '1024 Programmer's Day' company post",
+  "conflicts": [],
+  "notes": "China observes Programmer's Day on October 24 because 10.24 reads as the date and 1024 = 2^10, the base unit programmers live by (1024 bytes = 1 KB, etc). Promoted since 2015 by tech firms/schools as a day to thank (and give a break to) programmers."
+ },
+ {
+  "id": "the-1089-trick",
+  "name": "the 1089 trick",
+  "aliases": [
+   "1089"
+  ],
+  "script": null,
+  "value": {
+   "mantissa": "1.089",
+   "base": 10,
+   "exponent": "3",
+   "expression": null,
+   "magnitude_hint": "small exact integer, exactly 1089"
+  },
+  "magnitude10": "3",
+  "kind": "landmark",
+  "system": "recreational number theory / arithmetic magic trick",
+  "language": "English",
+  "era": "classic parlor-trick puzzle, documented at least since early 20th century recreational math books",
+  "attestation": "standard",
+  "source": "Documented in Wikipedia '1089 (number)' and recreational-math texts (e.g. works by Martin Gardner) describing the '1089 trick': take any 3-digit number with non-equal first/last digits, reverse it, subtract the smaller from the larger, reverse that result, and add -- you always land on 1089.",
+  "conflicts": [],
+  "notes": "A staple magic-trick of mental math: pick any 3-digit number (first and last digit differing by at least 2), reverse and subtract, reverse the result and add it to itself -- the answer is always 1089, regardless of the starting number."
+ },
+ {
+  "id": "angel-number-1111",
+  "name": "angel number 11:11",
+  "aliases": [
+   "1111",
+   "11:11"
+  ],
+  "script": null,
+  "value": {
+   "mantissa": "1.111",
+   "base": 10,
+   "exponent": "3",
+   "expression": null,
+   "magnitude_hint": null
+  },
+  "magnitude10": "3",
+  "kind": "landmark",
+  "system": "new-age-numerology",
+  "language": "English",
+  "era": "1990s-present",
+  "attestation": "informal",
+  "source": "New Age 'angel number' tradition holding that repeatedly seeing 11:11 on clocks is a spiritually significant sign/portal moment; popularized through numerology books and the 'make a wish at 11:11' folk custom",
+  "conflicts": [],
+  "notes": "A globally widespread modern superstition distinct from classic religious numerology — spotting 1111 is treated as an omen or synchronicity."
+ },
+ {
+  "id": "thx-1138",
+  "name": "THX 1138",
+  "aliases": [
+   "1138"
+  ],
+  "script": null,
+  "value": {
+   "mantissa": "1.138",
+   "base": 10,
+   "exponent": "3",
+   "expression": null,
+   "magnitude_hint": null
+  },
+  "magnitude10": "3",
+  "kind": "landmark",
+  "system": "pop-culture-film",
+  "language": "English",
+  "era": "1971",
+  "attestation": "standard",
+  "source": "George Lucas's debut film THX 1138 (1971)",
+  "conflicts": [],
+  "notes": "Name of the film's protagonist and the film itself. Lucas seeded 1138 as a recurring in-joke number throughout Star Wars and other Lucasfilm/Pixar productions (starship bay numbers, license plates, room numbers) — one of the most famous director's-signature numbers in film."
+ },
+ {
+  "id": "forever-1314",
+  "name": "forever and ever (1314)",
+  "aliases": [
+   "1314",
+   "yi sheng yi shi",
+   "1314 / forever and always (yisheng yishi)",
+   "5201314",
+   "1314 (forever)",
+   "yi san yi si"
+  ],
+  "script": "Chinese",
+  "value": {
+   "mantissa": "1.314",
+   "base": 10,
+   "exponent": "3",
+   "expression": null,
+   "magnitude_hint": null
+  },
+  "magnitude10": "3",
+  "kind": "landmark",
+  "system": "chinese-numerology",
+  "language": "Chinese",
+  "era": null,
+  "attestation": "regional",
+  "source": "General knowledge of Chinese number-homophone love codes",
+  "conflicts": [
+   "i-love-you-forever-5201314"
+  ],
+  "notes": "1314 (yi-san-yi-si) sounds like yi sheng yi shi, 'one life, one lifetime' — a Mandarin homophone code for eternal devotion, often paired with 520 ('I love you') in texts, gift amounts, and wedding numerology."
+ },
+ {
+  "id": "leet",
+  "name": "leet / elite",
+  "aliases": [
+   "1337",
+   "l33t",
+   "31337 (eleet)",
+   "leet",
+   "leetspeak",
+   "elite",
+   "eleet",
+   "leet / leetspeak",
+   "31337 (elite)"
+  ],
+  "script": null,
+  "value": {
+   "mantissa": "1.337",
+   "base": 10,
+   "exponent": "3",
+   "expression": null,
+   "magnitude_hint": "thousands"
+  },
+  "magnitude10": "3",
+  "kind": "landmark",
+  "system": "leetspeak",
+  "language": "English",
+  "era": "1980s BBS-present",
+  "attestation": "standard",
+  "source": "Know Your Meme / Wikipedia: Leet; originated in 1980s BBS culture as a way to bypass text filters and signal technical skill or elite status among crackers.",
+  "conflicts": [
+   "eleet-31337"
+  ],
+  "notes": "The numeral spelling of 'leet' (from 'elite'), the foundational leetspeak digit-word; still used as a badge of hacker/gamer cred and as a timestamp joke (screenshotting the clock at 13:37)."
+ },
+ {
+  "id": "elite-plus-one",
+  "name": "elite-plus-one (1338)",
+  "aliases": [
+   "1338"
+  ],
+  "script": null,
+  "value": {
+   "mantissa": "1.338",
+   "base": 10,
+   "exponent": "3",
+   "expression": null,
+   "magnitude_hint": "thousands"
+  },
+  "magnitude10": "3",
+  "kind": "landmark",
+  "system": "leetspeak",
+  "language": "English",
+  "era": "2000s-present",
+  "attestation": "informal",
+  "source": "Leet/gamer forum in-joke: being 'one better than 1337' — used self-deprecatingly or as a jab implying someone is trying too hard to be 'leet'.",
+  "conflicts": [],
+  "notes": "A joke one-upmanship number: if 1337 means 'elite', 1338 jokingly claims to be even more elite ('leet+1'), often used sarcastically to mock someone who's overly proud of being '1337'."
+ },
+ {
+  "id": "fourteen-eighty-eight",
+  "name": "1488",
+  "aliases": [
+   "14/88",
+   "14-88",
+   "8814"
+  ],
+  "script": null,
+  "value": {
+   "mantissa": "1.488",
+   "base": 10,
+   "exponent": "3",
+   "expression": null,
+   "magnitude_hint": null
+  },
+  "magnitude10": "3",
+  "kind": "landmark",
+  "system": "hate-symbol-code",
+  "language": "English",
+  "era": "1980s-present",
+  "attestation": "regional",
+  "source": "https://www.dictionary.com/culture/politics/1488",
+  "conflicts": [],
+  "notes": "Combination of the '14 Words' slogan and '88' (Heil Hitler) into a single white supremacist numeric code, widely used in tattoos and online handles."
+ },
+ {
+  "id": "ncc-1701",
+  "name": "NCC-1701",
+  "aliases": [
+   "1701",
+   "Enterprise registry"
+  ],
+  "script": null,
+  "value": {
+   "mantissa": "1.701",
+   "base": 10,
+   "exponent": "3",
+   "expression": null,
+   "magnitude_hint": null
+  },
+  "magnitude10": "3",
+  "kind": "landmark",
+  "system": "pop-culture-tv",
+  "language": "English",
+  "era": "1966",
+  "attestation": "standard",
+  "source": "Star Trek (1966), USS Enterprise registry number NCC-1701",
+  "conflicts": [],
+  "notes": "The registry number of the original USS Enterprise, one of the most iconic fictional serial numbers in sci-fi; endlessly reused/riffed on (NCC-1701-A through -E, fan tributes, real-world easter eggs)."
+ },
+ {
+  "id": "taxicab-number-1729",
+  "name": "the Hardy-Ramanujan number (taxicab number)",
+  "aliases": [
+   "1729",
+   "Ta(2)"
+  ],
+  "script": null,
+  "value": {
+   "mantissa": "1.729",
+   "base": 10,
+   "exponent": "3",
+   "expression": null,
+   "magnitude_hint": null
+  },
+  "magnitude10": "3",
+  "kind": "landmark",
+  "system": "math-in-joke",
+  "language": "English",
+  "era": "1918",
+  "attestation": "standard",
+  "source": "https://en.wikipedia.org/wiki/1729_(number); https://en.wikipedia.org/wiki/Taxicab_number",
+  "conflicts": [
+   "taxicab-4104",
+   "taxicab-number-1729-recreational-number-theory"
+  ],
+  "notes": "The smallest number expressible as the sum of two cubes in two different ways (1729=1^3+12^3=9^3+10^3). Named for the story of Hardy visiting a sick Ramanujan in a taxi numbered 1729, which Hardy called 'dull' and Ramanujan instantly recognized as fascinating."
+ },
+ {
+  "id": "taxicab-number-1729-recreational-number-theory",
+  "name": "the Hardy–Ramanujan number",
+  "aliases": [
+   "1729",
+   "taxicab number",
+   "Ramanujan's taxicab number",
+   "Ta(2)"
+  ],
+  "script": null,
+  "value": {
+   "mantissa": "1.729",
+   "base": 10,
+   "exponent": "3",
+   "expression": "1^3 + 12^3 = 9^3 + 10^3",
+   "magnitude_hint": "small exact integer, exactly 1729"
+  },
+  "magnitude10": "3",
+  "kind": "landmark",
+  "system": "recreational number theory",
+  "language": "English",
+  "era": "1918/1919 (recounted by Hardy)",
+  "attestation": "standard",
+  "source": "G.H. Hardy's account of visiting Ramanujan in a taxicab numbered 1729; widely documented on Wikipedia and MathWorld ('Taxicab number').",
+  "conflicts": [
+   "taxicab-4104",
+   "taxicab-number-1729"
+  ],
+  "notes": "Hardy remarked the cab number 1729 seemed dull; Ramanujan instantly replied it was the smallest number expressible as the sum of two cubes in two different ways (1^3+12^3 and 9^3+10^3), making it the most famous 'interesting number' counter-example in math lore and the namesake of taxicab numbers."
+ },
+ {
+  "id": "1984-orwell",
+  "name": "1984 (Orwellian)",
+  "aliases": [
+   "1984",
+   "Nineteen Eighty-Four",
+   "1984 (Orwellian surveillance-state reference)"
+  ],
+  "script": null,
+  "value": {
+   "mantissa": "1.984",
+   "base": 10,
+   "exponent": "3",
+   "expression": null,
+   "magnitude_hint": null
+  },
+  "magnitude10": "3",
+  "kind": "landmark",
+  "system": "pop-culture-literature",
+  "language": "English",
+  "era": "1949",
+  "attestation": "standard",
+  "source": "George Orwell's novel Nineteen Eighty-Four (1949)",
+  "conflicts": [],
+  "notes": "Transcended its literal date to become a standalone shorthand for surveillance-state dystopia (\"very 1984\", \"we're living in 1984\") independent of the actual calendar year."
+ },
+ {
+  "id": "2001-space-odyssey",
+  "name": "2001 (A Space Odyssey)",
+  "aliases": [
+   "2001",
+   "2001 (A Space Odyssey / HAL 9000 reference)",
+   "2001: A Space Odyssey"
+  ],
+  "script": null,
+  "value": {
+   "mantissa": "2.001",
+   "base": 10,
+   "exponent": "3",
+   "expression": null,
+   "magnitude_hint": null
+  },
+  "magnitude10": "3",
+  "kind": "landmark",
+  "system": "pop-culture-film",
+  "language": "English",
+  "era": "1968",
+  "attestation": "standard",
+  "source": "Stanley Kubrick/Arthur C. Clarke's 2001: A Space Odyssey (1968)",
+  "conflicts": [],
+  "notes": "The film made this specific year a standalone cultural reference for HAL 9000, monoliths, and a certain vision of the future, cited constantly regardless of the actual year 2001."
+ },
+ {
+  "id": "hacker-quarterly-2600",
+  "name": "2600 Hz (phone-phreaking tone / 2600: The Hacker Quarterly)",
+  "aliases": [
+   "2600"
+  ],
+  "script": null,
+  "value": {
+   "mantissa": "2.6",
+   "base": 10,
+   "exponent": "3",
+   "expression": null,
+   "magnitude_hint": null
+  },
+  "magnitude10": "3",
+  "kind": "landmark",
+  "system": "hacker-lore",
+  "language": "English",
+  "era": "era: '1960s-present' (tone discovered 1960s, zine founded 1984, both ongoing). Rest of the entry - Cap'n Crunch whistle, trunk-line seizure, zine naming - verified accurate.",
+  "attestation": "standard",
+  "source": "Wikipedia '2600 hertz' and '2600: The Hacker Quarterly'; garydrobson.com Origins of Phreaking",
+  "conflicts": [],
+  "notes": "Phone phreakers discovered that a 2600 Hz tone - famously reproducible with the toy whistle packaged free in Cap'n Crunch cereal boxes - dropped a long-distance trunk line into unsecured operator mode, letting phreakers explore and exploit the phone network for free. The seminal hacker zine took the number as its name in 1984."
+ },
+ {
+  "id": "c3po-odds",
+  "name": "C-3PO's asteroid odds",
+  "aliases": [
+   "3720 to 1",
+   "3720"
+  ],
+  "script": null,
+  "value": {
+   "mantissa": "3.72",
+   "base": 10,
+   "exponent": "3",
+   "expression": null,
+   "magnitude_hint": null
+  },
+  "magnitude10": "3",
+  "kind": "landmark",
+  "system": "pop-culture-film",
+  "language": "English",
+  "era": "1980",
+  "attestation": "standard",
+  "source": "The Empire Strikes Back (1980): C-3PO: \"the possibility of successfully navigating an asteroid field is approximately 3,720 to 1.\" Han: \"Never tell me the odds.\"",
+  "conflicts": [],
+  "notes": "One of Star Wars' most quoted lines; the suspiciously precise, made-up-sounding odds became their own joke about C-3PO's pedantic uselessness in a crisis."
+ },
+ {
+  "id": "taxicab-4104",
+  "name": "the second taxicab number",
+  "aliases": [
+   "4104",
+   "Ta(2)"
+  ],
+  "script": null,
+  "value": {
+   "mantissa": "4.104",
+   "base": 10,
+   "exponent": "3",
+   "expression": null,
+   "magnitude_hint": null
+  },
+  "magnitude10": "3",
+  "kind": "landmark",
+  "system": "math-in-joke",
+  "language": "English",
+  "era": null,
+  "attestation": "standard",
+  "source": "Wikipedia: Taxicab number; OEIS A001235.",
+  "conflicts": [
+   "taxicab-number-1729",
+   "taxicab-number-1729-recreational-number-theory"
+  ],
+  "notes": "4104 = 2^3+16^3 = 9^3+15^3, the second-smallest number expressible as a sum of two positive cubes in two different ways. It's the direct successor to 1729 (Hardy-Ramanujan, already logged) in the taxicab-number sequence Ta(n) — math folks who know 1729 often cite 4104 as the follow-up trivia."
+ },
+ {
+  "id": "yoroshiku-4649",
+  "name": "yoroshiku",
+  "aliases": [
+   "4649"
+  ],
+  "script": "Japanese",
+  "value": {
+   "mantissa": "4.649",
+   "base": 10,
+   "exponent": "3",
+   "expression": null,
+   "magnitude_hint": null
+  },
+  "magnitude10": "3",
+  "kind": "landmark",
+  "system": "japanese-numerology",
+  "language": "Japanese",
+  "era": null,
+  "attestation": "regional",
+  "source": "General knowledge of Japanese goroawase (number wordplay)",
+  "conflicts": [],
+  "notes": "4 (yo), 6 (ro), 4 (shi->shiku via sound-alike), 9 (ku) chain together as 'yo-ro-shi-ku', a pager/texting-era pun on yoroshiku ('please/nice to meet you/regards'), part of the same goroawase tradition as 39 (thank you)."
+ },
+ {
+  "id": "platos-number-5040",
+  "name": "Plato's ideal city number",
+  "aliases": [
+   "5040"
+  ],
+  "script": null,
+  "value": {
+   "mantissa": "5.04",
+   "base": 10,
+   "exponent": "3",
+   "expression": "7!",
+   "magnitude_hint": "small exact integer, exactly 5040"
+  },
+  "magnitude10": "3",
+  "kind": "landmark",
+  "system": "history of mathematics / highly composite numbers",
+  "language": "English",
+  "era": "Plato's 'Laws', c. 4th century BCE",
+  "attestation": "standard",
+  "source": "Plato's 'Laws', Book V, where 5040 is prescribed as the ideal number of citizens for a city because of its many divisors; documented in Wikipedia '5040 (number)' and highly-composite-number references.",
+  "conflicts": [],
+  "notes": "Plato specifically chose 5040 (= 7!) as the ideal population for his utopian city in 'Laws' because it has 60 divisors, making it easy to subdivide the citizenry evenly for war, taxes, and civic organization -- an early real-world flex of highly composite numbers."
+ },
+ {
+  "id": "5150-psychiatric-hold",
+  "name": "5150",
+  "aliases": [
+   "a 5150",
+   "getting five-one-fifty'd",
+   "5150, involuntary psychiatric hold",
+   "five-one-five-oh"
+  ],
+  "script": null,
+  "value": {
+   "mantissa": "5.15",
+   "base": 10,
+   "exponent": "3",
+   "expression": null,
+   "magnitude_hint": null
+  },
+  "magnitude10": "3",
+  "kind": "landmark",
+  "system": "legal-code-slang",
+  "language": "English",
+  "era": "California Welfare and Institutions Code (enacted 1967); Van Halen album 1986",
+  "attestation": "regional",
+  "source": "California Welfare & Institutions Code §5150; Van Halen's 1986 album \"5150\"",
+  "conflicts": [],
+  "notes": "California code section for an involuntary 72-hour psychiatric hold on someone deemed a danger to self/others or gravely disabled. Entered slang as a verb/adjective (\"he's 5150\") and was borrowed by Van Halen for their 1986 chart-topping album, named for Eddie's 5150 studio — cover art an Art Deco Atlas figure straining under a chrome Van Halen sphere."
+ },
+ {
+  "id": "kaprekars-constant-6174",
+  "name": "Kaprekar's constant",
+  "aliases": [
+   "6174"
+  ],
+  "script": null,
+  "value": {
+   "mantissa": "6.174",
+   "base": 10,
+   "exponent": "3",
+   "expression": null,
+   "magnitude_hint": null
+  },
+  "magnitude10": "3",
+  "kind": "landmark",
+  "system": "math-in-joke",
+  "language": "English",
+  "era": "1949",
+  "attestation": "standard",
+  "source": "https://en.wikipedia.org/wiki/6174; https://en.wikipedia.org/wiki/Kaprekar%27s_routine",
+  "conflicts": [],
+  "notes": "Discovered by D.R. Kaprekar in 1949: take any 4-digit number with at least two distinct digits, arrange descending minus ascending, repeat, and you always land on 6174 within 7 steps. A beloved 'curious number' in recreational math circles."
+ },
+ {
+  "id": "leet-backwards",
+  "name": "leet spelled backwards",
+  "aliases": [
+   "7331",
+   "teel"
+  ],
+  "script": null,
+  "value": {
+   "mantissa": "7.331",
+   "base": 10,
+   "exponent": "3",
+   "expression": null,
+   "magnitude_hint": "thousands"
+  },
+  "magnitude10": "3",
+  "kind": "landmark",
+  "system": "leetspeak",
+  "language": "English",
+  "era": "1990s-present",
+  "attestation": "informal",
+  "source": "Leetspeak forum culture; a common riff/handle/timestamp variant of 1337 (reversing the digits mirrors reversing the word).",
+  "conflicts": [],
+  "notes": "Delete the timestamp clause; keep the reversed-digits/handle-variant explanation."
+ },
+ {
+  "id": "calc-hello-7734",
+  "name": "Rename to 'hELL / hELLO (calculator word)' or simply 'hELL (calculator word)', keeping the 0.7734 hELLO trick in aliases and notes as the famous decimal variant.",
+  "aliases": [
+   "0.7734",
+   "7734",
+   "hello upside down"
+  ],
+  "script": null,
+  "value": {
+   "mantissa": "7.734",
+   "base": 10,
+   "exponent": "3",
+   "expression": null,
+   "magnitude_hint": "thousands"
+  },
+  "magnitude10": "3",
+  "kind": "landmark",
+  "system": "calculator-spelling",
+  "language": "English",
+  "era": "1970s-present",
+  "attestation": "informal",
+  "source": "Wikipedia: Calculator spelling; TotalCalcHub 'Hello Upside Down Calculator: Classic 0.7734 Trick'.",
+  "conflicts": [],
+  "notes": "Classic trick enters '0.7734' and flips the calculator upside down to read 'hELLO' (the leading 0 becomes the dot on a stylized 'h'/'O'); as a bare integer digit-string, 7734 alone reads 'hELL' — the family's cleaner, integer-only sibling."
+ },
+ {
+  "id": "perfect-number-8128",
+  "name": "the fourth perfect number",
+  "aliases": [
+   "8128"
+  ],
+  "script": null,
+  "value": {
+   "mantissa": "8.128",
+   "base": 10,
+   "exponent": "3",
+   "expression": "2^6 (2^7 - 1)",
+   "magnitude_hint": "small exact integer, exactly 8128"
+  },
+  "magnitude10": "3",
+  "kind": "landmark",
+  "system": "number theory (perfect numbers)",
+  "language": "English",
+  "era": "known to ancient Greek mathematicians (Euclid-Euler perfect number theorem)",
+  "attestation": "standard",
+  "source": "Euclid's Elements (perfect number construction) and Euler's later proof of the converse; documented in Wikipedia 'Perfect number' and OEIS A000396.",
+  "conflicts": [],
+  "notes": "8128 is the fourth perfect number (equal to the sum of its proper divisors: 1+2+4+...+4064=8128), following 6, 28, and 496 -- ancient number mystics prized perfect numbers for their rarity and neat self-summing property, a recurring wonder-number in math history."
+ },
+ {
+  "id": "korean-8282-hurry",
+  "name": "8282 / ppalli-ppalli (hurry hurry)",
+  "aliases": [
+   "8282",
+   "palli-palli"
+  ],
+  "script": "팔이팔이",
+  "value": {
+   "mantissa": "8.282",
+   "base": 10,
+   "exponent": "3",
+   "expression": null,
+   "magnitude_hint": null
+  },
+  "magnitude10": "3",
+  "kind": "landmark",
+  "system": "korean-wordplay",
+  "language": "Korean",
+  "era": null,
+  "attestation": "regional",
+  "source": "https://hd-learns-korean.tumblr.com/post/716023985321705472/korean-texting-slang-8282-get-your-skates-on; https://inbebo.com/blogs/our-blog/what-is-koreas-8282-culture",
+  "conflicts": [],
+  "notes": "Korean digits 8-2-8-2 read '팔이팔이' (pal-i pal-i), a near-homophone for 빨리빨리 (ppalli-ppalli), 'hurry hurry' - Korea's famously fast-paced culture. Widely used in texting/chat as shorthand for 'hurry up'."
+ },
+ {
+  "id": "over-9000-internet-meme",
+  "name": "It's Over 9000!",
+  "aliases": [
+   "over nine thousand",
+   "9000"
+  ],
+  "script": null,
+  "value": {
+   "mantissa": "9",
+   "base": 10,
+   "exponent": "3",
+   "expression": null,
+   "magnitude_hint": null
+  },
+  "magnitude10": "3",
+  "kind": "landmark",
+  "system": "internet-meme",
+  "language": "English",
+  "era": "2006-present",
+  "attestation": "informal",
+  "source": "Dragon Ball Z Ocean Group English dub (1997 US airing) mistranslation of Vegeta's scouter reading of Goku's power level — originally '8000' in the Japanese original, changed to '9000' for lip-sync; turned into a YouTube meme by user Kajetokun in October 2006",
+  "conflicts": [
+   "over-9000"
+  ],
+  "notes": "Used to mean something has reached an absurdly, immeasurably high level; the joke is specifically that it exceeds 9000."
+ },
+ {
+  "id": "over-9000",
+  "name": "It's Over 9000!",
+  "aliases": [
+   "9000",
+   "over 9000",
+   "It's Over Nine Thousand!",
+   "9001",
+   "over nine thousand",
+   "IT'S OVER 9000"
+  ],
+  "script": null,
+  "value": {
+   "mantissa": "9.001",
+   "base": 10,
+   "exponent": "3",
+   "expression": null,
+   "magnitude_hint": null
+  },
+  "magnitude10": "3",
+  "kind": "landmark",
+  "system": "pop-culture-anime-meme",
+  "language": "English",
+  "era": "1990s dub / 2006 meme",
+  "attestation": "informal",
+  "source": "Wikipedia: \"It's Over 9000!\"; ScreenRant on the mistranslation.",
+  "conflicts": [
+   "over-9000-internet-meme"
+  ],
+  "notes": "Vegeta's shout on reading Goku's power level in the Dragon Ball Z English dub — a mistranslation, since the original Japanese and manga both say 8000. The wrong number stuck and became one of the internet's oldest number-based memes (2006), used to mean 'way more than expected.'"
+ },
+ {
+  "id": "maxdamage-9999",
+  "name": "9999 damage cap (JRPG max damage)",
+  "aliases": [
+   "9999"
+  ],
+  "script": null,
+  "value": {
+   "mantissa": "9.999",
+   "base": 10,
+   "exponent": "3",
+   "expression": null,
+   "magnitude_hint": null
+  },
+  "magnitude10": "3",
+  "kind": "landmark",
+  "system": "gaming-meme",
+  "language": "English",
+  "era": "1990s",
+  "attestation": "informal",
+  "source": "https://finalfantasy.fandom.com/wiki/Damage_limit",
+  "conflicts": [],
+  "notes": "Classic JRPGs (Final Fantasy and peers) historically capped single-hit damage at 9999 due to 4-digit display limits, making '9999!' the iconic 'you hit the damage cap' moment gamers meme about breaking with special mechanics."
+ },
+ {
+  "id": "weak-password-12345",
+  "name": "'the same combination on my luggage' (12345)",
+  "aliases": [
+   "12345",
+   "1-2-3-4-5"
+  ],
+  "script": null,
+  "value": {
+   "mantissa": "1.2345",
+   "base": 10,
+   "exponent": "4",
+   "expression": null,
+   "magnitude_hint": null
+  },
+  "magnitude10": "4",
+  "kind": "landmark",
+  "system": "pop-culture-film",
+  "language": "English",
+  "era": "1987",
+  "attestation": "standard",
+  "source": "https://en.wikipedia.org/wiki/Spaceballs",
+  "conflicts": [],
+  "notes": "Reword: the combination is King Roland's air-shield code, mocked by Dark Helmet; Skroob then reveals it is also his luggage combination. Soften the password claim to '123456 and 12345 perennially top real-world most-common-password lists'."
+ },
+ {
+  "id": "les-mis-24601",
+  "name": "Prisoner 24601 (Jean Valjean)",
+  "aliases": [
+   "24601",
+   "Jean Valjean's prisoner number",
+   "prisoner 24601"
+  ],
+  "script": null,
+  "value": {
+   "mantissa": "2.4601",
+   "base": 10,
+   "exponent": "4",
+   "expression": null,
+   "magnitude_hint": null
+  },
+  "magnitude10": "4",
+  "kind": "landmark",
+  "system": "pop-culture-literature",
+  "language": "English",
+  "era": "1862",
+  "attestation": "standard",
+  "source": "https://en.wikipedia.org/wiki/Jean_Valjean; https://www.urbandictionary.com/define.php?term=24601",
+  "conflicts": [],
+  "notes": "The convict number branded on Jean Valjean in Victor Hugo's Les Miserables (and sung throughout the musical: 'My name is 24601'). Widely recognized as pop-culture shorthand for wrongful punishment/prisoner identity, referenced across film and TV."
+ },
+ {
+  "id": "eleet-31337",
+  "name": "eleet",
+  "aliases": [
+   "31337"
+  ],
+  "script": null,
+  "value": {
+   "mantissa": "3.1337",
+   "base": 10,
+   "exponent": "4",
+   "expression": null,
+   "magnitude_hint": null
+  },
+  "magnitude10": "4",
+  "kind": "landmark",
+  "system": "leetspeak",
+  "language": "English",
+  "era": "1990s",
+  "attestation": "informal",
+  "source": "https://en.wikipedia.org/wiki/Leet",
+  "conflicts": [
+   "leet"
+  ],
+  "notes": "An escalated leetspeak variant of 1337 ('elite') used in hacker/warez-scene handles and channel names when plain 1337 felt too basic - 'eleet' one-ups 'leet'."
+ },
+ {
+  "id": "int16-max",
+  "name": "16-bit signed integer max",
+  "aliases": [
+   "32767",
+   "2^15-1"
+  ],
+  "script": null,
+  "value": {
+   "mantissa": "3.2767",
+   "base": 10,
+   "exponent": "4",
+   "expression": null,
+   "magnitude_hint": "ten-thousands"
+  },
+  "magnitude10": "4",
+  "kind": "landmark",
+  "system": "computing-type-limits",
+  "language": "English",
+  "era": "1970s-present",
+  "attestation": "standard",
+  "source": "Standard signed 16-bit integer maximum (2^15 - 1); infamous for old game/leaderboard overflow bugs (e.g. classic Pac-Man's kill screen at level 256 relates to the 8-bit sibling, while 16-bit score/stat overflows hit this ceiling).",
+  "conflicts": [],
+  "notes": "The 'other' overflow landmark below the 32-bit one; hit by old 16-bit game engines and embedded systems, celebrated/mocked in retro-computing and speedrunning circles."
+ },
+ {
+  "id": "factorion-40585",
+  "name": "the largest factorion",
+  "aliases": [
+   "40585"
+  ],
+  "script": null,
+  "value": {
+   "mantissa": "4.0585",
+   "base": 10,
+   "exponent": "4",
+   "expression": "4! + 0! + 5! + 8! + 5!",
+   "magnitude_hint": "small exact integer, exactly 40585"
+  },
+  "magnitude10": "4",
+  "kind": "landmark",
+  "system": "recreational number theory (factorions)",
+  "language": "English",
+  "era": "recreational math curiosity, documented at least since the mid-20th century",
+  "attestation": "standard",
+  "source": "Documented in Wikipedia 'Factorion' and OEIS A014080; provably the largest such number in base 10 besides the trivial 1 and 2.",
+  "conflicts": [],
+  "notes": "A 'factorion': a number equal to the sum of the factorials of its own digits (4!+0!+5!+8!+5! = 24+1+120+40320+120 = 40585). Along with 1, 2, and 145, it is one of only four base-10 factorions that exist at all -- a beloved 'the math just works out' curiosity among recreational number theorists."
+ },
+ {
+  "id": "combo-42069",
+  "name": "42069 (420 + 69 combo meme)",
+  "aliases": [
+   "four-twenty-sixty-nine"
+  ],
+  "script": null,
+  "value": {
+   "mantissa": "4.2069",
+   "base": 10,
+   "exponent": "4",
+   "expression": null,
+   "magnitude_hint": "ten-thousands"
+  },
+  "magnitude10": "4",
+  "kind": "landmark",
+  "system": "internet-hacker-meme",
+  "language": "English",
+  "era": "2010s-present",
+  "attestation": "informal",
+  "source": "Know Your Meme entries on 420 and 69; frequently paired as a 'two memes in one number' joke on forums, Reddit karma counts, and product prices.",
+  "conflicts": [],
+  "notes": "Mashes the weed number (420) and the sex-position number (69) into one string; used as an ironic 'perfect' number when it shows up in scores, prices, or subscriber counts."
+ },
+ {
+  "id": "calc-boobs-58008",
+  "name": "BOOBS (alt calculator word)",
+  "aliases": [
+   "58008"
+  ],
+  "script": null,
+  "value": {
+   "mantissa": "5.8008",
+   "base": 10,
+   "exponent": "4",
+   "expression": null,
+   "magnitude_hint": "ten-thousands"
+  },
+  "magnitude10": "4",
+  "kind": "landmark",
+  "system": "calculator-spelling",
+  "language": "English",
+  "era": "1970s-present",
+  "attestation": "informal",
+  "source": "Wikipedia: Calculator spelling; TV Tropes 'Calculator Spelling'.",
+  "conflicts": [
+   "calculator-boobies"
+  ],
+  "notes": "Another classic upside-down-calculator spelling of 'BOOBS', the shorter sibling of 5318008; both are staples of the same schoolyard-prank canon."
+ },
+ {
+  "id": "uint16-max",
+  "name": "16-bit unsigned integer max",
+  "aliases": [
+   "65535",
+   "0xFFFF"
+  ],
+  "script": null,
+  "value": {
+   "mantissa": "6.5535",
+   "base": 10,
+   "exponent": "4",
+   "expression": null,
+   "magnitude_hint": "ten-thousands"
+  },
+  "magnitude10": "4",
+  "kind": "landmark",
+  "system": "computing-type-limits",
+  "language": "English",
+  "era": "1970s-present",
+  "attestation": "standard",
+  "source": "Maximum value of an unsigned 16-bit integer (2^16 - 1); classic overflow point for counters, ports (TCP/UDP ports run 0-65535), and old game stat caps.",
+  "conflicts": [],
+  "notes": "One tick below 65536; well known as the top of the TCP/UDP port range and a common integer-overflow joke/bug ceiling ('65535 is one less than a power of two, that's the joke')."
+ },
+ {
+  "id": "pow2-16",
+  "name": "2^16",
+  "aliases": [
+   "65536",
+   "Rename to match the value — e.g. \"past 16 bits\" or \"the 16-bit overflow point\" — and cite something concrete (2^16 values 0–65535; TCP/UDP port ceiling 65535; 65536 rows in pre-2007 Excel). Value 65536 is the correct crossing for 'no longer fits in 16 bits'. If the lane requires an actual joke, REMOVE.",
+   "0x10000"
+  ],
+  "script": null,
+  "value": {
+   "mantissa": "6.5536",
+   "base": 10,
+   "exponent": "4",
+   "expression": null,
+   "magnitude_hint": "ten-thousands"
+  },
+  "magnitude10": "4",
+  "kind": "landmark",
+  "system": "computing-type-limits",
+  "language": "English",
+  "era": "1970s-present",
+  "attestation": "standard",
+  "source": "2^16, the count of distinct values representable in 16 bits; a foundational power-of-two landmark in computing culture.",
+  "conflicts": [],
+  "notes": "The power-of-two companion to 65535 (unsigned 16-bit max); programmers recognize it instantly as '2 to the 16th' and it shows up as a running joke for 'a suspiciously round-looking number' in stat displays."
+ },
+ {
+  "id": "combo-69420",
+  "name": "69420 (69 + 420 combo meme)",
+  "aliases": [
+   "sixty-nine-four-twenty"
+  ],
+  "script": null,
+  "value": {
+   "mantissa": "6.9420",
+   "base": 10,
+   "exponent": "4",
+   "expression": null,
+   "magnitude_hint": "ten-thousands"
+  },
+  "magnitude10": "4",
+  "kind": "landmark",
+  "system": "internet-hacker-meme",
+  "language": "English",
+  "era": "2010s-present",
+  "attestation": "informal",
+  "source": "Know Your Meme entries on 420 and 69; the reordered sibling of 42069, equally prized when it shows up in scores, likes, or view counts.",
+  "conflicts": [],
+  "notes": "Same joke as 42069 with the two meme numbers in the other order; internet users treat hitting either arrangement in a counter (views, upvotes, price) as a small celebratory coincidence."
+ },
+ {
+  "id": "calc-boobs-80085",
+  "name": "BOOBS (calculator word)",
+  "aliases": [
+   "80085"
+  ],
+  "script": null,
+  "value": {
+   "mantissa": "8.0085",
+   "base": 10,
+   "exponent": "4",
+   "expression": null,
+   "magnitude_hint": "ten-thousands"
+  },
+  "magnitude10": "4",
+  "kind": "landmark",
+  "system": "calculator-spelling",
+  "language": "English",
+  "era": "1970s-present",
+  "attestation": "informal",
+  "source": "Calculator spelling / 'Calculator Tricks' canon; Wikipedia: Calculator spelling; Know Your Meme background on schoolyard calculator word tricks.",
+  "conflicts": [
+   "calculator-boobies"
+  ],
+  "notes": "Rewrite notes: '80085 spells BOOBS read as-is, using digit shapes (8=B, 0=O, 5=S) - no flipping required; the upside-down calculator siblings are 58008 and 5318008.' Optionally note it is the modern direct-read variant of the older flip-trick canon."
+ },
+ {
+  "id": "90210-beverly-hills",
+  "name": "90210 (Beverly Hills ZIP code)",
+  "aliases": [
+   "Beverly Hills 90210",
+   "90210"
+  ],
+  "script": null,
+  "value": {
+   "mantissa": "9.021",
+   "base": 10,
+   "exponent": "4",
+   "expression": null,
+   "magnitude_hint": null
+  },
+  "magnitude10": "4",
+  "kind": "landmark",
+  "system": "pop-culture-tv",
+  "language": "English",
+  "era": "1990-present",
+  "attestation": "standard",
+  "source": "lahomes.com 'Why 90210 Is Famous'; general pop-culture coverage of Beverly Hills, 90210",
+  "conflicts": [],
+  "notes": "The real ZIP code for Beverly Hills, California, catapulted into pop culture by the 1990s teen drama 'Beverly Hills, 90210.' The show was so iconic that its 2008 reboot dropped 'Beverly Hills' from the title entirely and kept just the number - it needed no explanation."
+ },
+ {
+  "id": "binary-42",
+  "name": "binary spelling of 42",
+  "aliases": [
+   "101010"
+  ],
+  "script": null,
+  "value": {
+   "mantissa": "1.01010",
+   "base": 10,
+   "exponent": "5",
+   "expression": null,
+   "magnitude_hint": "hundred-thousands"
+  },
+  "magnitude10": "5",
+  "kind": "landmark",
+  "system": "internet-hacker-meme",
+  "language": "English",
+  "era": "2000s-present",
+  "attestation": "informal",
+  "source": "Programmer/hacker in-joke pairing 42 (the Hitchhiker's Guide Answer) with its binary representation 101010, popular on nerd t-shirts and forum sigs.",
+  "conflicts": [],
+  "notes": "42 in binary is 101010 — read aloud as a nice palindromic-looking digit string; nerd culture treats seeing '101010' as a wink toward 'the Answer', stacking one meme number on top of another."
+ },
+ {
+  "id": "cyclic-number-142857",
+  "name": "the cyclic number (1/7 repeating digits)",
+  "aliases": [
+   "142857"
+  ],
+  "script": null,
+  "value": {
+   "mantissa": "1.42857",
+   "base": 10,
+   "exponent": "5",
+   "expression": null,
+   "magnitude_hint": null
+  },
+  "magnitude10": "5",
+  "kind": "landmark",
+  "system": "math-in-joke",
+  "language": "English",
+  "era": "era: \"recreational-arithmetic staple since at least the 19th century (mystically popularized via Gurdjieff's enneagram, 1923); 'ancient Egypt' origin claims are pseudoscience\".",
+  "attestation": "standard",
+  "source": "https://en.wikipedia.org/wiki/142,857",
+  "conflicts": [
+   "cyclic-number-142857-recreational-number-theory-cyclic-numbers"
+  ],
+  "notes": "The repeating decimal digits of 1/7. Famous recreational-math curiosity: multiplying it by 1-6 just cyclically permutes the same six digits (x2=285714, x3=428571...), and by 7 gives 999999."
+ },
+ {
+  "id": "cyclic-number-142857-recreational-number-theory-cyclic-numbers",
+  "name": "the cyclic number",
+  "aliases": [
+   "142857",
+   "the 1/7 number"
+  ],
+  "script": null,
+  "value": {
+   "mantissa": "1.42857",
+   "base": 10,
+   "exponent": "5",
+   "expression": "1/7 repeating decimal digits",
+   "magnitude_hint": "small exact integer, exactly 142857"
+  },
+  "magnitude10": "5",
+  "kind": "landmark",
+  "system": "recreational number theory / cyclic numbers",
+  "language": "English",
+  "era": "known since antiquity, popularized in recreational math",
+  "attestation": "standard",
+  "source": "Wikipedia 'Cyclic number' and '142857 (number)'; MathWorld 'Cyclic Number'.",
+  "conflicts": [
+   "cyclic-number-142857"
+  ],
+  "notes": "The repeating block of 1/7 = 0.142857...; multiplying it by 1 through 6 just cyclically permutes its own digits (142857 x 3 = 428571, etc.), and multiplying by 7 gives 999999 -- a favorite show-off fact among math nerds."
+ },
+ {
+  "id": "e-digits-joke-271828",
+  "name": "Euler's number digit-joke",
+  "aliases": [
+   "271828",
+   "e as an integer"
+  ],
+  "script": null,
+  "value": {
+   "mantissa": "2.71828",
+   "base": 10,
+   "exponent": "5",
+   "expression": "digits of e = 2.71828...",
+   "magnitude_hint": "small exact integer, exactly 271828"
+  },
+  "magnitude10": "5",
+  "kind": "landmark",
+  "system": "math nerd digit-joke (Euler's number e)",
+  "language": "English",
+  "era": "perennial math-nerd trivia",
+  "attestation": "informal",
+  "source": "Standard value of Euler's number e = 2.718281828... (OEIS A001113); used informally as an address/PIN/easter-egg digit-joke by math enthusiasts.",
+  "conflicts": [],
+  "notes": "Taking the first six digits of e (2.71828) and reading them as a plain integer is a classic nerd move for house numbers, PINs, and Easter eggs -- parallel to the more famous pi-digit joke (314159)."
+ },
+ {
+  "id": "pi-digits-joke-314159",
+  "name": "Pi digit-joke",
+  "aliases": [
+   "314159",
+   "pi as an integer"
+  ],
+  "script": null,
+  "value": {
+   "mantissa": "3.14159",
+   "base": 10,
+   "exponent": "5",
+   "expression": "digits of pi = 3.14159...",
+   "magnitude_hint": "small exact integer, exactly 314159"
+  },
+  "magnitude10": "5",
+  "kind": "landmark",
+  "system": "math nerd digit-joke (pi)",
+  "language": "English",
+  "era": "perennial math-nerd trivia, celebrated every March 14 (3/14, Pi Day)",
+  "attestation": "standard",
+  "source": "Standard value of pi = 3.14159265...; widely used digit-joke referenced on Pi Day (3/14) merchandise, addresses, and easter eggs; OEIS A000796.",
+  "conflicts": [],
+  "notes": "The first six digits of pi read as a plain integer, 314159, is one of the most recognizable digit-jokes in math culture -- stamped on Pi Day t-shirts, used as placeholder PINs, and dropped into code as an easter egg constant."
+ },
+ {
+  "id": "640k-bytes",
+  "name": "640K ought to be enough for anybody",
+  "aliases": [
+   "640K",
+   "655360 bytes"
+  ],
+  "script": null,
+  "value": {
+   "mantissa": "6.5536",
+   "base": 10,
+   "exponent": "5",
+   "expression": null,
+   "magnitude_hint": "hundred-thousands"
+  },
+  "magnitude10": "5",
+  "kind": "landmark",
+  "system": "internet-hacker-meme",
+  "language": "English",
+  "era": "1980s-present",
+  "attestation": "contested",
+  "source": "Reword source/notes: 'Quote Investigator traces the attribution to Gates back to April 1985, with the polished quote appearing in a January 1990 InfoWorld timeline; Gates has repeatedly denied saying it and no verified source exists.'",
+  "conflicts": [],
+  "notes": "640K (655,360 bytes) was the conventional memory ceiling on early IBM PCs (an IBM architectural choice, not a deliberate design philosophy). The quote apocryphally attributed to Bill Gates is programming folklore's go-to punchline for underestimating future needs, even though Gates denies saying it and no verified source exists."
+ },
+ {
+  "id": "i-love-you-forever-5201314",
+  "name": "I love you forever and ever",
+  "aliases": [
+   "5201314",
+   "wo ai ni yi sheng yi shi (I love you for a lifetime, digit code)"
+  ],
+  "script": "Chinese",
+  "value": {
+   "mantissa": "5.201314",
+   "base": 10,
+   "exponent": "6",
+   "expression": null,
+   "magnitude_hint": null
+  },
+  "magnitude10": "6",
+  "kind": "landmark",
+  "system": "chinese-numerology",
+  "language": "Chinese",
+  "era": null,
+  "attestation": "regional",
+  "source": "General knowledge of Chinese number-homophone love codes",
+  "conflicts": [
+   "forever-1314"
+  ],
+  "notes": "Combines the 520 ('I love you') and 1314 ('forever and ever') homophone codes into one number, a staple of Chinese romantic texting, red-envelope gift amounts, and wedding date/plate number selection."
+ },
+ {
+  "id": "calc-boobies-5318008",
+  "name": "BOOBIES (calculator word)",
+  "aliases": [
+   "5318008"
+  ],
+  "script": null,
+  "value": {
+   "mantissa": "5.318008",
+   "base": 10,
+   "exponent": "6",
+   "expression": null,
+   "magnitude_hint": "millions"
+  },
+  "magnitude10": "6",
+  "kind": "landmark",
+  "system": "calculator-spelling",
+  "language": "English",
+  "era": "1970s-present",
+  "attestation": "informal",
+  "source": "Wikipedia: Calculator spelling; widely cited as 'probably the most well known phrase typable in a basic calculator.'",
+  "conflicts": [],
+  "notes": "Flip a calculator upside-down after entering this and the seven-segment digits spell 'BOOBIES' — the most famous single entry in the calculator-spelling meme canon."
+ },
+ {
+  "id": "jennys-number",
+  "name": "Jenny's number",
+  "aliases": [
+   "867-5309",
+   "8675309",
+   "Jenny",
+   "867 5309"
+  ],
+  "script": null,
+  "value": {
+   "mantissa": "8.675309",
+   "base": 10,
+   "exponent": "6",
+   "expression": null,
+   "magnitude_hint": null
+  },
+  "magnitude10": "6",
+  "kind": "landmark",
+  "system": "pop-culture-phone",
+  "language": "English",
+  "era": "1982",
+  "attestation": "standard",
+  "source": "Tommy Tutone, \"867-5309/Jenny\" (1981/82); the number became a meme, prank-called so much some real phone numbers matching it were retired or resold for novelty",
+  "conflicts": [],
+  "notes": "The fictional phone number in Tommy Tutone's hit song. Became so culturally loaded that people with that real digit combination got flooded with calls; it's sold/auctioned as a novelty number to this day."
+ },
+ {
+  "id": "unix-billennium",
+  "name": "Unix billennium",
+  "aliases": [
+   "1000000000",
+   "the billennium"
+  ],
+  "script": null,
+  "value": {
+   "mantissa": null,
+   "base": 10,
+   "exponent": "9",
+   "expression": null,
+   "magnitude_hint": "billions"
+  },
+  "magnitude10": "9",
+  "kind": "landmark",
+  "system": "internet-hacker-meme",
+  "language": "English",
+  "era": "2001",
+  "attestation": "standard",
+  "source": "Unix time reached 1,000,000,000 at 01:46:40 UTC on 9 September 2001; celebrated with 'Billennium' parties, notably by the Danish Unix User Group (DKUUG) in Copenhagen.",
+  "conflicts": [],
+  "notes": "Unix timestamp (seconds since the 1970 epoch) hitting an even billion was celebrated by hacker/sysadmin communities worldwide as a nerdy analog to Y2K, spawning actual 'billennium' parties."
+ },
+ {
+  "id": "competitive-programming-modulus-1e9-7",
+  "name": "the competitive-programming modulus",
+  "aliases": [
+   "1000000007",
+   "1e9+7",
+   "10^9+7"
+  ],
+  "script": null,
+  "value": {
+   "mantissa": "1.000000007",
+   "base": 10,
+   "exponent": "9",
+   "expression": null,
+   "magnitude_hint": null
+  },
+  "magnitude10": "9",
+  "kind": "landmark",
+  "system": "programmer-culture",
+  "language": "English",
+  "era": null,
+  "attestation": "informal",
+  "source": "Codeforces blog \"1000000007 considered harmful\"; GeeksforGeeks \"Modulo 10^9+7\" — the near-universal answer-modulus in competitive programming judges.",
+  "conflicts": [],
+  "notes": "A large prime just over a billion that online judges (Codeforces, LeetCode, HackerRank, etc.) near-universally ask you to take answers modulo, to keep counts inside a 32-bit-safe range while staying prime for modular arithmetic. So ubiquitous across problem statements that competitive programmers treat its appearance as a running inside joke — see it and you instantly know 'count the ways, mod this.'"
+ },
+ {
+  "id": "unix-1234567890",
+  "name": "1234567890 day",
+  "aliases": [
+   "1234567890"
+  ],
+  "script": null,
+  "value": {
+   "mantissa": "1.23456789",
+   "base": 10,
+   "exponent": "9",
+   "expression": null,
+   "magnitude_hint": "billions"
+  },
+  "magnitude10": "9",
+  "kind": "landmark",
+  "system": "internet-hacker-meme",
+  "language": "English",
+  "era": "2009",
+  "attestation": "standard",
+  "source": "Unix time equaled exactly 1234567890 at 23:31:30 UTC on Friday 13 February 2009; celebrated with parties (again including DKUUG in Copenhagen) and widely covered by Slashdot, nixCraft, and others.",
+  "conflicts": [],
+  "notes": "A sequel to the Unix billennium: the moment the Unix timestamp's decimal digits formed the ascending sequence 1-2-3-4-5-6-7-8-9-0, celebrated by programmers as a cute numerical coincidence landing on Friday the 13th."
+ },
+ {
+  "id": "int32-max",
+  "name": "32-bit signed integer max (INT_MAX)",
+  "aliases": [
+   "2147483647",
+   "2^31-1",
+   "the 32-bit integer overflow limit",
+   "INT_MAX",
+   "Y2038 number"
+  ],
+  "script": null,
+  "value": {
+   "mantissa": "2.147483647",
+   "base": 10,
+   "exponent": "9",
+   "expression": null,
+   "magnitude_hint": "billions"
+  },
+  "magnitude10": "9",
+  "kind": "landmark",
+  "system": "computing-type-limits",
+  "language": "English",
+  "era": "1960s-present",
+  "attestation": "standard",
+  "source": "C/C++ INT_MAX for a 32-bit signed int (2^31 - 1); source of the Year 2038 problem and countless 'integer overflow' bugs, crashes, and jokes (e.g. Steam achievement counters, Twitch view-count wraps).",
+  "conflicts": [],
+  "notes": "The largest value a signed 32-bit integer can hold; crossing it in real software famously causes overflow bugs (rolling over to -2147483648), making it a landmark every programmer recognizes on sight."
+ },
+ {
+  "id": "cafebabe-java-magic",
+  "name": "CAFEBABE (Java class file magic number)",
+  "aliases": [
+   "0xCAFEBABE",
+   "3405691582"
+  ],
+  "script": null,
+  "value": {
+   "mantissa": "3.405691582",
+   "base": 10,
+   "exponent": "9",
+   "expression": null,
+   "magnitude_hint": null
+  },
+  "magnitude10": "9",
+  "kind": "landmark",
+  "system": "hexadecimal",
+  "language": "English",
+  "era": "1990s",
+  "attestation": "standard",
+  "source": "https://www.artima.com/insidejvm/whyCAFEBABE.html; https://en.wikipedia.org/wiki/Hexspeak",
+  "conflicts": [],
+  "notes": "Every compiled Java .class file begins with the 4-byte magic number 0xCAFEBABE. James Gosling picked it while grepping for a fun hex word to follow 'CAFE' (after using CAFEDEAD for an earlier persistent-object format), landing on BABE - hacker hexspeak tradition."
+ },
+ {
+  "id": "deadbeef",
+  "name": "DEADBEEF (hex debug constant)",
+  "aliases": [
+   "0xDEADBEEF",
+   "3735928559"
+  ],
+  "script": null,
+  "value": {
+   "mantissa": "3.735928559",
+   "base": 10,
+   "exponent": "9",
+   "expression": null,
+   "magnitude_hint": "billions"
+  },
+  "magnitude10": "9",
+  "kind": "landmark",
+  "system": "internet-hacker-meme",
+  "language": "English",
+  "era": "1980s-present",
+  "attestation": "standard",
+  "source": "Long-standing programming convention: 0xDEADBEEF as a 32-bit magic/sentinel debug value (used by IBM RS/6000, Mac OS, and many debuggers to mark freed/uninitialized memory); decimal value 3735928559.",
+  "conflicts": [],
+  "notes": "One of several 'hex words' (others include 0xC0FFEE, 0x8BADF00D, 0xBAADF00D) programmers spell out in hexadecimal for memorable magic numbers; DEADBEEF is the most iconic, prized for sounding ominous while being trivially recognizable in a memory dump."
+ },
+ {
+  "id": "uint32-max",
+  "name": "32-bit unsigned integer max",
+  "aliases": [
+   "4294967295",
+   "0xFFFFFFFF"
+  ],
+  "script": null,
+  "value": {
+   "mantissa": "4.294967295",
+   "base": 10,
+   "exponent": "9",
+   "expression": null,
+   "magnitude_hint": "billions"
+  },
+  "magnitude10": "9",
+  "kind": "landmark",
+  "system": "computing-type-limits",
+  "language": "English",
+  "era": "1970s-present",
+  "attestation": "standard",
+  "source": "Maximum value of an unsigned 32-bit integer (2^32 - 1); companion overflow landmark to INT_MAX, hit by things like IPv4 address space size and 32-bit counters.",
+  "conflicts": [],
+  "notes": "Reword to 'one less than the total IPv4 address count (2^32 = 4,294,967,296); as 255.255.255.255 it is the highest IPv4 address'."
+ },
+ {
+  "id": "ipv4-address-space-4294967296",
+  "name": "the size of IPv4 address space",
+  "aliases": [
+   "4294967296",
+   "2^32",
+   "4 billion IPv4 addresses"
+  ],
+  "script": null,
+  "value": {
+   "mantissa": "4.294967296",
+   "base": 10,
+   "exponent": "9",
+   "expression": "2^32",
+   "magnitude_hint": "roughly 4.3 billion, the total number of IPv4 addresses"
+  },
+  "magnitude10": "9",
+  "kind": "landmark",
+  "system": "computer networking (IPv4 addressing)",
+  "language": "English",
+  "era": "IPv4 standardized 1981 (RFC 791); 'IPv4 exhaustion' became a running joke/concern from the 2000s-2010s onward",
+  "attestation": "standard",
+  "source": "RFC 791 defines the 32-bit IPv4 address field; IPv4 address exhaustion widely documented (IANA free pool exhausted 2011); Wikipedia 'IPv4 address exhaustion'.",
+  "conflicts": [],
+  "notes": "2^32 = 4294967296 is the entire IPv4 address space, and running out of it has been a long-running sysadmin in-joke and genuine crisis (spawning NAT hacks, IPv6 foot-dragging memes, and 'the internet is full' jokes) since the pool was formally exhausted in the early 2010s."
+ },
+ {
+  "id": "hurleys-numbers-concatenated",
+  "name": "the Hurley numbers concatenated (Swan hatch serial number)",
+  "aliases": [
+   "4815162342",
+   "the numbers",
+   "the Numbers (Lost)",
+   "4 8 15 16 23 42"
+  ],
+  "script": null,
+  "value": {
+   "mantissa": "4.815162342",
+   "base": 10,
+   "exponent": "9",
+   "expression": null,
+   "magnitude_hint": null
+  },
+  "magnitude10": "9",
+  "kind": "landmark",
+  "system": "pop-culture",
+  "language": "English",
+  "era": "2004-2010",
+  "attestation": "standard",
+  "source": "https://en.wikipedia.org/wiki/Numbers_(Lost); https://lostpedia.fandom.com/wiki/The_Numbers",
+  "conflicts": [],
+  "notes": "Lost's cursed lottery numbers 4 8 15 16 23 42 appear concatenated as 4815162342 - the serial number on the Swan hatch's blast door map / Kate's trial docket. The single most iconic 10-digit string in the show; fans have used it as a real lottery pick (won money in 2011 Mega Millions)."
+ },
+ {
+  "id": "repunit-square-palindrome-12345678987654321",
+  "name": "the repunit-square palindrome",
+  "aliases": [
+   "12345678987654321",
+   "111111111 squared"
+  ],
+  "script": null,
+  "value": {
+   "mantissa": "1.2345678987654321",
+   "base": 10,
+   "exponent": "16",
+   "expression": "111111111^2",
+   "magnitude_hint": "roughly 12.3 quadrillion, the palindromic square of the 9-digit repunit"
+  },
+  "magnitude10": "16",
+  "kind": "landmark",
+  "system": "recreational number theory (repunits and palindromic squares)",
+  "language": "English",
+  "era": "perennial recreational-math party trick",
+  "attestation": "standard",
+  "source": "Elementary arithmetic identity, documented in recreational-math references on repunits (numbers made of repeated 1s) and their squares; see Wikipedia 'Repunit'.",
+  "conflicts": [],
+  "notes": "Squaring the nine-digit repunit 111111111 gives 12345678987654321 -- every digit from 1 to 9 counting up then back down, a perfectly symmetric palindrome that math teachers love showing off as a 'magic' calculator trick (the pattern holds for repunits from 1 up through 111111111, i.e. up to 9 ones, before carrying breaks the symmetry)."
+ },
+ {
+  "id": "wheat-and-chessboard-2-64-minus-1",
+  "name": "the wheat and chessboard number",
+  "aliases": [
+   "18446744073709551615",
+   "2^64 - 1",
+   "max unsigned 64-bit integer"
+  ],
+  "script": null,
+  "value": {
+   "mantissa": "1.8446744073709551615",
+   "base": 10,
+   "exponent": "19",
+   "expression": "2^64 - 1",
+   "magnitude_hint": "roughly 18.4 quintillion, the total wheat grains in the doubling chessboard legend and the max value of an unsigned 64-bit integer"
+  },
+  "magnitude10": "19",
+  "kind": "landmark",
+  "system": "mathematical folklore (wheat and chessboard problem) / computer science (integer overflow)",
+  "language": "English",
+  "era": "the wheat-and-chessboard legend is medieval in origin; the 64-bit-overflow joke is modern computing culture",
+  "attestation": "standard",
+  "source": "Classic wheat-and-chessboard doubling parable (sum of 2^0+2^1+...+2^63); documented in Wikipedia 'Wheat and chessboard problem'; also the canonical UINT64_MAX in computing, notably the infamous Gangnam Style YouTube view-counter overflow story (2014) that made Google upgrade its view counter to 64 bits.",
+  "conflicts": [],
+  "notes": "The total grains of wheat owed when doubling on each of a chessboard's 64 squares starting from 1 (a legendary parable about the power of exponential growth bankrupting a king); it exactly equals 2^64-1, the maximum value an unsigned 64-bit integer can hold -- the same ceiling YouTube's 32-bit view counter had to be upgraded past when 'Gangnam Style' threatened to overflow it."
+ },
+ {
+  "id": "avogadro-mole-day-602214076e23",
+  "name": "Avogadro's number / Mole Day",
+  "aliases": [
+   "6.02214076e23",
+   "602214076000000000000000",
+   "Avogadro's constant"
+  ],
+  "script": null,
+  "value": {
+   "mantissa": "6.02214076",
+   "base": 10,
+   "exponent": "23",
+   "expression": "6.02214076e23",
+   "magnitude_hint": null
+  },
+  "magnitude10": "23",
+  "kind": "landmark",
+  "system": "science-in-joke",
+  "language": "English",
+  "era": "1811 concept; 2019 SI exact redefinition",
+  "attestation": "standard",
+  "source": "source: \"...National Mole Day Foundation (founded 1991 by chemistry teacher Maurice Oehler, inspired by a 1980s article in The Science Teacher) — Mole Day is celebrated 6:02am-6:02pm on October 23 (10/23)...\"",
+  "conflicts": [],
+  "notes": "The number of units in a mole, now an exactly-defined SI constant since 2019. Chemistry teachers built an entire pun holiday around it: 'Mole Day' runs 6:02 to 6:02 on 10/23 (6.02 x 10^23), complete with mole-themed puns and mole-shaped baked goods — the chemistry equivalent of Pi Day."
+ },
+ {
+  "id": "belphegor-prime",
+  "name": "the Belphegor prime",
+  "aliases": [
+   "1000000000000066600000000000001"
+  ],
+  "script": null,
+  "value": {
+   "mantissa": "1.000000000000066600000000000001",
+   "base": 10,
+   "exponent": "30",
+   "expression": "10^30 + 666*10^14 + 1",
+   "magnitude_hint": "31-digit palindromic prime containing 666 flanked by thirteen zeros and a leading/trailing 1"
+  },
+  "magnitude10": "30",
+  "kind": "landmark",
+  "system": "recreational number theory (palindromic primes)",
+  "language": "English",
+  "era": "named 2000s, popularized online",
+  "attestation": "informal",
+  "source": "Named by Cliff Pickover; documented in Wikipedia 'Belphegor's Prime' and OEIS A232448.",
+  "conflicts": [],
+  "notes": "Replace the parenthetical with \"(a 1, thirteen zeros, 666, thirteen more zeros, and a final 1 — 26 zeros and two 1s around the 666)\"."
+ },
+ {
+  "id": "arabizi-chat-seven",
+  "name": "chat-alphabet 7 (letter ح)",
+  "aliases": [
+   "7",
+   "chat-seven"
+  ],
+  "script": "ح",
+  "value": {
+   "mantissa": null,
+   "base": null,
+   "exponent": null,
+   "expression": null,
+   "magnitude_hint": null
+  },
+  "magnitude10": null,
+  "kind": "indefinite",
+  "system": "Arabic chat alphabet",
+  "language": "Arabic",
+  "era": "1990s-2000s (SMS era)",
+  "attestation": "regional",
+  "source": "Arabizi/Franco-Arabic chat alphabet convention: digit 7 stands in for the Arabic letter ح (ha) whose sound has no Latin equivalent, e.g. \"mar7aba\" for مرحبا (hello)",
+  "conflicts": [],
+  "notes": "Part of a whole informal digit-as-letter writing system that emerged from early mobile texting before Arabic-script keyboards were standard; 7, 3, and 5 are the three signature numerals of the system and are instantly recognizable in-jokes to anyone who grew up texting in the region."
+ },
+ {
+  "id": "calculator-boobies",
+  "name": "calculator boobies",
+  "aliases": [
+   "5318008",
+   "58008",
+   "80085",
+   "BOOBIES upside down"
+  ],
+  "script": null,
+  "value": {
+   "mantissa": null,
+   "base": null,
+   "exponent": null,
+   "expression": null,
+   "magnitude_hint": null
+  },
+  "magnitude10": null,
+  "kind": "indefinite",
+  "system": "meme",
+  "language": "English",
+  "era": "classroom calculator-gag tradition, pre-internet, still meme'd today",
+  "attestation": "informal",
+  "source": "long-running schoolyard/calculator novelty; catalogued on Know Your Meme and calculator-word-trick reference sites",
+  "conflicts": [
+   "calc-boobs-58008",
+   "calc-boobs-80085"
+  ],
+  "notes": "Classic seven-segment-display gag: keying 5318008 (or the shorter 58008/80085) into a calculator and flipping it upside down spells out \"BOOBIES\"/\"BOOBS\". A staple of grade-school math class since cheap calculators arrived, still circulated as a meme image today. Recorded as the canonical 7-digit form; the shorter variants are aliases, not separate values, since they spell the same joke."
+ },
+ {
+  "id": "khamsa-five-arabic",
+  "name": "khamsa (five, protective number)",
+  "aliases": [
+   "5",
+   "khamsa",
+   "hand of five"
+  ],
+  "script": "خمسة",
+  "value": {
+   "mantissa": null,
+   "base": null,
+   "exponent": null,
+   "expression": null,
+   "magnitude_hint": null
+  },
+  "magnitude10": null,
+  "kind": "indefinite",
+  "system": "Arabic folk tradition / chat alphabet",
+  "language": "Arabic",
+  "era": "traditional",
+  "attestation": "regional",
+  "source": "The khamsa (\"five\"/Hand of Fatima) protective amulet; separately, in Arabic chat alphabet (used to type Arabic with Latin keyboards), the digit 5 substitutes for the letter خ (kha), a distinct chat-numeral convention alongside 3=ع and 7=ح",
+  "conflicts": [],
+  "notes": "Two linked but distinct pop-culture threads bundled under one number: the khamsa hand-amulet warding off the evil eye, and 5 as a phonetic stand-in letter in Franco-Arabic/Arabizi internet chat, both widely recognized across Arabic-speaking online and folk culture."
+ }
+]
