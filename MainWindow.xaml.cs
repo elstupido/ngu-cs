@@ -579,32 +579,45 @@ public partial class MainWindow : Window
         _starMenu.IsOpen = true;
     }
 
-    /// <summary>Spend a banked unlock, if there is one and anything is left to buy.</summary>
+    /// <summary>
+    /// Open the skin gallery: browse and wear, or spend a banked unlock.
+    /// </summary>
+    /// <remarks>
+    /// <para>Both doors lead here — the menu's Skin row and the star's unlock
+    /// entry — and the gallery decides what it is for by whether a credit is
+    /// banked. That is why this no longer refuses to open when there is nothing
+    /// to spend: with no credit it is the skin picker, and it always has
+    /// something to do.</para>
+    ///
+    /// <para>Buying happens inside the gallery, through the handle passed in,
+    /// rather than out here on the way back: one credit buys one skin, so a
+    /// player holding two should be able to spend both without the window
+    /// shutting between them. What comes back is only the skin to wear.</para>
+    /// </remarks>
     private void OpenPicker()
     {
-        var locked = _progress.Locked;
-        if (_progress.Credits <= 0 || locked.Count == 0)
+        var picker = new Picker(
+            Palette.All, _progress.IsUnlocked, _progress.Unlock, _progress.Credits, _palette)
         {
-            return;
-        }
-
-        var picker = new Picker(locked, _progress.Credits) { Owner = this };
+            Owner = this,
+        };
         picker.ShowDialog();
 
-        if (picker.Chosen is not { } chosen || !_progress.Unlock(chosen))
+        if (picker.Chosen is not { } chosen)
         {
-            // Closed without choosing. The credit stays banked, and the menu
-            // grows an entry to come back through whenever.
+            // Closed without choosing. Any credit stays banked, and the star
+            // keeps its entry to come back through whenever.
             return;
         }
 
-        // Worn immediately — a reward should be seen, not filed.
+        // Worn immediately — a reward should be seen, not filed, and a skin
+        // chosen from a gallery of artwork was chosen to be looked at.
         _palette = chosen;
         ApplyPalette();
         RefreshMenu();
 
-        // The credit is spent, so the star may have nothing left to invite —
-        // back to a quiet badge if so.
+        // A credit may have just been spent, so the star may have nothing left
+        // to invite — back to a quiet badge if so.
         MarkPrestige();
         SaveInBackground();
     }
@@ -1295,30 +1308,21 @@ public partial class MainWindow : Window
     /// Fill in both submenus from the arrays that define them.
     /// </summary>
     /// <remarks>
-    /// Built rather than declared in XAML, so that adding a skin to
-    /// <see cref="Palette.All"/> is still all that adding a skin takes. A
+    /// Built rather than declared in XAML, so that adding a difficulty to
+    /// <see cref="Difficulty.All"/> is still all that adding one takes. A
     /// hand-written list here would be a second place to forget, and this
     /// codebase has already been bitten once by a skin that existed but could
     /// never be reached.
     /// </remarks>
     private void BuildMenu()
     {
-        foreach (var palette in Palette.All)
-        {
-            var item = new MenuItem
-            {
-                Header = palette.Name,
-                IsCheckable = true,
-                Style = (Style)Resources["Row"],
-            };
-            item.Click += (_, _) =>
-            {
-                _palette = palette;
-                ApplyPalette();
-                RefreshMenu();
-            };
-            SkinMenu.Items.Add(item);
-        }
+        // The skins are one row now rather than a column of every one there is.
+        // A menu can hold a dozen entries honestly; past that it stops being a
+        // list you read and becomes a list you scan, and the artwork — which is
+        // the entire difference between one skin and the next — never appears in
+        // it at all. See Picker, which shows the art and is the same window the
+        // prestige reward opens.
+        SkinItem.Click += (_, _) => OpenPicker();
 
         foreach (var difficulty in Difficulty.All)
         {
@@ -1377,16 +1381,10 @@ public partial class MainWindow : Window
     /// </summary>
     private void RefreshMenu()
     {
-        for (var i = 0; i < SkinMenu.Items.Count; i++)
-        {
-            var item = (MenuItem)SkinMenu.Items[i]!;
-            var palette = Palette.All[i];
-            var unlocked = _progress.IsUnlocked(palette);
-
-            item.IsChecked = ReferenceEquals(palette, _palette);
-            item.IsEnabled = unlocked;
-            item.Header = unlocked ? palette.Name : $"{palette.Name}  🔒";
-        }
+        // The row names what is being worn, which is the question the old
+        // column of skins was most often opened to answer. Answering it here
+        // costs a string and saves a trip into the gallery.
+        SkinItem.Header = $"Skin — {_palette.Name}";
 
         for (var i = 0; i < DifficultyMenu.Items.Count; i++)
         {

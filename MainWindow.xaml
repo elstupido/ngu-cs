@@ -136,7 +136,10 @@
             already been caught in once.
         -->
         <ContextMenu x:Name="Menu" Style="{StaticResource Slab}">
-            <MenuItem x:Name="SkinMenu" Header="Skin" Style="{StaticResource Row}" />
+            <!-- One row that opens the gallery, not a column of every skin
+                 there is. The header is written at open time so it can name
+                 what is currently being worn. -->
+            <MenuItem x:Name="SkinItem" Style="{StaticResource Row}" />
             <MenuItem x:Name="DifficultyMenu" Header="Difficulty" Style="{StaticResource Row}" />
         </ContextMenu>
     </Window.ContextMenu>
