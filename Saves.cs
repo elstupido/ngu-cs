@@ -41,6 +41,12 @@ internal sealed record Save
     /// </summary>
     public string Difficulty { get; init; } = "";
 
+    /// <summary>
+    /// Which naming system the magnitudes read in. Absent from an older save,
+    /// which falls back to the short scale — the only voice the game had.
+    /// </summary>
+    public string Notation { get; init; } = "";
+
     /// <summary>How many times the number has been reset at the prestige threshold.</summary>
     public int Prestiges { get; init; }
 

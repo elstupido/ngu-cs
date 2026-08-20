@@ -83,6 +83,13 @@ public partial class MainWindow : Window
     private Palette _palette = Palette.Default;
     private Difficulty _difficulty = Difficulty.Default;
 
+    /// <summary>
+    /// The naming system the magnitudes read in. A player choice like
+    /// difficulty, not a property of the number: the number is the same number
+    /// in every tongue.
+    /// </summary>
+    private Notation _notation = Notation.Short;
+
     /// <summary>Skins owned, prestiges counted, unlocks banked.</summary>
     private Progression _progress = Progression.Restore(null, null);
 
@@ -300,7 +307,8 @@ public partial class MainWindow : Window
             return;
         }
 
-        var (mantissa, magnitude) = Naming.Summarise(Value, FitFigures(), _palette.Radix);
+        var (mantissa, magnitude) = Naming.Summarise(
+            Value, FitFigures(), _palette.Radix, _notation);
         Magnitude.Text = magnitude;
 
         // A rollover is the number gaining a digit — 999 to 1,000, and every
@@ -350,6 +358,7 @@ public partial class MainWindow : Window
         Scaled = _scaled.ToString(),
         Skin = _palette.Name,
         Difficulty = _difficulty.Name,
+        Notation = _notation.ToString(),
         Prestiges = _progress.Prestiges,
         Credits = _progress.Credits,
         Unlocked = _progress.UnlockedNames,
@@ -418,6 +427,11 @@ public partial class MainWindow : Window
         if (!string.IsNullOrEmpty(save.Difficulty))
         {
             _difficulty = Ngu.Difficulty.ByName(save.Difficulty);
+        }
+
+        if (Enum.TryParse<Notation>(save.Notation, out var notation))
+        {
+            _notation = notation;
         }
 
         // After the skin is settled, because "whatever you were wearing stays
@@ -764,7 +778,8 @@ public partial class MainWindow : Window
         }
 
         var (mantissa, magnitude) = Naming.Summarise(
-            _odometerScaled >> Shift, Naming.FewestFigures, _palette.Radix);
+            _odometerScaled >> Shift, Naming.FewestFigures, _palette.Radix,
+            _notation);
         Odometer.Text = magnitude.Length == 0 ? mantissa : $"{mantissa[0]} {magnitude}";
     }
 
@@ -1289,7 +1304,8 @@ public partial class MainWindow : Window
     /// </summary>
     private void ShowMiniNumber()
     {
-        var (mantissa, magnitude) = Naming.Summarise(Value, MiniFigures, _palette.Radix);
+        var (mantissa, magnitude) = Naming.Summarise(
+            Value, MiniFigures, _palette.Radix, _notation);
         MiniNumber.Text = magnitude.Length == 0 ? mantissa : $"{mantissa} {magnitude}";
     }
 
@@ -1439,7 +1455,8 @@ public partial class MainWindow : Window
             // No throttle: Summarise takes a logarithm and formats four
             // characters. It never writes the number out, so it costs the same
             // at a thousand digits as at one.
-            Wave.Figures = Naming.Summarise(Value, FitFigures(), _palette.Radix).Mantissa;
+            Wave.Figures = Naming.Summarise(
+                Value, FitFigures(), _palette.Radix, _notation).Mantissa;
             return;
         }
 
@@ -1598,6 +1615,27 @@ public partial class MainWindow : Window
             DifficultyMenu.Items.Add(item);
         }
 
+        // What the magnitudes are called. The ladders come from the named-number
+        // registry; the entries come from the enum, so a new notation in
+        // Naming.cs appears here without a second list to forget.
+        foreach (var notation in Enum.GetValues<Notation>())
+        {
+            var item = new MenuItem
+            {
+                Header = Label(notation),
+                Tag = notation,
+                IsCheckable = true,
+                Style = (Style)Resources["Row"],
+            };
+            item.Click += (_, _) =>
+            {
+                _notation = notation;
+                RefreshMenu();
+                SaveInBackground();
+            };
+            NotationMenu.Items.Add(item);
+        }
+
         // What the scope draws with. A settings row rather than a fourth thing
         // hung off the chrome squiggle: the squiggle answers "audio or number",
         // which is a thing you flip; this answers "drawn how", which is a thing
@@ -1673,11 +1711,31 @@ public partial class MainWindow : Window
             ((MenuItem)DifficultyMenu.Items[i]!).IsChecked = ReferenceEquals(Difficulty.All[i], _difficulty);
         }
 
+        foreach (MenuItem item in NotationMenu.Items)
+        {
+            item.IsChecked = item.Tag is Notation notation && notation == _notation;
+        }
+
         foreach (MenuItem item in ScopeMenu.Items)
         {
             item.IsChecked = item.Tag is Marks marks && marks == Wave.Mode;
         }
     }
+
+    /// <summary>What a notation is called in the menu.</summary>
+    /// <remarks>
+    /// Off the enum rather than on it, like the scope styles: the enum names
+    /// are identifiers and these are the words a player reads.
+    /// </remarks>
+    private static string Label(Notation notation) => notation switch
+    {
+        Notation.Short => "Short scale",
+        Notation.Long => "Long scale",
+        Notation.Indian => "Indian",
+        Notation.Myriad => "Myriad",
+        Notation.Si => "SI prefixes",
+        _ => notation.ToString(),
+    };
 
     /// <summary>What a scope style is called in the menu.</summary>
     /// <remarks>

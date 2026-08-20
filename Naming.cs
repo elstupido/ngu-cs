@@ -3,6 +3,36 @@ using System.Numerics;
 namespace Ngu;
 
 /// <summary>
+/// The naming system a skin reads its magnitudes in. Decimal only — a skin
+/// with a <see cref="Palette.Radix"/> other than ten ignores this, the way the
+/// Hex skin already reads everything in its own base.
+/// </summary>
+/// <remarks>
+/// Each system is a ladder from <c>data/named-numbers.json</c>. The finite
+/// ones (<see cref="Indian"/>, <see cref="Myriad"/>, <see cref="Si"/>) run out
+/// where their tradition ran out, and each was chosen because its last rung
+/// ends exactly on a tier boundary — so Conway–Wechsler takes over without a
+/// seam: named beats generated, and the generator covers the gaps.
+/// </remarks>
+public enum Notation
+{
+    /// <summary>Short-scale Conway–Wechsler, the system this game has always spoken.</summary>
+    Short,
+
+    /// <summary>Long scale: milliard, billion = 10^12, billiard — continental Europe's ladder, unbounded.</summary>
+    Long,
+
+    /// <summary>Indian: lakh, crore, arab... two decades a rung, to mahashankh at 10^19.</summary>
+    Indian,
+
+    /// <summary>East Asian myriad grouping, Japanese readings: man, oku, chou... four decades a rung, to muryoutaisuu at 10^68.</summary>
+    Myriad,
+
+    /// <summary>SI prefixes as magnitudes: kilo through quetta at 10^30.</summary>
+    Si,
+}
+
+/// <summary>
 /// Names for the magnitudes, by the Conway–Wechsler system, without an upper
 /// bound.
 /// </summary>
@@ -93,9 +123,63 @@ internal static class Naming
         "ni", "mi", "bi", "tri", "quadri", "quinti", "sexti", "septi", "octi", "noni",
     ];
 
+    /// <summary>
+    /// Named points: magnitudes humanity actually named, at exponents the tier
+    /// ladder cannot express. Named beats generated — while the number sits in
+    /// a named point's three decades the name replaces the generated tier, and
+    /// Conway–Wechsler goes back to covering the gaps, which is what a
+    /// generator is for. Decimal only: a googol is a creature of base ten.
+    /// </summary>
+    /// <remarks>
+    /// Each point owns <c>[10^e, 10^(e+3))</c> — the same three-decade span a
+    /// tier owns, so the mantissa still runs 1 to 999 and the display grammar
+    /// does not change. The full registry lives in <c>data/named-numbers.json</c>;
+    /// this table is the curated handful whose absence from the display was a
+    /// wound, kept sorted by exponent.
+    /// </remarks>
+    private static readonly (int Exponent, string Name)[] Named =
+    [
+        (100, "Googol"),
+    ];
+
+    /// <summary>
+    /// The finite ladders, straight from the registry. <c>First</c> is the
+    /// decade the first rung starts on, <c>Width</c> how many decades each rung
+    /// owns. Below the first rung the digits show raw; past the last, the
+    /// decade <c>First + Width * Rungs.Length</c> is a multiple of three by
+    /// construction, and Conway–Wechsler takes over mid-stride.
+    /// </summary>
+    private static readonly string[] IndianRungs =
+    [
+        "Thousand", "Lakh", "Crore", "Arab", "Kharab", "Neel", "Padma",
+        "Shankh", "Mahashankh",
+    ];
+
+    private static readonly string[] MyriadRungs =
+    [
+        "Man", "Oku", "Chou", "Kei", "Gai", "Jo", "Jou", "Kou", "Kan", "Sei",
+        "Sai", "Goku", "Gougasha", "Asougi", "Nayuta", "Fukashigi",
+        "Muryoutaisuu",
+    ];
+
+    private static readonly string[] SiRungs =
+    [
+        "Kilo", "Mega", "Giga", "Tera", "Peta", "Exa", "Zetta", "Yotta",
+        "Ronna", "Quetta",
+    ];
+
+    private static (int First, int Width, string[] Rungs) Ladder(Notation notation) => notation switch
+    {
+        Notation.Indian => (3, 2, IndianRungs),
+        Notation.Myriad => (4, 4, MyriadRungs),
+        Notation.Si => (3, 3, SiRungs),
+        _ => (0, 0, []),
+    };
+
     // Names change once every three decades — tens of minutes of play — while
     // this is asked sixty times a second. One slot is all the cache it needs.
     private static int _lastTier = -1;
+    private static Notation _lastNotation = Notation.Short;
     private static string _lastName = string.Empty;
 
     /// <summary>
@@ -162,8 +246,17 @@ internal static class Naming
         Math.Max(FewestFigures, (int)(Trustworthy / Math.Log10(radix)));
 
     public static (string Mantissa, string Magnitude) Summarise(
-        BigInteger value, int figures, int radix = 10)
+        BigInteger value, int figures, int radix = 10,
+        Notation notation = Notation.Short)
     {
+        // The naming systems are creatures of base ten; any other radix reads
+        // its own digits through the borrowed short-scale ladder, as the Hex
+        // skin always has.
+        if (radix != 10)
+        {
+            notation = Notation.Short;
+        }
+
         // A tier is three digits, whatever a digit happens to be worth: a
         // thousand in base ten, and 1000 hex — four thousand and ninety six — in
         // base sixteen. Keeping the grouping and borrowing the names is what
@@ -182,6 +275,69 @@ internal static class Naming
         // directly. BigInteger offers no such thing, and this costs one double
         // division on a value that is already an approximation.
         var log = BigInteger.Log10(value) / Math.Log10(radix);
+
+        // Named beats generated: while the number sits inside a named point's
+        // three decades, the name replaces the tier the ladder would have
+        // offered. On the way out — including the rounding hair before the
+        // boundary, which would otherwise read "1000 Googol" — the point hands
+        // back to the ladder at its own upper edge.
+        if (radix == 10)
+        {
+            foreach (var (exponent, name) in Named)
+            {
+                // The log of an exact power lands a float-hair either side of
+                // the integer, so the doorstep gets the same forgiveness the
+                // ladder's promotion rule gives its own boundaries. A billionth
+                // of a decade is far below anything the display can show.
+                if (log < exponent - 1e-9 || log >= exponent + 3)
+                {
+                    continue;
+                }
+                log = Math.Max(log, exponent);
+                var inside = Math.Pow(10, log - exponent);
+                if (inside < (double)group - 0.5 * Math.Pow(10, 3 - figures))
+                {
+                    return (Compose(inside, figures, 10), name.ToUpperInvariant());
+                }
+                log = exponent + 3;
+                break;
+            }
+        }
+
+        // A finite ladder owns the decades its tradition named. Below its first
+        // rung the digits show raw — the myriad system genuinely has no word
+        // before 10^4 — and past its last the generic tier machinery below
+        // takes over, landing exactly on a tier start.
+        var (first, width, rungs) = Ladder(notation);
+        if (rungs.Length > 0)
+        {
+            // The same doorstep forgiveness the named points get: the log of an
+            // exact power lands a float-hair below the integer, and without it
+            // a fresh thousand reads as raw digits instead of a kilo.
+            var decade = (int)Math.Floor(log + 1e-9);
+            if (decade < first)
+            {
+                return (Digits(value, 10), string.Empty);
+            }
+            var rung = (decade - first) / width;
+            if (rung < rungs.Length)
+            {
+                var inside = Math.Pow(10, log - (first + rung * width));
+                var top = Math.Pow(10, width);
+                if (inside >= top - 0.5 * Math.Pow(10, width - figures))
+                {
+                    inside /= top;
+                    rung++;
+                }
+                if (rung < rungs.Length)
+                {
+                    return (Compose(inside, figures, 10), rungs[rung].ToUpperInvariant());
+                }
+                // Promoted off the top of the ladder: hand over at its edge.
+                log = first + rungs.Length * width;
+            }
+        }
+
         var digits = (int)Math.Floor(log) + 1;
         var tier = (digits - 1) / 3;
         var scaled = Math.Pow(radix, log - tier * 3);
@@ -199,13 +355,23 @@ internal static class Naming
             tier++;
         }
 
-        // The integer part takes what it needs and the fraction gets the rest,
-        // so what stays constant is the count of significant figures rather than
-        // the width of the string.
-        var integerDigits = scaled >= radix * radix ? 3 : scaled >= radix ? 2 : 1;
-        var mantissa = Fixed(scaled, Math.Max(0, figures - integerDigits), radix);
+        return (Compose(scaled, figures, radix), TierName(tier, notation).ToUpperInvariant());
+    }
 
-        return (mantissa, Tier(tier).ToUpperInvariant());
+    /// <summary>
+    /// The mantissa string. The integer part takes what it needs and the
+    /// fraction gets the rest, so what stays constant is the count of
+    /// significant figures rather than the width of the string.
+    /// </summary>
+    private static string Compose(double scaled, int figures, int radix)
+    {
+        // Up to four: the myriad ladder's rungs are four decades wide, so its
+        // mantissa runs 1 to 9999 where every other system stops at 999.
+        var integerDigits =
+            scaled >= (double)radix * radix * radix ? 4 :
+            scaled >= radix * radix ? 3 :
+            scaled >= radix ? 2 : 1;
+        return Fixed(scaled, Math.Max(0, figures - integerDigits), radix);
     }
 
     /// <summary>Digit characters, least significant value first. Up to base sixteen.</summary>
@@ -348,23 +514,47 @@ internal static class Naming
         return text.ToString();
     }
 
-    /// <summary>The name of a power of a thousand. Tier 0 is unnamed.</summary>
-    public static string Tier(int tier)
+    /// <summary>The name of a power of a thousand, short scale. Tier 0 is unnamed.</summary>
+    public static string Tier(int tier) => TierName(tier, Notation.Short);
+
+    /// <summary>
+    /// The name of a power of a thousand in the given notation's generated
+    /// ladder — short-scale Conway–Wechsler, or its long-scale reading, which
+    /// interleaves the same names with their <i>-illiard</i> forms: tier 3 is
+    /// milliard, tier 4 is billion, so the long-scale billion is 10^12 exactly
+    /// as the continent insists.
+    /// </summary>
+    internal static string TierName(int tier, Notation notation)
     {
-        if (tier == _lastTier)
+        // The ladder notations fall back to short-scale names past their last
+        // rung; only Long actually names tiers differently.
+        var lane = notation == Notation.Long ? Notation.Long : Notation.Short;
+        if (tier == _lastTier && lane == _lastNotation)
         {
             return _lastName;
         }
 
         _lastTier = tier;
+        _lastNotation = lane;
         _lastName = tier switch
         {
             <= 0 => string.Empty,
             1 => "Thousand",
+            _ when lane == Notation.Long && tier % 2 == 1 =>
+                Capitalise(Zilliard(tier / 2)),
+            _ when lane == Notation.Long =>
+                Capitalise(Zillion(tier / 2)),
             _ => Capitalise(Zillion(tier - 1)),
         };
         return _lastName;
     }
+
+    /// <summary>
+    /// The <paramref name="z"/>th zilliard: the zillion with its tail bent —
+    /// milliard, billiard, trestrigintilliard. Every zillion ends in
+    /// <c>on</c>, so the swap is mechanical.
+    /// </summary>
+    private static string Zilliard(int z) => Zillion(z)[..^2] + "ard";
 
     /// <summary>The name of the <paramref name="z"/>th zillion.</summary>
     private static string Zillion(int z)
