@@ -1750,13 +1750,17 @@ public partial class MainWindow : Window
         var ready = _progress.Ready(Value);
 
         // The entry says what it will do, not what it is called, because it is
-        // one click from doing it. While the number is still short of the
-        // threshold it names the goal instead — for someone who has prestiged
-        // before, the dimmed entry is the only place the game says what the
-        // next one is waiting for.
+        // one click from doing it. While the number is short of the threshold
+        // it states what has been reached instead — the star reflects standing,
+        // not the distance to the next one. Only a player who has never
+        // prestiged sees the goal named, because for them there is no standing
+        // to state and this dimmed entry is the only place the game says what
+        // the first prestige is waiting for.
         _prestigeItem.IsEnabled = ready;
         _prestigeItem.Header = !ready
-            ? $"Prestige — at {_progress.ThresholdName}"
+            ? _progress.Prestiges > 0
+                ? $"You've reached Prestige {_progress.Prestiges}"
+                : $"Prestige — at {_progress.ThresholdName}"
             : locked > 0
                 ? "Reset the number to 1, unlock a skin"
                 : "Reset the number to 1, bank an unlock";
