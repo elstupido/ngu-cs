@@ -1691,6 +1691,16 @@ public partial class MainWindow : Window
                 ? Visibility.Visible
                 : Visibility.Collapsed;
         }
+
+        if (_powderControlItem is not null)
+        {
+            _powderControlItem.Visibility = _powder is { Ready: true }
+                ? Visibility.Visible
+                : Visibility.Collapsed;
+            _powderControlItem.Header = _powder is { Controlling: true }
+                ? "Stop controlling the powder"
+                : "Control the powder";
+        }
     }
 
     /// <summary>The scenario gallery, on what the manifest listed.</summary>
@@ -1717,6 +1727,74 @@ public partial class MainWindow : Window
             Owner = this,
         };
         gallery.ShowDialog();
+    }
+
+    /// <summary>
+    /// Stand the number back while somebody is using the powder.
+    /// </summary>
+    /// <remarks>
+    /// <para>The Powder Toy's interface puts its element menu down the right
+    /// edge and its tools along the bottom, and the number is a wall across the
+    /// middle of both. Left as it is, control mode is a game you cannot see the
+    /// controls of.</para>
+    ///
+    /// <para>So the number fades rather than leaves. Taking it off screen
+    /// entirely was the other option and it is the wrong one: this is a game
+    /// about a number, the number is still counting, and a player who has
+    /// picked up the brush for a minute should still be able to see it go up.
+    /// Dimmed, it reads as the backdrop it has temporarily become.</para>
+    ///
+    /// <para>Hit testing goes with it, so every click reaches the powder rather
+    /// than landing on a glyph on the way.</para>
+    /// </remarks>
+    private void PowderDress()
+    {
+        var controlling = _powder is { Controlling: true };
+        var ink = controlling ? 0.16 : 1.0;
+
+        DigitsBox.Opacity = ink;
+        MagnitudeBox.Opacity = ink;
+        DigitsBox.IsHitTestVisible = !controlling;
+        MagnitudeBox.IsHitTestVisible = !controlling;
+    }
+
+    /// <summary>The keyboard, while the powder has it.</summary>
+    /// <remarks>
+    /// Preview rather than the bubbling event, because the widget's own
+    /// shortcuts would otherwise get first refusal on keys the interface wants
+    /// — and it wants most of the alphabet. Nothing is forwarded unless the
+    /// powder is actually being controlled, so the widget keeps every key it
+    /// ever had the rest of the time.
+    /// </remarks>
+    protected override void OnPreviewKeyDown(KeyEventArgs e)
+    {
+        if (_powder is { Controlling: true } powder && powder.Typed(e.Key, true))
+        {
+            e.Handled = true;
+            return;
+        }
+        base.OnPreviewKeyDown(e);
+    }
+
+    protected override void OnPreviewKeyUp(KeyEventArgs e)
+    {
+        if (_powder is { Controlling: true } powder && powder.Typed(e.Key, false))
+        {
+            e.Handled = true;
+            return;
+        }
+        base.OnPreviewKeyUp(e);
+    }
+
+    /// <summary>Typed text, for the interface's own search and name boxes.</summary>
+    protected override void OnPreviewTextInput(TextCompositionEventArgs e)
+    {
+        if (_powder is { Controlling: true } powder && powder.Wrote(e.Text))
+        {
+            e.Handled = true;
+            return;
+        }
+        base.OnPreviewTextInput(e);
     }
 
     /// <summary>Put the powder on, or take it off.</summary>
@@ -1746,6 +1824,7 @@ public partial class MainWindow : Window
             _powder?.Stop();
             _powder = null;
             PowderBox.Visibility = Visibility.Collapsed;
+            PowderDress();
             ApplyMode();
             SaveInBackground();
             return;
@@ -1777,7 +1856,9 @@ public partial class MainWindow : Window
             return;
         }
 
+        powder.Changed += (_, _) => Dispatcher.Invoke(PowderDress);
         _powder = powder;
+        PowderDress();
         ApplyMode();
         SaveInBackground();
     }
@@ -2748,9 +2829,17 @@ public partial class MainWindow : Window
         };
         _powderScenesItem.Click += (_, _) => OpenPowderScenes();
 
+        // Hand the brush over, and take it back. This entry is the only way
+        // out of control mode, which is why a plain right-click is never
+        // forwarded to the powder however it is being used: the door has to
+        // still be there whatever tool is selected.
+        _powderControlItem = new MenuItem { Style = (Style)Resources["Row"] };
+        _powderControlItem.Click += (_, _) => _powder?.Control(_powder is { Controlling: false });
+
         _visMenu = new ContextMenu { Style = (Style)Resources["Slab"] };
         _visMenu.Items.Add(_visItem);
         _visMenu.Items.Add(_powderItem);
+        _visMenu.Items.Add(_powderControlItem);
         _visMenu.Items.Add(_powderScenesItem);
 
         // Everything that depends on the current settings is brought up to
@@ -2773,6 +2862,7 @@ public partial class MainWindow : Window
     private MenuItem? _visItem;
     private MenuItem? _powderItem;
     private MenuItem? _powderScenesItem;
+    private MenuItem? _powderControlItem;
 
     /// <summary>The star's popup, and the entries in it.</summary>
     private ContextMenu? _starMenu;

@@ -46,3 +46,10 @@ art/sources/
 # A 2.4 MB binary rebuilt from somebody else's source has no business in this
 # history, and the patch that produces it is 111 lines and is tracked.
 Assets/Powder/ngupowder.dll
+
+# The Powder Toy's preferences, written by the interface in control mode.
+# It belongs beside the save under LocalAppData and ngu_powder_data_dir puts
+# it there — but a run that forgets to call that drops one in the working
+# directory, and that must never be a commit.
+powder.pref
+stamps/

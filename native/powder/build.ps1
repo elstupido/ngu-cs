@@ -70,16 +70,20 @@ Write-Host 'applying the ngu build patch' -ForegroundColor Cyan
 git -C $src apply --verbose (Join-Path $PSScriptRoot 'tpt-build.patch')
 if ($LASTEXITCODE) { throw 'tpt-build.patch did not apply — has the pinned commit moved?' }
 
-Copy-Item (Join-Path $PSScriptRoot 'NguPowder.cpp') (Join-Path $src 'src\NguPowder.cpp') -Force
+foreach ($f in 'NguPowder.cpp', 'NguPlatform.cpp') {
+    Copy-Item (Join-Path $PSScriptRoot $f) (Join-Path $src "src\$f") -Force
+}
 
-# build_powder=false            no game, no window, no GUI
+# build_powder=false            upstream's SDL frontend is not built
 # lua=none / http=false         no scripting engine, no libcurl, no network
+# can_install=no                no "install The Powder Toy?" prompt on first run
 # static=prebuilt               upstream's own dependency bundle, so no vcpkg
 $setup = @(
     'meson setup build --buildtype=release',
     '-Dstatic=prebuilt',
     '-Dbuild_powder=false',
     '-Dbuild_ngupowder=true',
+    '-Dcan_install=no',
     '-Dhttp=false',
     '-Dlua=none'
 ) -join ' '
@@ -87,7 +91,7 @@ $setup = @(
 Write-Host 'configuring' -ForegroundColor Cyan
 $build = Join-Path $src 'build'
 $cmd = if (Test-Path $build) {
-    'meson configure build -Dbuild_ngupowder=true'
+    'meson configure build -Dbuild_ngupowder=true -Dcan_install=no'
 } else { $setup }
 
 & cmd.exe /c "call `"$vcvars`" >nul && cd /d `"$src`" && $cmd && ninja -C build ngupowder.dll"
