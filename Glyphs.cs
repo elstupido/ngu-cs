@@ -34,15 +34,6 @@ internal sealed class Glyphs(Panel host)
         /// <summary>This glyph's own shader, once the beat has asked for one.</summary>
         public Surge? Shader;
 
-        /// <summary>
-        /// The field's pixels, reused. Read only on a beat, to seed the pond
-        /// along this digit's outline.
-        /// </summary>
-        public byte[]? Outline;
-
-        /// <summary>The field this glyph is currently showing, if any.</summary>
-        public BitmapSource? Field;
-
         public required ScaleTransform Scale;
         public required TranslateTransform Offset;
 
@@ -221,10 +212,8 @@ internal sealed class Glyphs(Panel host)
 
 
     /// <summary>Point this glyph's shader at the beat, or take it off.</summary>
-    private void Dress(Glyph glyph, ImageSource? field)
+    private void Dress(Glyph glyph)
     {
-        glyph.Field = field as BitmapSource;
-
         if (Beat is not { } beat)
         {
             // An Effect makes WPF render the glyph to an offscreen surface every
@@ -247,70 +236,20 @@ internal sealed class Glyphs(Panel host)
         glyph.Shader.Lift = beat.Lift;
         glyph.Shader.Core = beat.Core;
         glyph.Shader.Tint = beat.Tint;
+        glyph.Shader.Level = beat.Level;
 
-        // In texture coordinates over the picture's own rectangle, so the rim is
-        // the same width on screen however the Viewbox has scaled it.
+        // In texture coordinates over the picture's own rectangle, so the line
+        // is the same width on screen however the Viewbox has scaled it.
         var w = Math.Max(1, glyph.Picture.ActualWidth);
         var h = Math.Max(1, glyph.Picture.ActualHeight);
-        glyph.Shader.Reach = new Point(beat.Reach / w, beat.Reach / h);
-    }
 
-    /// <summary>
-    /// Drop each digit's outline into the pond, wherever that digit currently
-    /// is on the widget.
-    /// </summary>
-    /// <remarks>
-    /// The positions are asked for fresh rather than remembered. The digits sit
-    /// in a Viewbox, so they move whenever the window is resized, whenever the
-    /// number gains a figure, and whenever a skin with different proportions is
-    /// worn -- and a stone dropped where a digit used to be is a ripple coming
-    /// out of nowhere.
-    /// </remarks>
-    /// <param name="pond">The water.</param>
-    /// <param name="surface">The element the pond's coordinates belong to.</param>
-    /// <param name="strength">How hard the beat hit.</param>
-    public void Stones(Pond pond, Visual surface, double strength)
-    {
-        if (!pond.Ready || strength <= 0)
-        {
-            return;
-        }
-
-        foreach (var glyph in _pool)
-        {
-            if (glyph.Field is not { } field
-                || glyph.Picture.Visibility != Visibility.Visible
-                || glyph.Picture.ActualWidth < 1)
-            {
-                continue;
-            }
-
-            Rect where;
-            try
-            {
-                where = glyph.Picture
-                    .TransformToAncestor(surface)
-                    .TransformBounds(new Rect(glyph.Picture.RenderSize));
-            }
-            catch (InvalidOperationException)
-            {
-                // Not laid out under that ancestor yet -- first frame after a
-                // skin change or a resize. It will be next frame.
-                continue;
-            }
-
-            var stride = field.PixelWidth;
-            var rows = field.PixelHeight;
-            var wanted = stride * rows;
-
-            if (glyph.Outline is null || glyph.Outline.Length < wanted)
-            {
-                glyph.Outline = new byte[wanted];
-            }
-
-            field.CopyPixels(glyph.Outline, stride, 0);
-            pond.Drop(where, glyph.Outline, stride, rows, strength);
-        }
+        // The reach is the ruler the shader measures the art's edge with, so
+        // the distance it works out comes back in reach-steps rather than in
+        // pixels. The wanted line width is in pixels, so the conversion happens
+        // here -- the same arithmetic either way, somewhere it can be read.
+        var reach = Math.Max(0.1, beat.Reach);
+        glyph.Shader.Reach = new Point(reach / w, reach / h);
+        glyph.Shader.Pen = beat.Stroke / reach;
     }
 
     /// <summary>
@@ -353,13 +292,13 @@ internal sealed class Glyphs(Panel host)
             // the decimal point has no art and stays as type, which is why both
             // live in the cell rather than one replacing the other.
             var character = glyph.Block.Text.Length == 1 ? glyph.Block.Text[0] : ' ';
-            var cel = Film.Cell(glyph.Previous, character, glyph.Age, glyph.Interval);
-            if (cel.Picture is not null)
+            var picture = Film.Frame(glyph.Previous, character, glyph.Age, glyph.Interval);
+            if (picture is not null)
             {
-                glyph.Picture.Source = cel.Picture;
+                glyph.Picture.Source = picture;
                 glyph.Picture.Visibility = Visibility.Visible;
                 glyph.Block.Visibility = Visibility.Hidden;
-                Dress(glyph, cel.Field);
+                Dress(glyph);
                 continue;
             }
 
