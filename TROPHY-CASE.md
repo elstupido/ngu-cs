@@ -2,17 +2,26 @@
 
 > **2026-08-20, late: the first art generation was thrown away entirely —
 > the code survived it.** The window, the menu row, the manifest shape and
-> the patch-compositing model are right and stay: compositing is the way.
-> What killed the art was provenance. There was never one canonical
-> **anchor** that every stage answered to — each model conditioned on the
-> previous model's output, every output drifted a little (ChatGPT recomposes
-> its input, H3 recomposes trophy-against-alcove even under a static-camera
-> clause), and the drift compounded until every patch was a registration
-> fight against sources that kept moving. The rule for the next pass:
-> **establish the anchor first, feed the anchor itself forward into every
-> model, and snap every output back into anchor coordinates before the next
-> stage is allowed to consume it.** Drift is caught at the hop where it
-> happened, never inherited.
+> the patch-compositing model are right and stay: compositing is the way,
+> and compositing was never the problem.
+>
+> **The mistake was starting with a model at all.** The ground truth of
+> everything was ChatGPT's hero render — a model's invention. We had
+> authored geometry before that (the 3D sketch: exact alcove boxes, a
+> chosen camera, an approved packing) and abandoned it the moment the
+> generated cabinet looked handsome. From then on, "where is anything" was
+> only answerable by measuring a hallucination, and every registration
+> fight of the night was surveying work inside someone else's dream.
+>
+> **The rule: start from an authored anchor and feed it forward.** The
+> anchor is ours — a render of our own geometry, boxes known a priori
+> because we placed them. Every model in the chain is handed the anchor
+> (or an anchor-crop) and asked to add *material* to it — walnut, brass,
+> gold, motion — never to invent geometry, because geometry is settled
+> before any model is involved. Coordinates flow forward from the anchor
+> and are never recovered afterward; nothing needs snapping back because
+> nothing was ever free to move. Compositing over authored coordinates is
+> trivial. Compositing over discovered coordinates is what this night was.
 
 The case for the game's "moment" numbers: a shadow-box cabinet shaped as the
 game's icon, a giant **42**, whose stroke interiors hold recessed alcoves.
