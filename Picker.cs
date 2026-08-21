@@ -135,7 +135,10 @@ internal sealed class Picker : Window
 
             Acrylic.ExtendFrame(this);
             Acrylic.RoundCorners(this);
-            Acrylic.Apply(this, SlabTint);
+            // Frosted regardless of what the widget is wearing: the gallery is a
+            // chooser full of small artwork, and a see-through one puts the
+            // desktop through every thumbnail.
+            Acrylic.Apply(this, Glass.Acrylic, SlabTint);
         };
 
         Loaded += (_, _) =>

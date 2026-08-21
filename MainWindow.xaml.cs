@@ -92,6 +92,17 @@ public partial class MainWindow : Window
     /// </summary>
     private Notation _notation = Notation.Short;
 
+    /// <summary>
+    /// What the window is made of, from clear through to solid.
+    /// </summary>
+    /// <remarks>
+    /// A player choice like the notation, and the only one that changes what the
+    /// widget is rather than what it says. Clear by default: this is a thing
+    /// that lives on a desktop all day, and the least it can do while it is not
+    /// being looked at is not be in the way.
+    /// </remarks>
+    private Glass _glass = Glass.Off;
+
     /// <summary>Skins owned, prestiges counted, unlocks banked.</summary>
     private Progression _progress = Progression.Restore(null, null);
 
@@ -348,7 +359,7 @@ public partial class MainWindow : Window
     {
         // The colours land immediately — tint, chrome, flare — so the switch is
         // felt on the click rather than whenever the art happens to arrive.
-        Acrylic.Apply(this, _palette.Tint);
+        Acrylic.Apply(this, _glass, _palette.Tint);
         Magnitude.Foreground = new SolidColorBrush(_palette.Magnitude);
         CloseButton.Foreground = new SolidColorBrush(_palette.Chrome);
         ClockButton.Foreground = new SolidColorBrush(_palette.Chrome);
@@ -359,6 +370,7 @@ public partial class MainWindow : Window
         SkinMark.Stroke = new SolidColorBrush(_palette.Chrome);
         DifficultyMark.Stroke = new SolidColorBrush(_palette.Chrome);
         NotationMark.Foreground = new SolidColorBrush(_palette.Chrome);
+        GlassMark.Stroke = new SolidColorBrush(_palette.Chrome);
         _flare.Color = _palette.Rollover;
         Wave.Dress(_palette);
 
@@ -532,6 +544,7 @@ public partial class MainWindow : Window
         Skin = _palette.Name,
         Difficulty = _difficulty.Name,
         Notation = _notation.ToString(),
+        Glass = _glass.ToString(),
         Prestiges = _progress.Prestiges,
         Credits = _progress.Credits,
         Unlocked = _progress.UnlockedNames,
@@ -606,6 +619,11 @@ public partial class MainWindow : Window
         if (Enum.TryParse<Notation>(save.Notation, out var notation))
         {
             _notation = notation;
+        }
+
+        if (Enum.TryParse<Glass>(save.Glass, out var glass))
+        {
+            _glass = glass;
         }
 
         // After the skin is settled, because "whatever you were wearing stays
@@ -2000,6 +2018,33 @@ public partial class MainWindow : Window
             _notationMenu.Items.Add(item);
         }
 
+        // What the window is made of. Ordered by how much gets through rather
+        // than by the enum, whose numbering is Windows' and runs clear, solid,
+        // tinted — an order nobody reading a menu would choose.
+        _glassMenu = new ContextMenu { Style = (Style)Resources["Slab"] };
+        foreach (var glass in GlassOrder)
+        {
+            var item = new MenuItem
+            {
+                Header = Label(glass),
+                Tag = glass,
+                IsCheckable = true,
+                Style = (Style)Resources["Row"],
+            };
+            item.Click += (_, _) =>
+            {
+                _glass = glass;
+
+                // Straight to the compositor rather than through ApplyPalette:
+                // the material is one call, and the rest of that method is the
+                // skin's colours and an art load that has not changed.
+                Acrylic.Apply(this, _glass, _palette.Tint);
+                RefreshMenu();
+                SaveInBackground();
+            };
+            _glassMenu.Items.Add(item);
+        }
+
         // Prestige, and the unlock it pays for — hung off the corner star.
         // See OnPrestigeMark.
         _prestigeItem = new MenuItem { Style = (Style)Resources["Row"] };
@@ -2023,13 +2068,15 @@ public partial class MainWindow : Window
         // menus are the only things that read it.
         _difficultyMenu.Opened += (_, _) => RefreshMenu();
         _notationMenu.Opened += (_, _) => RefreshMenu();
+        _glassMenu.Opened += (_, _) => RefreshMenu();
 
         RefreshMenu();
     }
 
-    /// <summary>The dropdowns the difficulty and notation icons open.</summary>
+    /// <summary>The dropdowns the difficulty, notation and glass icons open.</summary>
     private ContextMenu? _difficultyMenu;
     private ContextMenu? _notationMenu;
+    private ContextMenu? _glassMenu;
 
     /// <summary>The star's popup, and the entries in it.</summary>
     private ContextMenu? _starMenu;
@@ -2073,13 +2120,16 @@ public partial class MainWindow : Window
     private void OnNotationIcon(object sender, MouseButtonEventArgs e) =>
         OpenUnder(_notationMenu, sender, e);
 
+    private void OnGlassIcon(object sender, MouseButtonEventArgs e) =>
+        OpenUnder(_glassMenu, sender, e);
+
     /// <summary>
     /// Bring the dropdowns up to date: tick the difficulty and the notation
     /// currently in force.
     /// </summary>
     private void RefreshMenu()
     {
-        if (_difficultyMenu is null || _notationMenu is null)
+        if (_difficultyMenu is null || _notationMenu is null || _glassMenu is null)
         {
             return;
         }
@@ -2093,7 +2143,26 @@ public partial class MainWindow : Window
         {
             item.IsChecked = item.Tag is Notation notation && notation == _notation;
         }
+
+        foreach (MenuItem item in _glassMenu.Items)
+        {
+            item.IsChecked = item.Tag is Glass glass && glass == _glass;
+        }
     }
+
+    /// <summary>
+    /// The materials in the order the menu offers them: how much of the desktop
+    /// survives, most to least.
+    /// </summary>
+    /// <remarks>
+    /// Not <c>Enum.GetValues</c>, unlike the notation menu. The numbering
+    /// belongs to Windows' <c>ACCENT_STATE</c> and puts solid second, between
+    /// clear and tinted, which is the one order a list of these could not be in.
+    /// The cost of writing it out is that a new material has to be added twice;
+    /// there will not be a new material, since there are only the five.
+    /// </remarks>
+    private static readonly Glass[] GlassOrder =
+        [Glass.Off, Glass.Sheet, Glass.Blur, Glass.Acrylic, Glass.Solid];
 
     /// <summary>What a notation is called in the menu.</summary>
     /// <remarks>
@@ -2108,6 +2177,23 @@ public partial class MainWindow : Window
         Notation.Myriad => "Myriad",
         Notation.Si => "SI prefixes",
         _ => notation.ToString(),
+    };
+
+    /// <summary>What a material is called in the menu.</summary>
+    /// <remarks>
+    /// Named for the look rather than for the mechanism: nobody choosing how
+    /// their widget sits on the desktop is thinking about accent states, and
+    /// "Clear" is what <see cref="Glass.Off"/> does — the enum name is about
+    /// there being no material, which is a fact about the compositor.
+    /// </remarks>
+    private static string Label(Glass glass) => glass switch
+    {
+        Glass.Off => "Clear",
+        Glass.Sheet => "Tinted",
+        Glass.Blur => "Blurred",
+        Glass.Acrylic => "Frosted",
+        Glass.Solid => "Solid",
+        _ => glass.ToString(),
     };
 
     /// <summary>

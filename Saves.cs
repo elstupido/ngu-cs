@@ -94,6 +94,17 @@ internal sealed record Save
     /// </remarks>
     public bool Clock { get; init; }
 
+    /// <summary>
+    /// What the window was left made of — a <see cref="Ngu.Glass"/> name.
+    /// </summary>
+    /// <remarks>
+    /// Absent from an older save, and an unparseable name reads the same way:
+    /// whatever the field is initialised to. That default is the shipped look,
+    /// so a save from before the window could be changed opens the way it
+    /// always did.
+    /// </remarks>
+    public string Glass { get; init; } = "";
+
     /// <summary>Whether the widget was left showing the audio scope.</summary>
     /// <remarks>
     /// As with the clock above, and mutually exclusive with it. Absent from an
