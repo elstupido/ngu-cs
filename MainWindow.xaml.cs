@@ -670,6 +670,21 @@ public partial class MainWindow : Window
         SaveInBackground();
     }
 
+    /// <summary>Open the trophy case on the current high-water mark.</summary>
+    /// <remarks>
+    /// Nothing to spend and nothing to choose — the case is a room, not a
+    /// shop, which is why nothing comes back from it. HighWater at the door,
+    /// so a trophy earned this session is on display this session.
+    /// </remarks>
+    private void OpenCase()
+    {
+        var trophies = new Case(HighWater())
+        {
+            Owner = this,
+        };
+        trophies.ShowDialog();
+    }
+
     // ========================================================================
     //  Steam
     // ========================================================================
@@ -1603,6 +1618,7 @@ public partial class MainWindow : Window
         // it at all. See Picker, which shows the art and is the same window the
         // prestige reward opens.
         SkinItem.Click += (_, _) => OpenPicker();
+        CaseItem.Click += (_, _) => OpenCase();
 
         foreach (var difficulty in Difficulty.All)
         {
@@ -1666,6 +1682,11 @@ public partial class MainWindow : Window
         // column of skins was most often opened to answer. Answering it here
         // costs a string and saves a trip into the gallery.
         SkinItem.Header = $"Skin — {_palette.Name}";
+
+        // The case row carries its score the same way. HighWater rather than
+        // the stored field, so a number that crossed a threshold since the
+        // last save still counts its trophy.
+        CaseItem.Header = $"Trophy case — {Case.Earned(HighWater())} of {Case.All.Count}";
 
         for (var i = 0; i < DifficultyMenu.Items.Count; i++)
         {
