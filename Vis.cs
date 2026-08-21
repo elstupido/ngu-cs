@@ -244,26 +244,24 @@ internal sealed class Vis : Window
         return tile;
     }
 
-    /// <summary>Wear one, and move the highlight to it.</summary>
+    /// <summary>Wear one, and get out of the way.</summary>
     /// <remarks>
-    /// The window stays open. Picking a visualisation is browsing rather than
-    /// committing — the thing being chosen is playing in full behind this
-    /// window, so the useful gesture is to try several.
+    /// Closing on the pick rather than staying open to browse. Staying open was
+    /// the first arrangement, on the theory that the thing being chosen is
+    /// playing in full right behind this window so trying several in a row is
+    /// the useful gesture — but the window is a good few hundred pixels of slab
+    /// sitting over the very thing it is picking, so browsing in it means
+    /// browsing with most of the view covered. Picking one and being able to
+    /// see it beats picking several and seeing none.
     /// </remarks>
     private void Put(int index)
     {
-        if (index == _worn)
+        if (index != _worn)
         {
-            return;
+            _worn = index;
+            _wear(index);
         }
 
-        if (_worn >= 0 && _worn < _rows.Count)
-        {
-            _rows[_worn].Background = Brushes.Transparent;
-        }
-
-        _worn = index;
-        _rows[index].Background = Worn;
-        _wear(index);
+        Close();
     }
 }
