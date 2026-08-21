@@ -7,10 +7,11 @@ namespace Ngu;
 /// The feel of the beat surge, as numbers that can be changed while it runs.
 /// </summary>
 /// <remarks>
-/// <para>How hard a beat hits, how fast the wavefront travels, how thick it is:
-/// none of that can be decided by reasoning about it. It has to be watched
-/// against real music, changed, and watched again — and a constant in a source
-/// file makes that loop a rebuild, a relaunch, and finding the track again.</para>
+/// <para>How hard a beat hits, how fast the swell arrives, how tight the line
+/// round a digit reads: none of that can be decided by reasoning about it. It
+/// has to be watched against real music, changed, and watched again — and a
+/// constant in a source file makes that loop a rebuild, a relaunch, and finding
+/// the track again.</para>
 ///
 /// <para>So the numbers live in a text file the widget re-reads while it is
 /// running. Save the file, and the next frame is drawn with the new values.
@@ -23,9 +24,29 @@ namespace Ngu;
 /// names in advance. A missing file, a bad number, a line of nonsense: all of
 /// them fall back to the default rather than failing, because a tuning file is
 /// a scratchpad and a scratchpad that can crash the widget is useless.</para>
+///
+/// <para><b>What is not here any more.</b> Ten knobs used to sit in this file
+/// steering a pond simulated on the CPU — its damping, its wave speed, the
+/// width of the pen that drew its contours. The visualiser is MilkDrop now and
+/// brings its own hundred presets, so the water and every number that shaped it
+/// are gone. What is left is the one thing the widget still does on the beat by
+/// itself: flare its own digits.</para>
 /// </remarks>
 internal sealed class Tuning
 {
+    /// <summary>
+    /// Bumped whenever a key here changes meaning or disappears, so a file
+    /// written against an older set is replaced rather than half-read.
+    /// </summary>
+    /// <remarks>
+    /// Renaming a key is enough to make a stale value harmless — the old name
+    /// simply falls through the switch — but it is not enough to make the file
+    /// <i>useful</i>, because the new keys are still missing from it and there
+    /// is nothing on screen to say so. This rewrites it instead, keeping every
+    /// value the old file still had a say over.
+    /// </remarks>
+    private const int Format = 3;
+
     /// <summary>How hard a beat hits, scaling the whole swell.</summary>
     public double Hit { get; private set; } = 1.0;
 
@@ -34,47 +55,6 @@ internal sealed class Tuning
 
     /// <summary>Fraction of a beat period the swell takes to fall away.</summary>
     public double Fall { get; private set; } = 0.34;
-
-    /// <summary>
-    /// <summary>How much of a wave survives each simulation step.</summary>
-    /// <remarks>
-    /// The single most important number in the water. Near one the pond is
-    /// almost lossless and every front outlives the next beat, so the surface
-    /// becomes interference with no waves visible in it at all.
-    /// </remarks>
-    public double Damping { get; private set; } = 0.955;
-
-    /// <summary>How much of a wave the boundary gives back.</summary>
-    /// <remarks>
-    /// Zero is an open edge that swallows what reaches it; one is a hard wall
-    /// that sends it back to cross everything behind it. Open, because a
-    /// reflected front is the other half of why the water turns to mush.
-    /// </remarks>
-    public double Edge { get; private set; }
-
-    /// <summary>How hard the ripple's crest reads as a line.</summary>
-    /// <remarks>
-    /// The pond replaced a threshold swept through the distance field, and this
-    /// replaced the width of that threshold. A swept level had one ring, always
-    /// the same shape and always the same speed; a wave has as many as the music
-    /// puts in the water, and they cross.
-    /// </remarks>
-    public double Crest { get; private set; } = 1.0;
-
-    /// <summary>How hard the trail behind the ripple shows.</summary>
-    /// <remarks>
-    /// MilkDrop's feedback pass, which is where the depth in every visualiser
-    /// descended from it actually comes from. Zero is a bare ripple with no
-    /// memory; high is smeared soup.
-    /// </remarks>
-    public double Trail { get; private set; } = 0.5;
-
-    /// <summary>How far the trail drifts outward each frame, as a fraction.</summary>
-    /// <remarks>
-    /// MilkDrop's warp. Small: a hundredth is a slow crawl outward that reads as
-    /// the glow breathing, a tenth throws it off the glyph in a few frames.
-    /// </remarks>
-    public double Warp { get; private set; } = 0.010;
 
     /// <summary>How much bigger the digits get on the beat.</summary>
     /// <remarks>
@@ -87,7 +67,7 @@ internal sealed class Tuning
     /// value here was 0.06, reasoning that every digit swells at once so it
     /// should be far smaller than the 0.42 a single digit pops by when it
     /// changes. But 0.42 multiplies an envelope that really does reach one, and
-    /// 0.06 multiplied one that peaks near a quarter -- about a percent and a
+    /// 0.06 multiplied one that peaks near a quarter — about a percent and a
     /// half of size, which is nothing at all.</para>
     /// </remarks>
     public double Swell { get; private set; } = 0.45;
@@ -95,19 +75,33 @@ internal sealed class Tuning
     /// <summary>How much the digit's own colour lifts on the beat.</summary>
     /// <remarks>
     /// High, and it is what carries the beat. Watched against music, a hard
-    /// flash of the neon itself with a thin ring leaving it beats a soft glow
-    /// in every direction — the digit is the thing the eye is already on.
+    /// flash of the neon itself with a thin line round it beats a soft glow in
+    /// every direction — the digit is the thing the eye is already on.
     /// </remarks>
     public double Core { get; private set; } = 0.85;
 
-    /// <summary>How far the tight rim reaches past the art's edge, in pixels.</summary>
-    public double Reach { get; private set; } = 4.0;
+    /// <summary>Half the digit outline's width, in pixels.</summary>
+    public double Stroke { get; private set; } = 1.2;
+
+    /// <summary>How far apart the digit's edge is measured, in pixels.</summary>
+    /// <remarks>
+    /// The ruler, not the pen. The outline round a digit is found by asking how
+    /// fast the art's alpha is changing, and this is the distance over which
+    /// that is measured: short reads the edge exactly and picks up whatever
+    /// noise the key left behind, long steadies the line and rounds its corners.
+    /// <see cref="Stroke"/> is the width.
+    /// </remarks>
+    public double Reach { get; private set; } = 1.5;
 
     /// <summary>
-    /// Seconds between self-triggered stones, for looking at the water without
-    /// playing anything. Zero is off, which is how it ships.
+    /// Where in the art's fade from ink to nothing the digit's edge is taken to
+    /// be.
     /// </summary>
-    public double Test { get; private set; }
+    /// <remarks>
+    /// Half way, so the line straddles the edge the way a pen would. Lower walks
+    /// it out into the keyed halo, higher tucks it inside the ink.
+    /// </remarks>
+    public double Level { get; private set; } = 0.5;
 
     /// <summary>Degrees round the colour wheel per beat.</summary>
     public double Turn { get; private set; } = 10.0;
@@ -162,7 +156,10 @@ internal sealed class Tuning
             }
             _stamp = stamp;
 
-            Read();
+            if (!Read())
+            {
+                Write();
+            }
         }
         catch
         {
@@ -171,8 +168,11 @@ internal sealed class Tuning
         }
     }
 
-    private void Read()
+    /// <summary>Take the file's values, and say whether it knew this key set.</summary>
+    private bool Read()
     {
+        var current = false;
+
         foreach (var line in File.ReadAllLines(Path))
         {
             var text = line.Trim();
@@ -199,21 +199,20 @@ internal sealed class Tuning
 
             switch (key.ToLowerInvariant())
             {
+                case "format": current = (int)value == Format; break;
                 case "hit": Hit = value; break;
                 case "rise": Rise = Math.Max(0.001, value); break;
                 case "fall": Fall = Math.Max(0.01, value); break;
-                case "damping": Damping = Math.Clamp(value, 0.5, 0.9999); break;
-                case "edge": Edge = Math.Clamp(value, 0, 1); break;
-                case "crest": Crest = value; break;
-                case "trail": Trail = value; break;
-                case "warp": Warp = Math.Clamp(value, 0, 0.5); break;
-                case "core": Core = value; break;
                 case "swell": Swell = value; break;
-                case "reach": Reach = Math.Max(0, value); break;
+                case "core": Core = value; break;
+                case "stroke": Stroke = Math.Max(0, value); break;
+                case "reach": Reach = Math.Max(0.1, value); break;
+                case "level": Level = Math.Clamp(value, 0.02, 0.98); break;
                 case "turn": Turn = value; break;
-                case "test": Test = Math.Max(0, value); break;
             }
         }
+
+        return current;
     }
 
     private void Write()
@@ -230,6 +229,14 @@ internal sealed class Tuning
             # Edit and save while the widget is running; it re-reads this twice
             # a second and the next frame uses the new numbers. Delete the file
             # to get these defaults back.
+            #
+            # This is the DIGITS on the beat. What is behind them is MilkDrop,
+            # which brings its own presets -- right-click the number to choose
+            # one -- and takes nothing from here.
+
+            # Which key set this file was written for. Change it and the file is
+            # replaced with a current one.
+            format = {Format}
 
             # How hard a beat hits. 0 is off, 1 is as written, higher overdrives.
             hit = {Hit.ToString(CultureInfo.InvariantCulture)}
@@ -240,27 +247,6 @@ internal sealed class Tuning
             # Fraction of a beat for the swell to fall away.
             fall = {Fall.ToString(CultureInfo.InvariantCulture)}
 
-            # How much of a wave survives each step. The most important
-            # number here: 0.99 and up is nearly lossless, so fronts outlive the
-            # next beat and the water turns to interference. 0.92 is a short
-            # ripple that dies near the digit.
-            damping = {Damping.ToString(CultureInfo.InvariantCulture)}
-
-            # How much a wave bounces off the edge of the widget. 0 swallows it,
-            # 1 is a hard wall that sends it back through everything behind it.
-            edge = {Edge.ToString(CultureInfo.InvariantCulture)}
-
-            # How hard the ripple's crest reads as a line.
-            crest = {Crest.ToString(CultureInfo.InvariantCulture)}
-
-            # How hard the trail behind it shows. This is the feedback pass:
-            # 0 is a bare ripple with no memory, high is smeared soup.
-            trail = {Trail.ToString(CultureInfo.InvariantCulture)}
-
-            # How far the trail drifts outward per frame, as a fraction of the
-            # pond. 0.01 crawls; 0.1 throws it off the glyph in a few frames.
-            warp = {Warp.ToString(CultureInfo.InvariantCulture)}
-
             # How much bigger the digits get on the beat. It multiplies the
             # swell envelope, which peaks well under 1 and is already scaled by
             # hit -- so roughly half this number is the size change you see.
@@ -269,14 +255,18 @@ internal sealed class Tuning
             # How much the digit's own colour lifts on the beat.
             core = {Core.ToString(CultureInfo.InvariantCulture)}
 
-            # How far the tight rim reaches past the art's edge, in pixels.
-            # This one is capped by the shader's eight taps -- past about 6 it
-            # straddles thin strokes and breaks up.
+            # Half the width of the line drawn round each digit, in pixels.
+            stroke = {Stroke.ToString(CultureInfo.InvariantCulture)}
+
+            # How far apart that digit's edge is measured, in pixels. The ruler,
+            # not the pen: short is exact and picks up key noise, long steadies
+            # the line and rounds its corners.
             reach = {Reach.ToString(CultureInfo.InvariantCulture)}
 
-            # Seconds between self-triggered stones, for looking at the water
-            # with nothing playing. 0 is off.
-            test = {Test.ToString(CultureInfo.InvariantCulture)}
+            # Where in the art's fade from ink to nothing the digit's edge is
+            # taken to be. 0.5 straddles it; lower walks the line out into the
+            # halo, higher tucks it inside the ink.
+            level = {Level.ToString(CultureInfo.InvariantCulture)}
 
             # Degrees round the colour wheel per beat. 0 holds the skin's accent.
             turn = {Turn.ToString(CultureInfo.InvariantCulture)}

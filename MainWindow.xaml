@@ -183,27 +183,20 @@
         </Grid.RowDefinitions>
 
         <!--
-            The water.
+            Where the visualiser goes.
 
-            One pond behind the whole number, spanning both rows and the full
-            width: every digit drops a stone into it and the ripples cross the
-            gaps between them. It has to be its own layer, because the digits
-            are separate images with nothing between them, and a ripple travelling
-            through that gap would have no surface to appear on.
+            Empty until somebody asks for it. Milk builds a browser into this
+            panel when the mode comes on and tears the whole thing down when it
+            goes off, so a widget that is only counting carries none of it.
 
-            First in the Body, so everything else draws over it. Its pixels are
-            not a picture but Pond's simulation, and Ripples turns them into
-            light; it is transparent wherever the water is still, so the acrylic
-            comes through untouched between beats.
-
-            Stretch=Fill rather than Uniform: the pond is fitted to the widget's
-            shape already, and letterboxing it would leave bands where ripples
-            simply stop.
+            First in the Body and spanning both rows, so it fills the widget and
+            everything else draws over it. That "everything else draws over it"
+            is not free with a browser in the tree: see Milk, which uses the
+            composition control precisely so the number stays in front.
         -->
-        <Image x:Name="WaterBox" Grid.Row="0" Grid.RowSpan="2"
-               Stretch="Fill"
-               IsHitTestVisible="False"
-               Visibility="Collapsed" />
+        <Grid x:Name="MilkBox" Grid.Row="0" Grid.RowSpan="2"
+              IsHitTestVisible="False"
+              Visibility="Collapsed" />
 
         <!--
             The number, as large as it will go.

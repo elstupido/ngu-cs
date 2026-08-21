@@ -140,6 +140,48 @@ internal sealed class Listen : IDisposable
     private bool Quiet => Environment.TickCount64 - Volatile.Read(ref _arrived) > QuietMs;
 
     /// <summary>
+    /// Fill <paramref name="into"/> with the newest samples, exactly as they
+    /// came off the endpoint.
+    /// </summary>
+    /// <remarks>
+    /// <para>A third reader on the same ring, and the plainest of them. Trace
+    /// hunts a zero crossing and applies a gain envelope, because it is drawing
+    /// an oscilloscope and both of those are what stop the picture sliding
+    /// about. Harvest keeps a cursor and resamples, because the beat tracker is
+    /// integrating over time and cannot miss any. This one wants neither: it
+    /// hands the newest window to a visualiser that does its own windowing,
+    /// its own FFT and its own gain, and every kindness done to the samples
+    /// here would be something it has to undo.</para>
+    ///
+    /// <para>Untouched also means unscaled. Quiet music should look quiet.</para>
+    /// </remarks>
+    /// <returns>How many samples were written, 0 if there is nothing playing.</returns>
+    public int Newest(Span<float> into)
+    {
+        if (into.Length == 0 || _capture is null || Quiet)
+        {
+            return 0;
+        }
+
+        lock (_gate)
+        {
+            var want = (int)Math.Min(into.Length, Math.Min(_written, Capacity));
+            if (want <= 0)
+            {
+                return 0;
+            }
+
+            var from = _written - want;
+            for (var i = 0; i < want; i++)
+            {
+                into[i] = _ring[(int)((from + i) & Mask)];
+            }
+
+            return want;
+        }
+    }
+
+    /// <summary>
     /// Fill <paramref name="into"/> with the newest window of audio, scaled to
     /// -1..1 and aligned so the picture holds still.
     /// </summary>

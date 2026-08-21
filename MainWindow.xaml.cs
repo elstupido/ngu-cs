@@ -162,17 +162,22 @@ public partial class MainWindow : Window
     private readonly Tuning _tune = new();
 
     /// <summary>
-    /// The water behind the number, and the effect that colours it.
+    /// MilkDrop, behind the number, when somebody has asked for it.
     /// </summary>
     /// <remarks>
-    /// One pond for the widget rather than one per digit. Ripples belong to a
-    /// surface, and the surface is the whole window — a wave that stopped at
-    /// the edge of the digit that made it was what made this read as several
-    /// effects at once instead of one.
+    /// <para>Null until the mode comes on, and null again the moment it goes
+    /// off. Everything expensive about it — the control, the browser, a couple
+    /// of hundred megabytes — is built in <see cref="Milk.Start"/> and
+    /// destroyed in <see cref="Milk.Stop"/>, so the widget only carries a
+    /// visualiser while it is showing one.</para>
+    ///
+    /// <para>It replaced a pond simulated here on the CPU, and the reason is
+    /// worth keeping: the pond was a good effect that could only ever be one
+    /// effect, and tuning it was tuning a single look rather than building
+    /// something looks could run on. MilkDrop already is that, and its presets
+    /// already exist in their thousands.</para>
     /// </remarks>
-    private readonly Pond _pond = new();
-    private Ripples? _ripples;
-    private double _sinceTest;
+    private Milk? _milk;
 
     /// <summary>
     /// Listening, but leaving the number alone — the skin surges on the beat
@@ -357,6 +362,16 @@ public partial class MainWindow : Window
 
         _splashing = false;
         ApplyMode();
+
+        // The visualiser is restored here rather than where the save is read,
+        // because it needs a visual tree to be built into and there is not one
+        // yet at that point. Without this the mode comes back on from the save
+        // as far as everything else is concerned -- the ear opens, the digits
+        // pulse -- and the one thing nobody built is the visualiser itself.
+        if (_pulseSkin && _milk is null)
+        {
+            Pour();
+        }
 
         var fade = new DoubleAnimation(1, 0, TimeSpan.FromSeconds(SplashFade));
         fade.Completed += (_, _) => Splash.Visibility = Visibility.Collapsed;
@@ -1228,6 +1243,14 @@ public partial class MainWindow : Window
         Steam.Stop();
         CloseEars();
 
+        // And the visualiser. Not because it would otherwise be left behind --
+        // measured, and it is not: WebView2 puts its child processes in a job
+        // object tied to this one, so Windows reaps them whatever we do. This
+        // is so the browser is asked to stop rather than killed underneath
+        // itself, which lets it write its own profile out cleanly.
+        _milk?.Stop();
+        _milk = null;
+
         base.OnClosing(e);
     }
 
@@ -1432,6 +1455,47 @@ public partial class MainWindow : Window
         // The size is part of the save, and having just changed it deliberately
         // is a good moment to keep it rather than waiting out the timer.
         SaveInBackground();
+    }
+
+    /// <summary>Right-click the body for the visualisation gallery.</summary>
+    /// <remarks>
+    /// <para>Gated on the visualiser actually running, and gated by not opening
+    /// at all rather than by opening with the entry greyed out. The menu has
+    /// exactly one thing in it, so a disabled version of it is an empty box
+    /// that says nothing about why — whereas nothing happening while the
+    /// visualiser is off is the same answer with less furniture.</para>
+    ///
+    /// <para>Ready rather than merely on: the browser takes a moment to come up
+    /// and it has no preset list to show until it has.</para>
+    /// </remarks>
+    protected override void OnMouseRightButtonUp(MouseButtonEventArgs e)
+    {
+        base.OnMouseRightButtonUp(e);
+
+        if (_milk is not { Ready: true } || _visMenu is null)
+        {
+            return;
+        }
+
+        e.Handled = true;
+        _visMenu.PlacementTarget = this;
+        _visMenu.Placement = System.Windows.Controls.Primitives.PlacementMode.MousePoint;
+        _visMenu.IsOpen = true;
+    }
+
+    /// <summary>The visualisation gallery, on what the page reported.</summary>
+    private void OpenVis()
+    {
+        if (_milk is not { Ready: true } milk || milk.Names.Count == 0)
+        {
+            return;
+        }
+
+        var gallery = new Vis(milk.Names, milk.Wearing, index => milk.Wear(index))
+        {
+            Owner = this,
+        };
+        gallery.ShowDialog();
     }
 
     protected override void OnMouseLeftButtonUp(MouseButtonEventArgs e)
@@ -1867,6 +1931,12 @@ public partial class MainWindow : Window
         // this the only way to tell a quiet room from a broken feature is to
         // go and read the code.
         ScopeMark.Opacity = _ears.Hearing ? 0.9 : 0.62;
+
+        // The visualiser draws itself, on the browser's own clock. All it wants
+        // from here is the newest window of what is playing -- and it wants that
+        // every frame, because a page that stops being fed freezes rather than
+        // fading out.
+        _milk?.Feed(_ears);
     }
 
     /// <summary>Hand the glyphs the beat, as something they can wear.</summary>
@@ -1880,10 +1950,12 @@ public partial class MainWindow : Window
         if (!_pulseSkin || _pulse is null)
         {
             _glyphs.Beat = null;
-            WaterBox.Visibility = Visibility.Collapsed;
             return;
         }
 
+        // The visualiser has its own palette and does not want ours -- a
+        // MilkDrop preset is a whole look, not a colour applied to one. This is
+        // the digits' own flare on the beat, and nothing else reads it.
         var tint = Palette.Turn(_palette.Rollover, _pulse.Count * _tune.Turn, 0);
 
         _glyphs.Beat = new Surging(
@@ -1891,79 +1963,9 @@ public partial class MainWindow : Window
             Reach: _tune.Reach,
             Core: _tune.Core,
             Swell: _tune.Swell,
+            Stroke: _tune.Stroke,
+            Level: _tune.Level,
             Tint: tint);
-
-        Water(tint);
-    }
-
-    /// <summary>Run the pond and show it.</summary>
-    /// <remarks>
-    /// Fitted every frame, which sounds wasteful and is not: the fit is a
-    /// couple of divisions and it returns immediately unless the grid actually
-    /// changed. Doing it here rather than on a resize event is what makes the
-    /// water survive everything that can move the digits — a drag on the window
-    /// edge, the number gaining a figure, a skin with different proportions.
-    /// </remarks>
-    private void Water(Color tint)
-    {
-        if (_pulse is null)
-        {
-            return;
-        }
-
-        // Sized from the body, not from the image that shows it. An Image with
-        // no Source measures to nothing, so asking the water layer how big it is
-        // before it has anything to display answers zero -- and the pond then
-        // never starts, so the Source is never set, so it stays zero. The
-        // container always knows its own size.
-        _pond.Fit(Body.ActualWidth, Body.ActualHeight);
-        if (!_pond.Ready)
-        {
-            return;
-        }
-
-        // The stones go in first, so the frame that hears the beat is the frame
-        // that shows it.
-        var struck = _pulse.Struck;
-
-        // A self-trigger, for looking at the water with nothing playing at all.
-        // Off unless the tuning file asks for it.
-        if (_tune.Test > 0)
-        {
-            _sinceTest += 1.0 / TickHz;
-            if (_sinceTest >= _tune.Test)
-            {
-                _sinceTest = 0;
-                struck = true;
-            }
-        }
-
-        if (struck)
-        {
-            // Positions relative to the body too, so the stones land in the
-            // same coordinate space the pond was fitted to.
-            _glyphs.Stones(_pond, Body, _tune.Hit);
-        }
-
-        _pond.Damping = _tune.Damping;
-        _pond.Edge = _tune.Edge;
-        _pond.Step(_tune.Warp);
-
-        _ripples ??= new Ripples();
-        _ripples.Tint = tint;
-        _ripples.Crest = _tune.Crest;
-        _ripples.Trail = _tune.Trail;
-
-        if (!ReferenceEquals(WaterBox.Source, _pond.Surface))
-        {
-            WaterBox.Source = _pond.Surface;
-            WaterBox.Effect = _ripples;
-        }
-
-        if (WaterBox.Visibility != Visibility.Visible)
-        {
-            WaterBox.Visibility = Visibility.Visible;
-        }
     }
 
     /// <summary>Is the widget listening at all?</summary>
@@ -2189,12 +2191,71 @@ public partial class MainWindow : Window
 
         _pulseSkin = on;
 
-        if (!on)
+        if (on)
         {
+            Pour();
+        }
+        else
+        {
+            // Everything the visualiser is goes away here: the control comes out
+            // of the tree, the browser process ends, and the widget is back to
+            // what it was before anybody asked. That is the whole reason it is
+            // built on demand rather than kept warm.
+            _milk?.Stop();
+            _milk = null;
+            MilkBox.Visibility = Visibility.Collapsed;
+
             CloseEarsIfIdle();
         }
 
         ApplyMode();
+    }
+
+    /// <summary>Build the visualiser, and say so if it cannot be built.</summary>
+    /// <remarks>
+    /// Deliberately not awaited. Standing up a browser takes a moment, and the
+    /// widget has a number to keep counting while it happens -- so the mode
+    /// switches immediately, the stage stays empty for a beat or two, and the
+    /// visualiser appears when it is ready. The failure that matters is the
+    /// runtime being absent, which is silent and permanent and therefore worth
+    /// actually telling somebody about.
+    /// </remarks>
+    private async void Pour()
+    {
+        var milk = new Milk();
+        _milk = milk;
+
+        // Visible first, and this is not cosmetic ordering. The composition
+        // control finishes initialising off its own Loaded event, and a
+        // collapsed element never raises one -- so keeping the stage hidden
+        // until the visualiser was ready meant it could never become ready, and
+        // the await simply never returned.
+        MilkBox.Visibility = Visibility.Visible;
+
+        await milk.Start(MilkBox);
+
+        // Turned off again while it was starting, or replaced by another go.
+        if (!ReferenceEquals(_milk, milk))
+        {
+            milk.Stop();
+            return;
+        }
+
+        if (milk.Trouble is { } bad)
+        {
+            _milk = null;
+            MilkBox.Visibility = Visibility.Collapsed;
+            SetPulseSkin(false);
+
+            MessageBox.Show(
+                this,
+                $"The music visualiser needs Microsoft Edge WebView2, and it "
+                    + $"could not be started.{Environment.NewLine}{Environment.NewLine}{bad}",
+                "ngu",
+                MessageBoxButton.OK,
+                MessageBoxImage.Information);
+            return;
+        }
     }
 
     /// <summary>Point the scope at a style, and give it what that style needs.</summary>
@@ -2324,6 +2385,16 @@ public partial class MainWindow : Window
         _starMenu.Items.Add(_unlockItem);
         _starMenu.Opened += (_, _) => RefreshStar();
 
+        // The body's own menu, which exists for one thing. It is not the old
+        // settings menu coming back: those moved into the title bar and stayed
+        // there. This is the visualiser, which has nowhere else to live —
+        // a hundred presets is not a row of icons.
+        _visItem = new MenuItem { Style = (Style)Resources["Row"], Header = "Change vis…" };
+        _visItem.Click += (_, _) => OpenVis();
+
+        _visMenu = new ContextMenu { Style = (Style)Resources["Slab"] };
+        _visMenu.Items.Add(_visItem);
+
         // Everything that depends on the current settings is brought up to
         // date when a menu opens, rather than kept fresh from the tick — the
         // menus are the only things that read it.
@@ -2338,6 +2409,10 @@ public partial class MainWindow : Window
     private ContextMenu? _difficultyMenu;
     private ContextMenu? _notationMenu;
     private ContextMenu? _glassMenu;
+
+    /// <summary>The body's right-click menu, and its one entry.</summary>
+    private ContextMenu? _visMenu;
+    private MenuItem? _visItem;
 
     /// <summary>The star's popup, and the entries in it.</summary>
     private ContextMenu? _starMenu;

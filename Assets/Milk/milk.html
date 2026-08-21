@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>ngu milk</title>
+<!--
+  The MilkDrop layer, as a page.
+
+  This is the whole visualiser. Butterchurn is a WebGL reimplementation of
+  Ryan Geiss's MilkDrop, and it runs the real presets: per-frame and per-pixel
+  equations, custom waves and shapes, and the warp and composite shaders. That
+  is a feedback loop over a render target, which is exactly the thing a WPF
+  ShaderEffect cannot do -- it is a single pass with no target of its own -- and
+  it is why the visualiser lives in a browser rather than in the widget.
+
+  Audio does NOT come from Web Audio. The widget already has a WASAPI loopback
+  capture with a ring buffer in it, and handing that same audio to the page is
+  both less machinery and more honest about what is playing than asking the
+  browser to find the speakers again. Butterchurn takes it directly:
+  render({ audioLevels }) skips its own sampling and uses what it is given.
+-->
+<style>
+  /* No margin and no scrollbars: the canvas is the page. */
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: transparent;
+  }
+
+  /* Sized in CSS pixels; the backing store is scaled for the display's own
+     ratio below, or the whole thing is soft on a high-DPI monitor. */
+  #stage {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+</style>
+</head>
+<body>
+<canvas id="stage"></canvas>
+
+<script src="butterchurn.min.js"></script>
+<script src="butterchurnPresets.min.js"></script>
+<script>
+(function () {
+  'use strict';
+
+  var host = window.chrome && window.chrome.webview;
+  var stage = document.getElementById('stage');
+
+  function tell(what) {
+    if (host) {
+      host.postMessage(JSON.stringify(what));
+    }
+  }
+
+  if (!window.butterchurn || !window.butterchurn.default) {
+    tell({ kind: 'dead', why: 'butterchurn did not load' });
+    return;
+  }
+
+  var Butterchurn = window.butterchurn.default;
+  var packs = (window.butterchurnPresets && window.butterchurnPresets.getPresets)
+    ? window.butterchurnPresets.getPresets()
+    : {};
+  var names = Object.keys(packs).sort();
+
+  // Butterchurn wants an AudioContext at construction for its sample rate and
+  // for the analyser nodes it would build if it were doing its own sampling.
+  // It never does here, so this one stays suspended and silent -- it is a
+  // handle, not a signal path.
+  var Ctx = window.AudioContext || window.webkitAudioContext;
+  var context = new Ctx();
+
+  var visualizer = null;
+  var current = -1;
+
+  // The newest window of samples the widget sent, held between frames. The
+  // page draws at the display's rate and the audio arrives at the widget's, so
+  // the two are deliberately not locked together: a frame with no new audio
+  // redraws the last window rather than stuttering.
+  var SAMPLES = 1024;
+  var wave = new Uint8Array(SAMPLES);
+  wave.fill(128);
+  var levels = {
+    timeByteArray: wave,
+    timeByteArrayL: wave,
+    timeByteArrayR: wave
+  };
+
+  function fit() {
+    // The backing store is in device pixels, the element in CSS pixels.
+    // Capped at 2, because past that a MilkDrop preset is doing a great deal
+    // of per-pixel work for a widget the size of a postcard.
+    var ratio = Math.min(window.devicePixelRatio || 1, 2);
+    var w = Math.max(16, Math.floor(window.innerWidth));
+    var h = Math.max(16, Math.floor(window.innerHeight));
+
+    stage.width = Math.floor(w * ratio);
+    stage.height = Math.floor(h * ratio);
+
+    if (visualizer) {
+      visualizer.setRendererSize(stage.width, stage.height);
+    }
+    return { w: w, h: h, ratio: ratio };
+  }
+
+  function wear(index, blend) {
+    if (!visualizer || names.length === 0) {
+      return;
+    }
+    current = ((index % names.length) + names.length) % names.length;
+    visualizer.loadPreset(packs[names[current]], blend === undefined ? 2.0 : blend);
+    tell({ kind: 'wearing', index: current, name: names[current] });
+  }
+
+  try {
+    var size = fit();
+    visualizer = Butterchurn.createVisualizer(context, stage, {
+      width: stage.width,
+      height: stage.height,
+      pixelRatio: 1,
+      textureRatio: 1
+    });
+  } catch (e) {
+    tell({ kind: 'dead', why: String(e && e.message ? e.message : e) });
+    return;
+  }
+
+  window.addEventListener('resize', fit);
+
+  // Everything the widget can ask for. A bare string is the hot path -- one
+  // window of audio, base64 -- and anything structured is a control message,
+  // which arrives rarely enough that the parse does not matter.
+  if (host) {
+    host.addEventListener('message', function (event) {
+      var data = event.data;
+
+      if (typeof data === 'string') {
+        var bin = atob(data);
+        var n = Math.min(bin.length, SAMPLES);
+        for (var i = 0; i < n; i++) {
+          wave[i] = bin.charCodeAt(i);
+        }
+        return;
+      }
+
+      if (!data || !data.kind) {
+        return;
+      }
+
+      if (data.kind === 'wear') {
+        wear(data.index, data.blend);
+      } else if (data.kind === 'next') {
+        wear(current + 1, data.blend);
+      } else if (data.kind === 'random') {
+        wear(Math.floor(Math.random() * names.length), data.blend);
+      }
+    });
+  }
+
+  var painting = 0;
+  function paint() {
+    painting = window.requestAnimationFrame(paint);
+    try {
+      visualizer.render({ audioLevels: levels });
+    } catch (e) {
+      window.cancelAnimationFrame(painting);
+      tell({ kind: 'dead', why: String(e && e.message ? e.message : e) });
+    }
+  }
+
+  wear(Math.floor(Math.random() * Math.max(1, names.length)), 0);
+  paint();
+
+  tell({ kind: 'ready', presets: names.length, names: names, index: current });
+})();
+</script>
+</body>
+</html>

@@ -34,9 +34,6 @@ namespace Ngu;
 /// instead of stopping at a hard cutout. That conversion happens offline; by the
 /// time anything gets here it already has real alpha.
 /// </remarks>
-/// <summary>One frame of a digit, and the distance field that belongs to it.</summary>
-internal readonly record struct Cel(ImageSource? Picture, ImageSource? Field);
-
 internal sealed class Film
 {
     /// <summary>
@@ -61,20 +58,10 @@ internal sealed class Film
     private readonly Dictionary<char, IReadOnlyList<BitmapSource>> _clips = [];
 
     /// <summary>
-    /// The distance fields beside <see cref="_clips"/>, frame for frame, when
-    /// the art was baked with them. Absent for art not yet re-rendered, which
-    /// simply gets no wavefront.
-    /// </summary>
-    private readonly Dictionary<char, IReadOnlyList<BitmapSource>> _clipFields = [];
-
-    /// <summary>
     /// The digit at rest, looping, keyed by the digit itself rather than the one
     /// being left — unlike <see cref="_clips"/>, an idle clip is a portrait.
     /// </summary>
     private readonly Dictionary<char, IReadOnlyList<BitmapSource>> _idle = [];
-
-    /// <summary>The distance fields beside <see cref="_idle"/>.</summary>
-    private readonly Dictionary<char, IReadOnlyList<BitmapSource>> _idleFields = [];
 
     /// <summary>Did we find any art at all?</summary>
     public bool Any => _clips.Count > 0;
@@ -214,8 +201,8 @@ internal sealed class Film
         // plus an index format nothing else needs.) The results land in
         // per-slot arrays and the dictionaries fill afterwards, on this
         // thread, because Dictionary is not writable from many.
-        var clips = new (IReadOnlyList<BitmapSource>? Frames, IReadOnlyList<BitmapSource>? Fields)[radix];
-        var idles = new (IReadOnlyList<BitmapSource>? Frames, IReadOnlyList<BitmapSource>? Fields)[radix];
+        var clips = new IReadOnlyList<BitmapSource>?[radix];
+        var idles = new IReadOnlyList<BitmapSource>?[radix];
 
         Parallel.For(0, radix, d =>
         {
@@ -230,21 +217,13 @@ internal sealed class Film
         for (var d = 0; d < radix; d++)
         {
             var c = Naming.Alphabet[d];
-            if (clips[d].Frames is { } clip)
+            if (clips[d] is { } clip)
             {
                 film._clips[c] = clip;
             }
-            if (clips[d].Fields is { } clipField)
-            {
-                film._clipFields[c] = clipField;
-            }
-            if (idles[d].Frames is { } idle)
+            if (idles[d] is { } idle)
             {
                 film._idle[c] = idle;
-            }
-            if (idles[d].Fields is { } idleField)
-            {
-                film._idleFields[c] = idleField;
             }
         }
 
@@ -263,12 +242,11 @@ internal sealed class Film
     /// graceful degradation, and because a hand-dropped folder of frames is
     /// still the easiest way to try art out.
     /// </remarks>
-    private static (IReadOnlyList<BitmapSource>? Frames, IReadOnlyList<BitmapSource>? Fields)
-        Sequence(string folder, string? still)
+    private static IReadOnlyList<BitmapSource>? Sequence(string folder, string? still)
     {
         if (File.Exists(folder + ".mp4") && Decode.Clip(folder + ".mp4") is { } packed)
         {
-            return (packed, Fields(packed));
+            return packed;
         }
 
         var frames = Directory.Exists(folder)
@@ -279,7 +257,7 @@ internal sealed class Film
 
         if (frames.Length == 0)
         {
-            return (null, null);
+            return null;
         }
 
         var loaded = new List<BitmapSource>(frames.Length);
@@ -296,51 +274,7 @@ internal sealed class Film
             loaded.Add(image);
         }
 
-        return (loaded, Fields(loaded));
-    }
-
-    /// <summary>
-    /// The distance field for every frame of a clip.
-    /// </summary>
-    /// <remarks>
-    /// <para>Computed rather than shipped. It was a third band in the packed
-    /// mp4 first, baked at key time beside the colour and the alpha, and that
-    /// cost nine percent on disk, half again the decode per frame, a marker
-    /// file so the game knew how to divide a frame, and a re-render of every
-    /// skin before any of it did anything — all to carry a pure function of the
-    /// alpha that is already in the file.</para>
-    ///
-    /// <para>Measured at 0.465 ms a frame on the real art, so a skin's eleven
-    /// hundred frames come to about half a second of work — and this runs
-    /// inside the same per-clip parallel load as the decode, which puts it
-    /// around fifty milliseconds of wall against a skin switch that already
-    /// costs a hundred and ninety. Cheap enough that the format it replaces was
-    /// never worth having.</para>
-    /// </remarks>
-    private static IReadOnlyList<BitmapSource> Fields(IReadOnlyList<BitmapSource> frames)
-    {
-        var fields = new List<BitmapSource>(frames.Count);
-        byte[]? pixels = null;
-
-        foreach (var frame in frames)
-        {
-            int w = frame.PixelWidth, h = frame.PixelHeight;
-            var stride = w * 4;
-
-            // One buffer for the whole clip: every frame of a clip is the same
-            // size, and a fresh array per frame would be eleven hundred
-            // allocations a skin for nothing.
-            pixels ??= new byte[stride * h];
-            if (pixels.Length < stride * h)
-            {
-                pixels = new byte[stride * h];
-            }
-
-            frame.CopyPixels(pixels, stride, 0);
-            fields.Add(Contour.Of(pixels, w, h));
-        }
-
-        return fields;
+        return loaded;
     }
 
     /// <summary>
@@ -359,25 +293,11 @@ internal sealed class Film
     /// Returns null when there is no art for the character — the decimal point,
     /// for one, which stays as type.
     /// </remarks>
-    public ImageSource? Frame(char from, char to, double age, double interval) =>
-        Cell(from, to, age, interval).Picture;
-
-    /// <summary>
-    /// The same choice as <see cref="Frame"/>, with the distance field that
-    /// belongs to it.
-    /// </summary>
-    /// <remarks>
-    /// One method picking both rather than two picking separately. The choice
-    /// has four branches — mid-transition, idle loop, the still at the start,
-    /// the last frame of a finished transition — and a second copy of that
-    /// would only have to agree with this one forever. A field one frame out of
-    /// step with its picture is a glow that does not fit its digit.
-    /// </remarks>
-    public Cel Cell(char from, char to, double age, double interval)
+    public ImageSource? Frame(char from, char to, double age, double interval)
     {
         if (!_clips.TryGetValue(to, out var arriving))
         {
-            return default;
+            return null;
         }
 
         // The clips only cover +1, and what counts as +1 is the base: 9 to 0
@@ -397,7 +317,7 @@ internal sealed class Film
         if (clip is not null && age < duration)
         {
             var index = (int)Math.Floor(age / duration * clip.Count);
-            return Pick(clip, _clipFields, from, index);
+            return At(clip, index);
         }
 
         // The change is over, so the digit is at rest. Loop its idle clip if it
@@ -417,31 +337,16 @@ internal sealed class Film
             // long, not int: age is seconds since this digit last changed, and a
             // leading digit on a widget left running holds for a very long time.
             var elapsed = (long)((age - duration) * IdleFps);
-            return Pick(idle, _idleFields, to, (int)(elapsed % idle.Count));
+            return At(idle, (int)(elapsed % idle.Count));
         }
 
         // No idle art. Hold the still, which is where the digit starts.
         return clip is null
-            ? Pick(arriving, _clipFields, to, 0)
-            : Pick(clip, _clipFields, from, clip.Count - 1);
+            ? At(arriving, 0)
+            : At(clip, clip.Count - 1);
     }
 
-    /// <summary>One frame and the field beside it, if there is one.</summary>
-    private static Cel Pick(
-        IReadOnlyList<BitmapSource> pictures,
-        Dictionary<char, IReadOnlyList<BitmapSource>> fields,
-        char key,
-        int index)
-    {
-        var i = Math.Clamp(index, 0, pictures.Count - 1);
-
-        // The field list is the same length as the picture list when it exists
-        // at all, but it is indexed defensively: art half re-rendered would
-        // otherwise be a crash rather than a missing glow.
-        ImageSource? field = fields.TryGetValue(key, out var maps) && i < maps.Count
-            ? maps[i]
-            : null;
-
-        return new Cel(pictures[i], field);
-    }
+    /// <summary>One frame of a clip, clamped rather than trusted.</summary>
+    private static ImageSource At(IReadOnlyList<BitmapSource> pictures, int index) =>
+        pictures[Math.Clamp(index, 0, pictures.Count - 1)];
 }
