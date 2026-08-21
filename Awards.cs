@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
@@ -31,10 +32,17 @@ namespace Ngu;
 /// </remarks>
 internal sealed class Awards : Window
 {
-    /// <summary>The art square, and the tile it sits in with its text.</summary>
-    private const double ArtSize = 92;
-    private const double TileWidth = 208;
-    private const int Columns = 4;
+    /// <summary>The art square, and the tile it sits in with its name.</summary>
+    /// <remarks>
+    /// Small on purpose. Fifty tiles carrying a sentence each made a window
+    /// taller than most screens; the sentence moved to the tooltip and the
+    /// tile kept the two things worth seeing at a glance -- the picture and
+    /// whether it is lit. Ten columns, like the skin gallery, so the two
+    /// windows are the same width and read as a pair.
+    /// </remarks>
+    private const double ArtSize = 58;
+    private const double TileWidth = 86;
+    private const int Columns = 10;
 
     // The picker's palette, so the two galleries read as one piece of UI.
     private const uint SlabTint = 0xF2201A16;
@@ -49,7 +57,7 @@ internal sealed class Awards : Window
         return brush;
     }
 
-    public Awards(Func<Achievement, bool> earned)
+    public Awards(Func<Achievement, bool> earned, string odometer)
     {
         Title = "ngu — achievements";
         WindowStyle = WindowStyle.None;
@@ -80,7 +88,7 @@ internal sealed class Awards : Window
 
         Loaded += (_, _) => Clamp();
 
-        Content = Build(earned);
+        Content = Build(earned, odometer);
     }
 
     protected override void OnKeyDown(KeyEventArgs e)
@@ -104,21 +112,18 @@ internal sealed class Awards : Window
         Top = Math.Max(top, Math.Min(Top, bottom - ActualHeight));
     }
 
-    private UIElement Build(Func<Achievement, bool> earned)
+    private UIElement Build(Func<Achievement, bool> earned, string odometer)
     {
         // The save is the authority on what has been earned, not the
         // predicates: an achievement is earned once it has been awarded and
         // paid for, and nothing may quietly un-earn it later.
         var count = Achievement.All.Count(earned);
-        var credits = Achievement.All.Count(a => a.Credit && earned(a));
 
         var heading = new TextBlock
         {
             // A score, like the picker with nothing to spend: this is a
             // collection, and the interesting number is how far along.
-            Text = credits > 0
-                ? $"Achievements — {count} of {Achievement.All.Count}, {credits} of them paying a skin"
-                : $"Achievements — {count} of {Achievement.All.Count}",
+            Text = $"Achievements — {count} of {Achievement.All.Count}",
             FontFamily = new FontFamily("Segoe UI"),
             FontSize = 13,
             Foreground = Ink,
@@ -181,8 +186,79 @@ internal sealed class Awards : Window
 
         var panel = new StackPanel { Margin = new Thickness(16, 12, 16, 16) };
         panel.Children.Add(top);
+        if (Odometer(odometer) is { } reading)
+        {
+            panel.Children.Add(reading);
+        }
         panel.Children.Add(scroller);
         return panel;
+    }
+
+    /// <summary>
+    /// The odometer at full length: every digit of the number that never
+    /// resets, above the achievements it is the running total of.
+    /// </summary>
+    /// <remarks>
+    /// <para>The widget can only ever say this in summary -- a mantissa and a
+    /// magnitude name, because it is a strip a couple of hundred pixels wide.
+    /// This window has room, so here it is said in full, which is the only
+    /// place in the game the whole thing is ever written down.</para>
+    ///
+    /// <para>It scrolls, because at the top of the ladder this is several
+    /// thousand digits and there is no honest way to shorten it. Null before
+    /// the first prestige, when the odometer does not exist yet.</para>
+    /// </remarks>
+    private static UIElement? Odometer(string digits)
+    {
+        if (string.IsNullOrEmpty(digits))
+        {
+            return null;
+        }
+
+        var label = new TextBlock
+        {
+            Text = "Prestige Acquired:",
+            FontFamily = new FontFamily("Segoe UI"),
+            FontSize = 11,
+            Foreground = Ink,
+            Opacity = 0.5,
+            Margin = new Thickness(2, 0, 0, 4),
+        };
+
+        // Fixed, and not for tidiness: SizeToContent measures at infinite
+        // width, so an unbounded TextBlock never wraps at all and a long
+        // number opens a window several times wider than the desktop.
+        var width = (TileWidth * Columns) - 26;
+        var face = new Typeface(
+            new FontFamily("Sitka Display"),
+            FontStyles.Normal, FontWeights.Normal, FontStretches.Normal);
+        var size = Fit(digits.Length, width, face);
+
+        // No scroller. The whole number is shown, however many lines that
+        // takes, and the window grows down to hold it.
+        var value = new TextBlock
+        {
+            Text = digits,
+            // The number's own face, not the interface's.
+            FontFamily = face.FontFamily,
+            FontSize = size,
+            Foreground = Ink,
+            Opacity = 0.85,
+            TextWrapping = TextWrapping.Wrap,
+            Width = width,
+            LineHeight = size * 1.28,
+            LineStackingStrategy = LineStackingStrategy.BlockLineHeight,
+        };
+
+        var frame = new Border
+        {
+            Child = new StackPanel { Children = { label, value } },
+            Padding = new Thickness(10, 8, 10, 8),
+            Margin = new Thickness(0, 0, 0, 12),
+            CornerRadius = new CornerRadius(6),
+            Background = Worn,
+        };
+        return frame;
     }
 
     private static Border Tile(Achievement achievement, bool earned)
@@ -224,54 +300,41 @@ internal sealed class Awards : Window
         {
             Text = secret ? "Hidden" : achievement.Name,
             FontFamily = new FontFamily("Segoe UI"),
-            FontSize = 12,
-            FontWeight = FontWeights.SemiBold,
+            FontSize = 10,
             Foreground = Ink,
             TextAlignment = TextAlignment.Center,
             TextTrimming = TextTrimming.CharacterEllipsis,
-            Margin = new Thickness(0, 8, 0, 0),
-        };
-
-        var blurb = new TextBlock
-        {
-            Text = secret
-                ? "Earned by doing something you have not done yet."
-                : achievement.Description,
-            FontFamily = new FontFamily("Segoe UI"),
-            FontSize = 11,
-            Foreground = Ink,
-            Opacity = earned ? 0.62 : 0.42,
-            TextAlignment = TextAlignment.Center,
-            TextWrapping = TextWrapping.Wrap,
-            Margin = new Thickness(0, 3, 0, 0),
-        };
-
-        // The credit is the only thing here that is a fact about the game
-        // rather than about the player, so it gets its own quiet line.
-        var pays = new TextBlock
-        {
-            Text = achievement.Credit && !secret ? "pays a skin" : "",
-            FontFamily = new FontFamily("Segoe UI"),
-            FontSize = 10,
-            Foreground = Ink,
-            Opacity = earned ? 0.5 : 0.3,
-            TextAlignment = TextAlignment.Center,
-            Margin = new Thickness(0, 4, 0, 0),
+            Margin = new Thickness(0, 5, 0, 0),
         };
 
         var stack = new StackPanel();
         stack.Children.Add(frame);
         stack.Children.Add(name);
-        stack.Children.Add(blurb);
-        stack.Children.Add(pays);
 
         var tile = new Border
         {
             Child = stack,
             Width = TileWidth,
-            Padding = new Thickness(10, 10, 10, 8),
+            Padding = new Thickness(5, 6, 5, 6),
             CornerRadius = new CornerRadius(6),
             Background = earned ? Worn : Brushes.Transparent,
+
+            // The full name and its sentence, for the one tile being looked
+            // at rather than for all fifty at once.
+            ToolTip = new ToolTip
+            {
+                Content = new TextBlock
+                {
+                    Text = secret
+                        ? "Hidden — earned by doing something you have not done yet."
+                        : achievement.Name + " — " + achievement.Description
+                          + (achievement.Credit ? " Pays a skin." : ""),
+                    FontFamily = new FontFamily("Segoe UI"),
+                    FontSize = 12,
+                    TextWrapping = TextWrapping.Wrap,
+                    MaxWidth = 300,
+                },
+            },
         };
 
         if (!earned)
@@ -379,5 +442,65 @@ internal sealed class Awards : Window
                 return null;
             }
         });
+    }
+    /// <summary>
+    /// The type size at which <paramref name="count"/> digits fill whole lines
+    /// exactly, across <paramref name="width"/>.
+    /// </summary>
+    /// <remarks>
+    /// <para>A wrapped number ends on a ragged half-line, which on a block of
+    /// nothing but digits looks like the number was cut off rather than
+    /// finished. The fix is not to justify it -- there are no spaces in a
+    /// number to stretch -- but to choose a size at which the digits come out
+    /// even: pick a line length that divides the count, then set the size so
+    /// exactly that many digits span the width.</para>
+    ///
+    /// <para>So the search is over the divisors of the digit count, and the
+    /// winner is whichever lands nearest a comfortable reading size. A count
+    /// with no usable divisor -- a prime one, most obviously -- gets the
+    /// comfortable size and a short last line. That is allowed: there is no
+    /// size that would fix it, and shrinking the type to chase one would be
+    /// worse to read than the ragged edge.</para>
+    /// </remarks>
+    private static double Fit(int count, double width, Typeface face)
+    {
+        const double Ideal = 13, Smallest = 7, Largest = 20;
+
+        // Measured once at a large size, so the font's own hinting does not
+        // dominate the ratio. Digits are tabular in this face, so one advance
+        // stands for all ten.
+        var probe = new FormattedText(
+            "0123456789", CultureInfo.InvariantCulture, FlowDirection.LeftToRight,
+            face, 100, Brushes.White, 96);
+        var perPoint = probe.WidthIncludingTrailingWhitespace / 10.0 / 100.0;
+        if (perPoint <= 0 || count <= 0)
+        {
+            return Ideal;
+        }
+
+        var best = Ideal;
+        var closest = double.MaxValue;
+        for (var perLine = 1; perLine <= count; perLine++)
+        {
+            if (count % perLine != 0)
+            {
+                continue;
+            }
+
+            var size = width / (perLine * perPoint);
+            if (size < Smallest || size > Largest)
+            {
+                continue;
+            }
+
+            var off = Math.Abs(size - Ideal);
+            if (off < closest)
+            {
+                closest = off;
+                best = size;
+            }
+        }
+
+        return best;
     }
 }

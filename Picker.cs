@@ -94,6 +94,9 @@ internal sealed class Picker : Window
     }
 
     private readonly List<Slot> _slots = [];
+
+    /// <summary>The tile this press started on, if it started on one.</summary>
+    private Slot? _pressed;
     private readonly Func<Palette, bool> _buy;
     private TextBlock? _heading;
     private int _credits;
@@ -341,7 +344,31 @@ internal sealed class Picker : Window
             }
         };
         tile.MouseLeave += (_, _) => tile.Background = Rest(slot);
-        tile.MouseLeftButtonUp += (_, _) => Click(slot);
+
+        // A tile answers to a whole click of its own -- pressed here and
+        // released here -- rather than to a release on its own.
+        //
+        // The gallery opens on a press somewhere else entirely: the skin icon,
+        // a menu row, the star. That press's release arrives after this window
+        // is already up and under the pointer, and a tile listening for a bare
+        // release takes it as a choice nobody made. Requiring the press too
+        // costs one field, and the stray release lands on nothing.
+        tile.MouseLeftButtonDown += (_, e) =>
+        {
+            _pressed = slot;
+            e.Handled = true;
+        };
+        tile.MouseLeftButtonUp += (_, e) =>
+        {
+            e.Handled = true;
+            if (!ReferenceEquals(_pressed, slot))
+            {
+                return;
+            }
+
+            _pressed = null;
+            Click(slot);
+        };
 
         Fill(slot, digit);
         return tile;

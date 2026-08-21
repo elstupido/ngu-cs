@@ -639,13 +639,20 @@ public partial class MainWindow : Window
         if (drawn is { } style)
         {
             Wave.Mode = style;
+
+            // The scope takes the whole stage, and the expanded view is the
+            // other thing that wants it.
             _expanded = false;
-            Pour();
         }
         else
         {
             CloseEarsIfIdle();
         }
+
+        // Without this the skin changes and nothing on screen does: ApplyMode
+        // is what shows the scope and hides the digits, and the ear opens on
+        // the next tick because Listening reads the same flag.
+        ApplyMode();
 
         Magnitude.Foreground = new SolidColorBrush(_palette.Magnitude);
         CloseButton.Foreground = new SolidColorBrush(_palette.Chrome);
@@ -1211,7 +1218,12 @@ public partial class MainWindow : Window
     /// </remarks>
     private void OpenAwards()
     {
-        new Awards(_progress.IsEarned) { Owner = this }.ShowDialog();
+        // In the skin's own base, like every other reading of the number.
+        var odometer = _odometerScaled.IsZero
+            ? string.Empty
+            : Naming.Digits(_odometerScaled >> Shift, _palette.Radix);
+
+        new Awards(_progress.IsEarned, odometer) { Owner = this }.ShowDialog();
     }
 
     private void OpenPicker()

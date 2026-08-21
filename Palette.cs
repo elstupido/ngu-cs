@@ -1269,11 +1269,11 @@ public sealed record Palette
             PopScale = 0.26,
         },
 
-        // The number drawn by what is coming out of the speakers, its digits
-        // riding the wave. Was a mode; is a skin.
+        // The number itself strung along what is coming out of the speakers:
+        // the digits ride the wave. Was a mode; is a skin.
         new Palette
         {
-            Name = "Scope",
+            Name = "Number Line",
             Wave = Marks.Number,
             Tint = 0x66101828,
             Magnitude = Color.FromRgb(0x9F, 0xB4, 0xE0),
@@ -1286,11 +1286,11 @@ public sealed record Palette
             Lightness = 0.80,
         },
 
-        // The same ear, the other way round: the trace follows the outline of
-        // the numerals and the audio pushes it in and out along that outline.
+        // The same ear, the other way round: a single trace bent round the
+        // outline of the numerals, pushed in and out along it by the audio.
         new Palette
         {
-            Name = "Number Line",
+            Name = "Scope",
             Wave = Marks.Traced,
             Tint = 0x66121C20,
             Magnitude = Color.FromRgb(0x9C, 0xD8, 0xC8),
