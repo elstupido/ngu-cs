@@ -145,11 +145,14 @@
         behind, so the material would be applied to the raw window rectangle
         instead. Nothing here draws the body — DWM is the body. See `Acrylic`.
 
-        The body is currently switched off: `Glass.Off` in `ApplyPalette`. The
-        extended frame stays, and on Windows 8 and later an extended frame is
-        nothing at all, so what is left on screen is the number and the chrome
-        over the desktop. Everything above still holds — put a material back and
-        the body comes back with it.
+        Which material the body is made of is the player's, from the chrome
+        row — see `_glass`. It opens on `Glass.Sheet`, the skin's own tint as a
+        pane of coloured glass, so the digits have something behind them
+        whatever the wallpaper is doing. Choosing Clear takes it to `Glass.Off`,
+        which leaves only the extended frame, and on Windows 8 and later an
+        extended frame is nothing at all — so what is left on screen is the
+        number and the chrome over the bare desktop. Everything above holds at
+        every setting: only the material changes.
 
         `ResizeMode` stays `NoResize`, and the window is still resizable — by the
         grips at the bottom of this file rather than by the OS.

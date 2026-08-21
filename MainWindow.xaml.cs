@@ -96,12 +96,22 @@ public partial class MainWindow : Window
     /// What the window is made of, from clear through to solid.
     /// </summary>
     /// <remarks>
-    /// A player choice like the notation, and the only one that changes what the
-    /// widget is rather than what it says. Clear by default: this is a thing
-    /// that lives on a desktop all day, and the least it can do while it is not
-    /// being looked at is not be in the way.
+    /// <para>A player choice like the notation, and the only one that changes
+    /// what the widget is rather than what it says.</para>
+    ///
+    /// <para>Tinted by default. Clear was the first answer — a thing that lives
+    /// on a desktop all day should not be in the way — but it puts the digits
+    /// against whatever wallpaper happens to be under them, and every skin ships
+    /// a tint picked to suit its own art. Sheet honours that tint's alpha and
+    /// costs no blur, so the number arrives with something behind it and the
+    /// widget still reads as an object rather than as loose digits. Clear is one
+    /// click away for anyone who preferred it.</para>
+    ///
+    /// <para>Only the opening position: a save that names a glass wins, so this
+    /// moves fresh installs and the saves written before the setting existed,
+    /// and leaves anyone who has chosen alone.</para>
     /// </remarks>
-    private Glass _glass = Glass.Off;
+    private Glass _glass = Glass.Sheet;
 
     /// <summary>Skins owned, prestiges counted, unlocks banked.</summary>
     private Progression _progress = Progression.Restore(null, null);
