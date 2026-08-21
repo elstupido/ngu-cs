@@ -56,6 +56,24 @@ internal sealed record Save
     public string[] Unlocked { get; init; } = [];
 
     /// <summary>
+    /// Ids of the achievements this player has earned, parallel to
+    /// <see cref="Unlocked"/>.
+    /// </summary>
+    /// <remarks>
+    /// <b>This is the authority.</b> Nothing else decides whether an
+    /// achievement has been earned, whether its credit has been paid, or what
+    /// a toast should say — Steam is told afterwards and is never asked. That
+    /// matters because the DRM-free build ships without steam_api64.dll at
+    /// all, and a design that let Steam own this would leave every such copy
+    /// with no achievements and, since achievements pay credits, no rewards.
+    ///
+    /// Absent from a save written before achievements existed, which reads as
+    /// "none earned yet" — and the reconcile pass then awards whatever the
+    /// player has in fact already done, on their next run.
+    /// </remarks>
+    public string[] Earned { get; init; } = [];
+
+    /// <summary>
     /// The most decades the number has ever reached, across every prestige.
     /// </summary>
     /// <remarks>

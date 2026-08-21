@@ -144,6 +144,7 @@
             <!-- The case names its score at open time, like the skin row names
                  what is worn. -->
             <MenuItem x:Name="CaseItem" Style="{StaticResource Row}" />
+            <MenuItem x:Name="AwardsItem" Style="{StaticResource Row}" />
             <MenuItem x:Name="DifficultyMenu" Header="Difficulty" Style="{StaticResource Row}" />
         </ContextMenu>
     </Window.ContextMenu>

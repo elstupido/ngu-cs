@@ -506,7 +506,7 @@ internal sealed class Picker : Window
     /// already-async fill, on a picture about two hundred pixels square. It is
     /// nowhere near any path the number takes.</para>
     /// </remarks>
-    private static BitmapSource Drain(BitmapSource source)
+    internal static BitmapSource Drain(BitmapSource source)
     {
         // Straight alpha, not premultiplied: the arithmetic below is the same
         // either way, but writing the result back as Bgra32 when it arrived

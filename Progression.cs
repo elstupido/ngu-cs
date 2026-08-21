@@ -89,6 +89,7 @@ internal sealed class Progression
     ];
 
     private readonly HashSet<string> _unlocked;
+    private readonly HashSet<string> _earned;
 
     /// <summary>How many times the number has been put back to 1.</summary>
     public int Prestiges { get; private set; }
@@ -96,9 +97,11 @@ internal sealed class Progression
     /// <summary>Unlocks earned by prestiging and not yet spent.</summary>
     public int Credits { get; private set; }
 
-    private Progression(HashSet<string> unlocked, int prestiges, int credits)
+    private Progression(
+        HashSet<string> unlocked, HashSet<string> earned, int prestiges, int credits)
     {
         _unlocked = unlocked;
+        _earned = earned;
         Prestiges = prestiges;
         Credits = credits;
     }
@@ -131,8 +134,22 @@ internal sealed class Progression
             unlocked.Add(currentSkin);
         }
 
+        // No achievements in the save reads as "none earned yet", and the
+        // reconcile pass then awards whatever this player has in fact already
+        // done. That is also how an achievement added after launch reaches
+        // someone who met its condition months ago.
+        var earned = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var id in save?.Earned ?? [])
+        {
+            if (!string.IsNullOrEmpty(id))
+            {
+                earned.Add(id);
+            }
+        }
+
         return new Progression(
             unlocked,
+            earned,
             Math.Max(0, save?.Prestiges ?? 0),
             Math.Max(0, save?.Credits ?? 0));
     }
@@ -148,6 +165,44 @@ internal sealed class Progression
     /// same state are the same bytes rather than whatever order the set fell in.
     /// </summary>
     public string[] UnlockedNames => _unlocked.Order(StringComparer.Ordinal).ToArray();
+
+    /// <summary>Has this achievement been earned and paid for?</summary>
+    public bool IsEarned(Achievement achievement) => _earned.Contains(achievement.Id);
+
+    /// <summary>What the save should store. Sorted, so the file does not churn.</summary>
+    public string[] EarnedIds => _earned.Order(StringComparer.Ordinal).ToArray();
+
+    /// <summary>How many of the twelve are in hand.</summary>
+    public int EarnedCount => _earned.Count;
+
+    /// <summary>
+    /// Record an achievement as earned, paying its credit if it carries one.
+    /// False when it was already earned -- either way, nothing moved.
+    /// </summary>
+    /// <remarks>
+    /// <para>The single grantor. An achievement's credit arrives exactly as a
+    /// prestige's does, which is what makes the star light the same way, the
+    /// picker open the same way, and an unspendable credit bank the same way.
+    /// There is no second economy.</para>
+    ///
+    /// <para>Idempotent on purpose: the reconcile pass runs over the whole
+    /// list on load and again on the stats tick, so this is called far more
+    /// often than it does anything.</para>
+    /// </remarks>
+    public bool Award(Achievement achievement)
+    {
+        if (!_earned.Add(achievement.Id))
+        {
+            return false;
+        }
+
+        if (achievement.Credit)
+        {
+            Credits++;
+        }
+
+        return true;
+    }
 
     /// <summary>Has the number arrived at this player's next threshold?</summary>
     public bool Ready(BigInteger value) => value >= Threshold;

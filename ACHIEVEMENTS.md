@@ -228,3 +228,32 @@ in index order, so five arrivals read as five beats rather than one mess.
 - **9 → 10.** The count gaining a digit has no transition clip and cuts, the
   same as the number does at every rollover. Happens once, ever. Author a
   bespoke clip only if it turns out to be conspicuous.
+
+## Pitched — Jay Groovy, 2026-08-20
+
+Not built, not decided. Recorded because the second half of it is a structural
+idea rather than a list of jokes.
+
+**Names, loose:** "Letters are the new numbers" · "Biggest number is best
+number" · "Ahead of the curve" · "Growth spurt" · "Bigger, badder, bladder
+break" · "Ok, seriously, you win. Please prestige" · "Counting with style" ·
+"Up up and away" · "World traveler" (change the date range) · "Skinwalker"
+(unlock 5 skins).
+
+**The intern.** The descriptions get an author. He signs them `-J`:
+
+> "Hi im Jacob. I'm just intern but they let me do the achievements -J"
+> "Man, I've written a lot of these -J"
+> "Weird that there are achievements here I didn't write -J"
+> "Ok, here's a freebie achievement. so get this, the logs say there was
+> another intern before me named Caleb -J"
+
+This is a story told through the one surface nobody expects to carry one, and
+it arrives in the order the player earns things — which is a pacing tool no
+other part of this game has. It also cuts directly against the register the
+twelve are written in (dry, specific, never congratulatory), so it is a real
+decision and not a garnish: either the descriptions are the game's voice or
+they are Jacob's, and a sentence cannot be both.
+
+Worth noting the shape it wants: Jacob only works if the count is long enough
+for him to *change* across it. Twelve is probably too few to hold an arc.

@@ -155,6 +155,15 @@ public partial class MainWindow : Window
         // SourceInitialized goes on to apply and the widget never appears in the
         // wrong place and then jumps.
         Restore();
+
+        // Before the star is marked, because a credit earned here has to be
+        // lit by it, and before the menu is built, because the menu writes
+        // its own achievement count as it opens.
+        if (Reconcile() > 0)
+        {
+            SaveInBackground();
+        }
+
         ApplyMode();
         BuildMenu();
         MarkPrestige();
@@ -275,6 +284,15 @@ public partial class MainWindow : Window
         if (_sinceStats >= StatsEvery)
         {
             _sinceStats = 0;
+
+            // The same tick, because a reconcile is twelve comparisons and
+            // wants no schedule of its own.
+            if (Reconcile() > 0)
+            {
+                MarkPrestige();
+                SaveInBackground();
+            }
+
             PushStats();
         }
 
@@ -360,6 +378,7 @@ public partial class MainWindow : Window
         Prestiges = _progress.Prestiges,
         Credits = _progress.Credits,
         Unlocked = _progress.UnlockedNames,
+        Earned = _progress.EarnedIds,
         HighestDecades = HighWater(),
         Odometer = _odometerScaled.ToString(),
         Clock = _clockMode,
@@ -676,6 +695,34 @@ public partial class MainWindow : Window
     /// shop, which is why nothing comes back from it. HighWater at the door,
     /// so a trophy earned this session is on display this session.
     /// </remarks>
+    /// <summary>
+    /// What the achievement predicates are allowed to read, gathered from
+    /// wherever the game already keeps it.
+    /// </summary>
+    /// <remarks>
+    /// HighWater rather than the stored field, so a magnitude crossed since
+    /// the last save already counts. <c>Clicked</c> is false until there is a
+    /// toast to click — the one achievement of the twelve that no amount of
+    /// reading existing state can answer.
+    /// </remarks>
+    private Tally Score() => new(
+        HighestDecades: HighWater(),
+        Prestiges: _progress.Prestiges,
+        TotalDecades: TotalDecades,
+        Skins: _progress.UnlockedNames.Length,
+        SkinsTotal: Palette.All.Count,
+        Clicked: false);
+
+    /// <summary>Open the achievement gallery.</summary>
+    /// <remarks>
+    /// Nothing comes back from it: it sells nothing and chooses nothing, so
+    /// unlike the picker there is no result to apply.
+    /// </remarks>
+    private void OpenAwards()
+    {
+        new Awards(_progress.IsEarned) { Owner = this }.ShowDialog();
+    }
+
     private void OpenCase()
     {
         var trophies = new Case(HighWater())
@@ -720,6 +767,53 @@ public partial class MainWindow : Window
     /// nothing at all. They are here because the throttling is the part that has
     /// to be right from the start.</para>
     /// </remarks>
+    /// <summary>
+    /// Walk all twelve against the save, award what has been met, and tell
+    /// Steam. Returns how many were newly earned.
+    /// </summary>
+    /// <remarks>
+    /// <para>Re-evaluating everything rather than reacting to the moment a
+    /// threshold is crossed is what makes an achievement added after launch pop
+    /// for an existing player on their next run, and it costs twelve integer
+    /// comparisons.</para>
+    ///
+    /// <para>Steam is told about every earned achievement, not only the new
+    /// ones, because SetAchievement is idempotent and free; only the flush is
+    /// expensive. The save has already decided who is earned by the time this
+    /// says anything, which is the whole point - Steam is a projection of the
+    /// save and is never asked what it thinks.</para>
+    /// </remarks>
+    private int Reconcile()
+    {
+        var tally = Score();
+        var fresh = 0;
+
+        foreach (var achievement in Achievement.All)
+        {
+            if (achievement.Met(tally) && _progress.Award(achievement))
+            {
+                fresh++;
+            }
+
+            // Told every pass, new or not. Cheap, idempotent, and it is what
+            // repairs an account that missed an unlock while Steam was away.
+            if (_progress.IsEarned(achievement))
+            {
+                SteamMock.Award(achievement.Id);
+            }
+        }
+
+        if (fresh > 0)
+        {
+            // Event-driven rather than waiting out the ninety-second timer, for
+            // the same reason prestige pushes immediately: this is exactly the
+            // rare, meaningful moment the guidance says to spend a flush on.
+            SteamMock.Flush();
+        }
+
+        return fresh;
+    }
+
     private void PushStats()
     {
         if (!Steam.Running)
@@ -1619,6 +1713,7 @@ public partial class MainWindow : Window
         // prestige reward opens.
         SkinItem.Click += (_, _) => OpenPicker();
         CaseItem.Click += (_, _) => OpenCase();
+        AwardsItem.Click += (_, _) => OpenAwards();
 
         foreach (var difficulty in Difficulty.All)
         {
@@ -1687,6 +1782,10 @@ public partial class MainWindow : Window
         // the stored field, so a number that crossed a threshold since the
         // last save still counts its trophy.
         CaseItem.Header = $"Trophy case — {Case.Earned(HighWater())} of {Case.All.Count}";
+
+        // Same shape again: the row carries its own score, so the
+        // question the gallery answers is already answered in the menu.
+        AwardsItem.Header = $"Achievements — {_progress.EarnedCount} of {Achievement.All.Count}";
 
         for (var i = 0; i < DifficultyMenu.Items.Count; i++)
         {
