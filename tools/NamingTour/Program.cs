@@ -141,7 +141,7 @@ internal static class Program
             Console.WriteLine();
         }
 
-        Console.WriteLine("  In the game: right-click, Notation. The display re-reads on the");
+        Console.WriteLine("  In the game: the 10ˣ icon in the title bar. The display re-reads on the");
         Console.WriteLine("  next frame; the number itself never changes, only its tongue.");
     }
 

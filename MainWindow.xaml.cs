@@ -356,6 +356,9 @@ public partial class MainWindow : Window
         Odometer.Foreground = new SolidColorBrush(_palette.Magnitude);
         PrestigeMark.Foreground = new SolidColorBrush(_palette.Chrome);
         ScopeMark.Stroke = new SolidColorBrush(_palette.Chrome);
+        SkinMark.Stroke = new SolidColorBrush(_palette.Chrome);
+        DifficultyMark.Stroke = new SolidColorBrush(_palette.Chrome);
+        NotationMark.Foreground = new SolidColorBrush(_palette.Chrome);
         _flare.Color = _palette.Rollover;
         Wave.Dress(_palette);
 
@@ -788,26 +791,8 @@ public partial class MainWindow : Window
     }
 
     /// <summary>Open the prestige menu on the star.</summary>
-    /// <remarks>
-    /// Handled, like the close and the clock toggle: the press must not reach
-    /// <c>OnDrag</c>, where its release would read as a click on the body and
-    /// toggle the view out from under the menu.
-    /// </remarks>
-    private void OnPrestigeMark(object sender, MouseButtonEventArgs e)
-    {
-        e.Handled = true;
-
-        if (_starMenu is null)
-        {
-            return;
-        }
-
-        // Anchored under the star rather than at the pointer, so the menu is
-        // attached to the thing that opened it.
-        _starMenu.PlacementTarget = PrestigeMark;
-        _starMenu.Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom;
-        _starMenu.IsOpen = true;
-    }
+    private void OnPrestigeMark(object sender, MouseButtonEventArgs e) =>
+        OpenUnder(_starMenu, sender, e);
 
     /// <summary>
     /// Open the skin gallery: browse and wear, or spend a banked unlock.
@@ -1952,29 +1937,30 @@ public partial class MainWindow : Window
     }
 
     // ========================================================================
-    //  The menu
+    //  The menus
     // ========================================================================
 
     /// <summary>
-    /// Fill in both submenus from the arrays that define them.
+    /// Build the dropdowns the chrome icons open, from the arrays that define
+    /// their contents.
     /// </summary>
     /// <remarks>
-    /// Built rather than declared in XAML, so that adding a difficulty to
-    /// <see cref="Difficulty.All"/> is still all that adding one takes. A
+    /// <para>There is no right-click menu any more. Each of the things it held
+    /// has its own icon in the chrome row, and the icons that need a list —
+    /// difficulty and notation — drop one under themselves the way the
+    /// prestige star always has. The skin icon needs no list at all: it opens
+    /// the <see cref="Picker"/>, which shows the artwork a menu never
+    /// could.</para>
+    ///
+    /// <para>Built rather than declared in XAML, so that adding a difficulty
+    /// to <see cref="Difficulty.All"/> is still all that adding one takes. A
     /// hand-written list here would be a second place to forget, and this
     /// codebase has already been bitten once by a skin that existed but could
-    /// never be reached.
+    /// never be reached.</para>
     /// </remarks>
     private void BuildMenu()
     {
-        // The skins are one row now rather than a column of every one there is.
-        // A menu can hold a dozen entries honestly; past that it stops being a
-        // list you read and becomes a list you scan, and the artwork — which is
-        // the entire difference between one skin and the next — never appears in
-        // it at all. See Picker, which shows the art and is the same window the
-        // prestige reward opens.
-        SkinItem.Click += (_, _) => OpenPicker();
-
+        _difficultyMenu = new ContextMenu { Style = (Style)Resources["Slab"] };
         foreach (var difficulty in Difficulty.All)
         {
             var item = new MenuItem
@@ -1989,12 +1975,13 @@ public partial class MainWindow : Window
                 RefreshMenu();
                 SaveInBackground();
             };
-            DifficultyMenu.Items.Add(item);
+            _difficultyMenu.Items.Add(item);
         }
 
         // What the magnitudes are called. The ladders come from the named-number
         // registry; the entries come from the enum, so a new notation in
         // Naming.cs appears here without a second list to forget.
+        _notationMenu = new ContextMenu { Style = (Style)Resources["Slab"] };
         foreach (var notation in Enum.GetValues<Notation>())
         {
             var item = new MenuItem
@@ -2010,37 +1997,39 @@ public partial class MainWindow : Window
                 RefreshMenu();
                 SaveInBackground();
             };
-            NotationMenu.Items.Add(item);
+            _notationMenu.Items.Add(item);
         }
 
-        // Prestige, and the unlock it pays for — hung off the corner star
-        // rather than added here. See OnPrestigeMark.
+        // Prestige, and the unlock it pays for — hung off the corner star.
+        // See OnPrestigeMark.
         _prestigeItem = new MenuItem { Style = (Style)Resources["Row"] };
         _prestigeItem.Click += (_, _) => Prestige();
 
         _unlockItem = new MenuItem { Style = (Style)Resources["Row"] };
         _unlockItem.Click += (_, _) => OpenPicker();
 
-        // The star's own popup, wearing the same clothes as the right-click
-        // menu so the widget only ever speaks one menu language.
-        //
-        // The action sits at the top level here, where under the right-click it
-        // was a child of its own header. That was there to make firing it take
-        // two deliberate clicks, and it still does: the star is a small target
-        // that has to be hit on purpose, and the entry it opens spells out what
-        // it is about to do. A submenu on top of that would be ceremony.
+        // The action sits at the top level here rather than under a header of
+        // its own. That header was there to make firing it take two deliberate
+        // clicks, and it still does: the star is a small target that has to be
+        // hit on purpose, and the entry it opens spells out what it is about
+        // to do. A submenu on top of that would be ceremony.
         _starMenu = new ContextMenu { Style = (Style)Resources["Slab"] };
         _starMenu.Items.Add(_prestigeItem);
         _starMenu.Items.Add(_unlockItem);
         _starMenu.Opened += (_, _) => RefreshStar();
 
-        // Everything that depends on the number or the unlocks is brought up to
-        // date when the menu opens, rather than kept fresh from the tick — the
-        // menu is the only thing that reads it.
-        Menu.Opened += (_, _) => RefreshMenu();
+        // Everything that depends on the current settings is brought up to
+        // date when a menu opens, rather than kept fresh from the tick — the
+        // menus are the only things that read it.
+        _difficultyMenu.Opened += (_, _) => RefreshMenu();
+        _notationMenu.Opened += (_, _) => RefreshMenu();
 
         RefreshMenu();
     }
+
+    /// <summary>The dropdowns the difficulty and notation icons open.</summary>
+    private ContextMenu? _difficultyMenu;
+    private ContextMenu? _notationMenu;
 
     /// <summary>The star's popup, and the entries in it.</summary>
     private ContextMenu? _starMenu;
@@ -2048,22 +2037,59 @@ public partial class MainWindow : Window
     private MenuItem? _unlockItem;
 
     /// <summary>
-    /// Bring the menu up to date: tick what is in force, dim what is locked,
-    /// and word the prestige entries for wherever the number currently is.
+    /// Open a chrome icon's dropdown under the icon that was pressed.
+    /// </summary>
+    /// <remarks>
+    /// Anchored under the icon rather than at the pointer, so the menu is
+    /// attached to the thing that opened it — the same choice the prestige
+    /// star makes. The press is handled for the same reason the star's is:
+    /// it must not reach <c>OnDrag</c>, where its release would read as a
+    /// click on the body and toggle the view out from under the menu.
+    /// </remarks>
+    private static void OpenUnder(ContextMenu? menu, object icon, MouseButtonEventArgs e)
+    {
+        e.Handled = true;
+
+        if (menu is null)
+        {
+            return;
+        }
+
+        menu.PlacementTarget = (UIElement)icon;
+        menu.Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom;
+        menu.IsOpen = true;
+    }
+
+    /// <summary>Straight into the skin gallery — the Picker is the menu.</summary>
+    private void OnSkinIcon(object sender, MouseButtonEventArgs e)
+    {
+        e.Handled = true;
+        OpenPicker();
+    }
+
+    private void OnDifficultyIcon(object sender, MouseButtonEventArgs e) =>
+        OpenUnder(_difficultyMenu, sender, e);
+
+    private void OnNotationIcon(object sender, MouseButtonEventArgs e) =>
+        OpenUnder(_notationMenu, sender, e);
+
+    /// <summary>
+    /// Bring the dropdowns up to date: tick the difficulty and the notation
+    /// currently in force.
     /// </summary>
     private void RefreshMenu()
     {
-        // The row names what is being worn, which is the question the old
-        // column of skins was most often opened to answer. Answering it here
-        // costs a string and saves a trip into the gallery.
-        SkinItem.Header = $"Skin — {_palette.Name}";
-
-        for (var i = 0; i < DifficultyMenu.Items.Count; i++)
+        if (_difficultyMenu is null || _notationMenu is null)
         {
-            ((MenuItem)DifficultyMenu.Items[i]!).IsChecked = ReferenceEquals(Difficulty.All[i], _difficulty);
+            return;
         }
 
-        foreach (MenuItem item in NotationMenu.Items)
+        for (var i = 0; i < _difficultyMenu.Items.Count; i++)
+        {
+            ((MenuItem)_difficultyMenu.Items[i]!).IsChecked = ReferenceEquals(Difficulty.All[i], _difficulty);
+        }
+
+        foreach (MenuItem item in _notationMenu.Items)
         {
             item.IsChecked = item.Tag is Notation notation && notation == _notation;
         }
