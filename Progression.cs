@@ -201,6 +201,16 @@ internal sealed class Progression
             Credits++;
         }
 
+        // A skin that names this achievement arrives now, and arrives owned
+        // rather than as another credit to spend -- it was never for sale.
+        foreach (var palette in Palette.All)
+        {
+            if (palette.Award == achievement.Id)
+            {
+                _unlocked.Add(palette.Name);
+            }
+        }
+
         return true;
     }
 
@@ -237,6 +247,13 @@ internal sealed class Progression
     /// </summary>
     public bool Unlock(Palette palette)
     {
+        // Some skins are earned and not sold. A credit cannot open one, and
+        // spending one here would take the credit and give nothing back.
+        if (palette.Award is not null)
+        {
+            return false;
+        }
+
         if (Credits <= 0 || !_unlocked.Add(palette.Name))
         {
             return false;

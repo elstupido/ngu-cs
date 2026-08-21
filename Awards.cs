@@ -232,7 +232,7 @@ internal sealed class Awards : Window
         var face = new Typeface(
             new FontFamily("Sitka Display"),
             FontStyles.Normal, FontWeights.Normal, FontStretches.Normal);
-        var size = Fit(digits.Length, width, face);
+        var size = Fit(digits, width, face);
 
         // No scroller. The whole number is shown, however many lines that
         // takes, and the window grows down to hold it.
@@ -462,17 +462,20 @@ internal sealed class Awards : Window
     /// size that would fix it, and shrinking the type to chase one would be
     /// worse to read than the ragged edge.</para>
     /// </remarks>
-    private static double Fit(int count, double width, Typeface face)
+    private static double Fit(string text, double width, Typeface face)
     {
         const double Ideal = 13, Smallest = 7, Largest = 20;
 
-        // Measured once at a large size, so the font's own hinting does not
-        // dominate the ratio. Digits are tabular in this face, so one advance
-        // stands for all ten.
+        var count = text.Length;
+
+        // Measured off the real string rather than off ten digits, because the
+        // number carries group separators now and a comma is narrower than a
+        // digit. Averaging the whole thing keeps the separators in proportion;
+        // assuming all-digits would run every line slightly wide.
         var probe = new FormattedText(
-            "0123456789", CultureInfo.InvariantCulture, FlowDirection.LeftToRight,
+            text, CultureInfo.InvariantCulture, FlowDirection.LeftToRight,
             face, 100, Brushes.White, 96);
-        var perPoint = probe.WidthIncludingTrailingWhitespace / 10.0 / 100.0;
+        var perPoint = probe.WidthIncludingTrailingWhitespace / count / 100.0;
         if (perPoint <= 0 || count <= 0)
         {
             return Ideal;

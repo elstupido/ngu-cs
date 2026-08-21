@@ -74,6 +74,22 @@ public sealed record Palette
     /// </remarks>
     internal Marks? Wave { get; init; }
 
+    /// <summary>
+    /// The id of the achievement that grants this skin, or null when a credit
+    /// buys it like any other.
+    /// </summary>
+    /// <remarks>
+    /// <para>A skin named here is <b>not for sale at any price</b>. No number of
+    /// banked credits will open it and the gallery will not pretend otherwise;
+    /// it arrives the moment its achievement is earned and not before.</para>
+    ///
+    /// <para>One skin uses this, and it is the right one: Hex is the only skin
+    /// that changes what the number <i>says</i> rather than how it looks, so it
+    /// reads as a reward for having gone a very long way rather than as one
+    /// more thing in the shop.</para>
+    /// </remarks>
+    public string? Award { get; init; }
+
     /// <summary>The base the number is written in. Ten unless a skin says otherwise.</summary>
     /// <remarks>
     /// <para>A display decision and nothing else. The number itself is a
@@ -676,6 +692,9 @@ public sealed record Palette
             Name = "Hex",
             Art = "Hex",
             Radix = 16,
+
+            // Earned at the summit, never bought. See Award.
+            Award = "ACH_MILLINILLION",
             Tint = 0x5CEDE6DA,
             Magnitude = Color.FromRgb(0x2E, 0x3A, 0x44),
             Chrome = Color.FromRgb(0x1E, 0x28, 0x30),

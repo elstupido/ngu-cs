@@ -413,6 +413,52 @@ internal static class Naming
     /// dividing by the largest power of the radix that still fits a
     /// <c>ulong</c> gets twenty-odd digits per pass instead.</para>
     /// </remarks>
+    /// <summary>
+    /// A written-out number, grouped with separators the way the chosen
+    /// notation groups them.
+    /// </summary>
+    /// <remarks>
+    /// <para>Grouping is not universal, and picking one would quietly contradict
+    /// the notation the player chose. The short and long scales and the SI
+    /// prefixes all step every three digits, so they group in threes. Indian
+    /// numbering steps every two after the first thousand -- a lakh is written
+    /// 1,00,000 and a crore 1,00,00,000 -- so it groups three then twos.
+    /// Myriad systems step every four, so they group in fours.</para>
+    ///
+    /// <para>Above base ten the notation has nothing to say and the convention
+    /// is not decimal anyway: hexadecimal is read in fours, so a non-decimal
+    /// radix takes fours whatever the notation says. That matches the Hex
+    /// skin, which is the only way to reach this today.</para>
+    /// </remarks>
+    public static string Group(string digits, Notation notation, int radix = 10)
+    {
+        if (string.IsNullOrEmpty(digits) || digits.Length <= 3)
+        {
+            return digits;
+        }
+
+        // Indian is the only ladder here whose groups are not all one size.
+        var indian = radix == 10 && notation == Notation.Indian;
+        var size = radix != 10 ? 4
+            : notation == Notation.Myriad ? 4
+            : 3;
+
+        var parts = new List<string>();
+        var end = digits.Length;
+        var first = true;
+        while (end > 0)
+        {
+            var take = first || !indian ? size : 2;
+            var start = Math.Max(0, end - take);
+            parts.Add(digits[start..end]);
+            end = start;
+            first = false;
+        }
+
+        parts.Reverse();
+        return string.Join(",", parts);
+    }
+
     public static string Digits(BigInteger value, int radix)
     {
         if (radix == 10)

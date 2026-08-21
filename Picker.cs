@@ -289,7 +289,9 @@ internal sealed class Picker : Window
             Stretch = Stretch.Uniform,
         };
 
-        var padlock = Padlock();
+        // A star rather than a padlock on a skin that cannot be bought:
+        // it says there is a way in without saying what the way is.
+        var padlock = Padlock(palette.Award is not null);
 
         var frame = new Grid { Width = ArtSize, Height = ArtSize };
         frame.Children.Add(fallback);
@@ -375,7 +377,13 @@ internal sealed class Picker : Window
     }
 
     /// <summary>Is this tile something the player can act on right now?</summary>
-    private bool Live(Slot slot) => slot.Unlocked || _credits > 0;
+    /// <remarks>
+    /// An earned skin is never live while it is locked: no amount of credit
+    /// opens it, so it must not light up, take a hand cursor, or accept a
+    /// click that would do nothing.
+    /// </remarks>
+    private bool Live(Slot slot) =>
+        slot.Unlocked || (_credits > 0 && slot.Palette.Award is null);
 
     private static Brush Rest(Slot slot) => slot.Current ? Worn : Brushes.Transparent;
 
@@ -480,7 +488,17 @@ internal sealed class Picker : Window
     }
 
     /// <summary>The badge over a locked tile.</summary>
-    private static UIElement Padlock() => new Border
+    /// <summary>
+    /// The badge over a locked tile: a padlock for a skin a credit opens,
+    /// a star for one that has to be earned.
+    /// </summary>
+    /// <remarks>
+    /// The star is the whole hint. It says this one is gettable and that a
+    /// credit is not how, and it deliberately does not say what is -- an
+    /// unexplained star on the wall is a better reason to keep going than a
+    /// line of text naming a threshold thirty-six days away.
+    /// </remarks>
+    private static UIElement Padlock(bool earned = false) => new Border
     {
         Width = 34,
         Height = 34,
@@ -490,7 +508,7 @@ internal sealed class Picker : Window
         VerticalAlignment = VerticalAlignment.Center,
         Child = new TextBlock
         {
-            Text = "🔒",
+            Text = earned ? "★" : "🔒",
             FontFamily = new FontFamily("Segoe UI Symbol"),
             FontSize = 16,
             Foreground = Ink,

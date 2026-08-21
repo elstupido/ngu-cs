@@ -1120,6 +1120,11 @@ public partial class MainWindow : Window
         var ready = _progress.Ready(Value);
         var spendable = _progress.Credits > 0 && _progress.Locked.Count > 0;
 
+        // A credit is what brings the star out, and that now covers the case
+        // it used to miss: achievements pay credits, so the first one earned
+        // banks one and the star arrives with it -- no prestige required, and
+        // no separate rule about achievements. The star is how a credit gets
+        // spent, so a credit is the thing worth announcing.
         PrestigeMark.Text = _progress.Prestiges > 0 ? $"★ {_progress.Prestiges}" : "★";
         PrestigeMark.Visibility = ready || spendable || _progress.Prestiges > 0
             ? Visibility.Visible
@@ -1219,9 +1224,15 @@ public partial class MainWindow : Window
     private void OpenAwards()
     {
         // In the skin's own base, like every other reading of the number.
+        // Grouped the way the chosen notation groups: threes for the
+        // short and long scales, twos after the first three for Indian,
+        // fours for myriad and for any base above ten.
         var odometer = _odometerScaled.IsZero
             ? string.Empty
-            : Naming.Digits(_odometerScaled >> Shift, _palette.Radix);
+            : Naming.Group(
+                Naming.Digits(_odometerScaled >> Shift, _palette.Radix),
+                _notation,
+                _palette.Radix);
 
         new Awards(_progress.IsEarned, odometer) { Owner = this }.ShowDialog();
     }
@@ -2439,6 +2450,56 @@ public partial class MainWindow : Window
     /// codebase has already been bitten once by a skin that existed but could
     /// never be reached.</para>
     /// </remarks>
+    /// <summary>
+    /// The emblem for a menu row, or null when there is no such picture.
+    /// </summary>
+    /// <remarks>
+    /// <para>Struck-brass medallions, generated as one set against a shared
+    /// guide and keyed off magenta like every other picture here. They are the
+    /// difference between a menu that looks composed and a menu that looks like
+    /// a list of strings.</para>
+    ///
+    /// <para>Missing art returns null, which the row template renders as an
+    /// empty column of the same width -- so a menu with no emblems at all is
+    /// merely plain, never misaligned. That is the same degrade the digits and
+    /// the achievements take.</para>
+    /// </remarks>
+    private static Image? Emblem(string name)
+    {
+        var path = System.IO.Path.Combine(
+            AppContext.BaseDirectory, "Assets", "Menu", name + ".png");
+        if (!System.IO.File.Exists(path))
+        {
+            return null;
+        }
+
+        try
+        {
+            var source = new BitmapImage();
+            source.BeginInit();
+            source.UriSource = new Uri(path);
+            source.CacheOption = BitmapCacheOption.OnLoad;
+            // Twice the drawn size, so it still reads on a 200% display.
+            source.DecodePixelWidth = 40;
+            source.EndInit();
+            source.Freeze();
+
+            return new Image
+            {
+                Source = source,
+                Width = 18,
+                Height = 18,
+                Stretch = Stretch.Uniform,
+                Opacity = 0.9,
+            };
+        }
+        catch
+        {
+            // A picture is not worth an exception. The row goes without.
+            return null;
+        }
+    }
+
     private void BuildMenu()
     {
         _difficultyMenu = new ContextMenu { Style = (Style)Resources["Slab"] };
@@ -2449,6 +2510,7 @@ public partial class MainWindow : Window
                 Header = difficulty.Name,
                 IsCheckable = true,
                 Style = (Style)Resources["Row"],
+                Icon = Emblem("diff_" + difficulty.Name.ToLowerInvariant()),
             };
             item.Click += (_, _) =>
             {
@@ -2471,6 +2533,7 @@ public partial class MainWindow : Window
                 Tag = notation,
                 IsCheckable = true,
                 Style = (Style)Resources["Row"],
+                Icon = Emblem("note_" + notation.ToString().ToLowerInvariant()),
             };
             item.Click += (_, _) =>
             {
@@ -2493,6 +2556,7 @@ public partial class MainWindow : Window
                 Tag = glass,
                 IsCheckable = true,
                 Style = (Style)Resources["Row"],
+                Icon = Emblem("glass_" + Label(glass).ToLowerInvariant()),
             };
             item.Click += (_, _) =>
             {
@@ -2516,10 +2580,18 @@ public partial class MainWindow : Window
 
         // Prestige, and the unlock it pays for — hung off the corner star.
         // See OnPrestigeMark.
-        _prestigeItem = new MenuItem { Style = (Style)Resources["Row"] };
+        _prestigeItem = new MenuItem
+        {
+            Style = (Style)Resources["Row"],
+            Icon = Emblem("star_prestige"),
+        };
         _prestigeItem.Click += (_, _) => Prestige();
 
-        _unlockItem = new MenuItem { Style = (Style)Resources["Row"] };
+        _unlockItem = new MenuItem
+        {
+            Style = (Style)Resources["Row"],
+            Icon = Emblem("star_unlock"),
+        };
         _unlockItem.Click += (_, _) => OpenPicker();
 
         // The action sits at the top level here rather than under a header of
@@ -2531,7 +2603,11 @@ public partial class MainWindow : Window
         // same purse: an achievement's credit is a prestige's credit, so
         // the place you go to spend one is the place you go to see where
         // they come from.
-        _awardsItem = new MenuItem { Style = (Style)Resources["Row"] };
+        _awardsItem = new MenuItem
+        {
+            Style = (Style)Resources["Row"],
+            Icon = Emblem("star_awards"),
+        };
         _awardsItem.Click += (_, _) => OpenAwards();
 
         _starMenu = new ContextMenu { Style = (Style)Resources["Slab"] };
@@ -2544,7 +2620,12 @@ public partial class MainWindow : Window
         // settings menu coming back: those moved into the title bar and stayed
         // there. This is the visualiser, which has nowhere else to live —
         // a hundred presets is not a row of icons.
-        _visItem = new MenuItem { Style = (Style)Resources["Row"], Header = "Change vis…" };
+        _visItem = new MenuItem
+        {
+            Style = (Style)Resources["Row"],
+            Header = "Change vis…",
+            Icon = Emblem("vis_change"),
+        };
         _visItem.Click += (_, _) => OpenVis();
 
         _visMenu = new ContextMenu { Style = (Style)Resources["Slab"] };
