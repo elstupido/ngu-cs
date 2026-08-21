@@ -1781,9 +1781,6 @@ public partial class MainWindow : Window
         // The case row carries its score the same way. HighWater rather than
         // the stored field, so a number that crossed a threshold since the
         // last save still counts its trophy.
-        // Hidden outright while the cabinet art is missing: the row would
-        // otherwise open a window with nothing in it.
-        CaseItem.Visibility = Case.Available ? Visibility.Visible : Visibility.Collapsed;
         CaseItem.Header = $"Trophy case — {Case.Earned(HighWater())} of {Case.All.Count}";
 
         // Same shape again: the row carries its own score, so the

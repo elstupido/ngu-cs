@@ -62,19 +62,6 @@ internal sealed class Case : Window
         new("millinillion", "Millinillion", 3003, 933, 647, 1065, 829),
     ];
 
-    /// <summary>
-    /// Is there a cabinet to open? False when the art is absent.
-    /// </summary>
-    /// <remarks>
-    /// The case is the one window in the game with nothing to fall back to. A
-    /// skin with no art draws its digits as type and a trophy with no patch
-    /// leaves an empty alcove, but a cabinet with no cabinet is a blank
-    /// rectangle — so the menu drops the row entirely rather than offering a
-    /// door into an empty room. Put <c>case.mp4</c> back and the row returns.
-    /// </remarks>
-    public static bool Available => File.Exists(
-        Path.Combine(AppContext.BaseDirectory, "Assets", "Case", "case.mp4"));
-
     /// <summary>How many trophies a given high-water mark has earned.</summary>
     public static int Earned(int highestDecades) =>
         All.Count(t => highestDecades >= t.RequiresDecades);
