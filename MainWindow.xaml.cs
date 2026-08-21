@@ -221,6 +221,13 @@ public partial class MainWindow : Window
         // SourceInitialized goes on to apply and the widget never appears in the
         // wrong place and then jumps.
         Restore();
+
+        // Before the star is marked, because a credit earned here has to be
+        // lit by it.
+        if (Reconcile() > 0)
+        {
+            SaveInBackground();
+        }
         RaiseSplash();
         ApplyMode();
         BuildMenu();
@@ -703,6 +710,14 @@ public partial class MainWindow : Window
         if (_sinceStats >= StatsEvery)
         {
             _sinceStats = 0;
+
+            // The same tick, because a reconcile is twelve comparisons and
+            // wants no schedule of its own.
+            if (Reconcile() > 0)
+            {
+                MarkPrestige();
+                SaveInBackground();
+            }
             PushStats();
         }
 
@@ -796,6 +811,7 @@ public partial class MainWindow : Window
         Prestiges = _progress.Prestiges,
         Credits = _progress.Credits,
         Unlocked = _progress.UnlockedNames,
+        Earned = _progress.EarnedIds,
         HighestDecades = HighWater(),
         Odometer = _odometerScaled.ToString(),
         Clock = _clockMode,
@@ -988,6 +1004,21 @@ public partial class MainWindow : Window
             return;
         }
 
+        // Ask first. This is the only irreversible thing the widget can do,
+        // and the menu row that fires it sits one slip away from the corner
+        // the pointer lives in.
+        if (!Confirm.Ask(
+                this,
+                "Prestige",
+                "The number goes back to 1.\n\n"
+                + "Everything it has reached is kept on the lifetime odometer, "
+                + "which never resets, and you bank one skin unlock.",
+                yes: "Prestige",
+                no: "Not yet"))
+        {
+            return;
+        }
+
         // The one thing known for certain here is that this rung was reached,
         // and HighWater's estimate can read a sixth of a decade low. Read
         // before the prestige is counted, while it is still this rung.
@@ -1075,6 +1106,81 @@ public partial class MainWindow : Window
     /// player holding two should be able to spend both without the window
     /// shutting between them. What comes back is only the skin to wear.</para>
     /// </remarks>
+    /// <summary>
+    /// What the achievement predicates are allowed to read, gathered from
+    /// wherever the game already keeps it.
+    /// </summary>
+    /// <remarks>
+    /// HighWater rather than the stored field, so a magnitude crossed since the
+    /// last save already counts. <c>Clicked</c> is false until there is a toast
+    /// to click - the one achievement of the twelve that no amount of reading
+    /// existing state can answer.
+    /// </remarks>
+    private Tally Score() => new(
+        HighestDecades: HighWater(),
+        Prestiges: _progress.Prestiges,
+        TotalDecades: TotalDecades,
+        Skins: _progress.UnlockedNames.Length,
+        SkinsTotal: Palette.All.Count,
+        Clicked: false);
+
+    /// <summary>
+    /// Walk all twelve against the save, award what has been met, and tell
+    /// Steam. Returns how many were newly earned.
+    /// </summary>
+    /// <remarks>
+    /// <para>Re-evaluating everything rather than reacting to the moment a
+    /// threshold is crossed is what makes an achievement added after launch pop
+    /// for an existing player on their next run, and it costs twelve integer
+    /// comparisons.</para>
+    ///
+    /// <para>Steam is told about every earned achievement, not only the new
+    /// ones, because SetAchievement is idempotent and free; only the flush is
+    /// expensive. The save has already decided who is earned by the time this
+    /// says anything - Steam is a projection of the save and is never asked
+    /// what it thinks.</para>
+    /// </remarks>
+    private int Reconcile()
+    {
+        var tally = Score();
+        var fresh = 0;
+
+        foreach (var achievement in Achievement.All)
+        {
+            if (achievement.Met(tally) && _progress.Award(achievement))
+            {
+                fresh++;
+            }
+
+            // Told every pass, new or not. Cheap, idempotent, and it is what
+            // repairs an account that missed an unlock while Steam was away.
+            if (_progress.IsEarned(achievement))
+            {
+                SteamMock.Award(achievement.Id);
+            }
+        }
+
+        if (fresh > 0)
+        {
+            // Event-driven rather than waiting out the ninety-second timer, for
+            // the same reason prestige pushes immediately: this is exactly the
+            // rare, meaningful moment the guidance says to spend a flush on.
+            SteamMock.Flush();
+        }
+
+        return fresh;
+    }
+
+    /// <summary>Open the achievement gallery, from the star.</summary>
+    /// <remarks>
+    /// Nothing comes back from it: it sells nothing and chooses nothing, so
+    /// unlike the picker there is no result to apply.
+    /// </remarks>
+    private void OpenAwards()
+    {
+        new Awards(_progress.IsEarned) { Owner = this }.ShowDialog();
+    }
+
     private void OpenPicker()
     {
         var picker = new Picker(
@@ -2319,9 +2425,17 @@ public partial class MainWindow : Window
         // clicks, and it still does: the star is a small target that has to be
         // hit on purpose, and the entry it opens spells out what it is about
         // to do. A submenu on top of that would be ceremony.
+        // The achievements sit under the star because they pay into the
+        // same purse: an achievement's credit is a prestige's credit, so
+        // the place you go to spend one is the place you go to see where
+        // they come from.
+        _awardsItem = new MenuItem { Style = (Style)Resources["Row"] };
+        _awardsItem.Click += (_, _) => OpenAwards();
+
         _starMenu = new ContextMenu { Style = (Style)Resources["Slab"] };
         _starMenu.Items.Add(_prestigeItem);
         _starMenu.Items.Add(_unlockItem);
+        _starMenu.Items.Add(_awardsItem);
         _starMenu.Opened += (_, _) => RefreshStar();
 
         // Everything that depends on the current settings is brought up to
@@ -2343,6 +2457,7 @@ public partial class MainWindow : Window
     private ContextMenu? _starMenu;
     private MenuItem? _prestigeItem;
     private MenuItem? _unlockItem;
+    private MenuItem? _awardsItem;
 
     /// <summary>
     /// Open a chrome icon's dropdown under the icon that was pressed.
@@ -2488,13 +2603,17 @@ public partial class MainWindow : Window
             ? _progress.Prestiges > 0
                 ? $"You've reached Prestige {_progress.Prestiges}"
                 : $"Prestige — at {_progress.ThresholdName}"
-            : locked > 0
-                ? "Reset the number to 1, unlock a skin"
-                : "Reset the number to 1, bank an unlock";
+            : "Prestige Available";
 
         var credits = _progress.Credits;
         _unlockItem.Visibility = credits > 0 && locked > 0 ? Visibility.Visible : Visibility.Collapsed;
         _unlockItem.Header = credits > 1 ? $"Unlock a skin ({credits})" : "Unlock a skin";
+
+        if (_awardsItem is not null)
+        {
+            _awardsItem.Header =
+                $"Achievements — {_progress.EarnedCount} of {Achievement.All.Count}";
+        }
     }
 
     private void OnClose(object sender, MouseButtonEventArgs e)
