@@ -404,12 +404,33 @@ public partial class MainWindow : Window
 
         Acrylic.ExtendFrame(this);
         Acrylic.RoundCorners(this);
+
+        // Twice, one bit apart.
+        //
+        // Setting the accent to the state it is already in does nothing, and a
+        // policy Windows has silently dropped still reads to Windows as already
+        // set — so asking for it again is asking for no change, and no change
+        // is what happens. This is why cycling the material by hand fixed a
+        // broken window and re-applying the same one never did.
+        //
+        // The evidence is the asymmetry between the materials. Tinted breaks on
+        // a DPI change and stays broken however many times it is dressed; Clear
+        // breaks and comes back on its own. Clear's whole appearance is the
+        // extended frame, which does re-apply, and its accent state is "none" —
+        // exactly what a dropped policy leaves behind. It self-heals because
+        // there is nothing to restore.
+        //
+        // So the restore has to be a change rather than a repeat. It does not
+        // have to be a change anyone can see, and that distinction is the whole
+        // trick. Passing through Off works and flickers, because a frame of Off
+        // is a frame with the tint missing, and this runs every frame. One step
+        // of red is a different policy to Windows and the same colour to an eye.
+        Acrylic.Apply(this, _glass, _palette.Tint ^ 1);
         Acrylic.Apply(this, _glass, _palette.Tint);
     }
 
     /// <summary>
-    /// Frames over which the chrome is put back after something disturbed it,
-    /// and how often within them.
+    /// How long the chrome keeps being put back after something disturbed it.
     /// </summary>
     /// <remarks>
     /// <para>A window rather than a single call, because the moment WPF finishes
@@ -420,23 +441,31 @@ public partial class MainWindow : Window
     /// moment is a bet on WPF's internal ordering. Covering the interval is not
     /// a bet.</para>
     ///
-    /// <para>Half a second at twelve times a second: long enough to outlast the
-    /// rebuild, often enough that the wrong-looking window is never on screen
-    /// for more than a frame or two, and cheap enough not to matter — three
-    /// P/Invokes a go, six a second, only while something is actually
-    /// happening. The rest of the time this costs one comparison per tick.</para>
+    /// <para>Half a second, because a measured crossing of the boundary put
+    /// three DPI transitions 270ms apart, and dressing has to outlast the last
+    /// of them.</para>
+    ///
+    /// <para>Every frame within that window, and this part was learned the hard
+    /// way. The first version counted frames down and dressed on every fifth,
+    /// which reads as thrifty and was in fact broken: WINDOWPOSCHANGED arrives
+    /// between ticks all the way through a drag, each one restarting the
+    /// countdown, so the counter never reached a fifth frame and the window was
+    /// never dressed at all until the drag ended. The delay that showed up as
+    /// was not the cadence, it was that nothing happened until you let go.
+    /// Dressing unconditionally has no such hole, and costs two P/Invokes a
+    /// frame while something is actually happening — microseconds, against a
+    /// widget that is already decoding video into sixty frames a second.</para>
     /// </remarks>
-    private const int DressFrames = 30;
-    private const int DressEvery = 5;
+    private const double DressFor = 0.5;
 
     /// <summary>The scale factor the chrome was last put on for.</summary>
     private double _dressedAt;
 
-    /// <summary>Frames left in the current re-dressing window.</summary>
-    private int _dressing;
+    /// <summary>Seconds left of putting the chrome back on every frame.</summary>
+    private double _dressing;
 
     /// <summary>Start putting the chrome back, and keep at it for a moment.</summary>
-    private void Redress() => _dressing = DressFrames;
+    private void Redress() => _dressing = DressFor;
 
     /// <summary>
     /// Watch for the window changes that quietly strip the chrome, and put it
@@ -456,7 +485,7 @@ public partial class MainWindow : Window
     /// while the widget is running — including any of them that arrive without
     /// an OnDpiChanged anyone can hook.</para>
     /// </remarks>
-    private void Guard()
+    private void Guard(double dt)
     {
         var dpi = VisualTreeHelper.GetDpi(this).DpiScaleX;
         if (Math.Abs(dpi - _dressedAt) > 0.001)
@@ -470,11 +499,10 @@ public partial class MainWindow : Window
             return;
         }
 
-        _dressing--;
-        if (_dressing % DressEvery == 0)
-        {
-            Dress();
-        }
+        // Note the order: dress first, then spend the time. A disturbance that
+        // arrives and is over within one frame still gets dressed once.
+        Dress();
+        _dressing -= dt;
     }
 
     /// <summary>
@@ -636,7 +664,7 @@ public partial class MainWindow : Window
         var dt = Math.Clamp(now - _last, 0, 0.1);
         _last = now;
 
-        Guard();
+        Guard(dt);
         Grow(dt);
 
         // The number arriving at the prestige threshold is marked with the
