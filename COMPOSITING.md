@@ -57,3 +57,36 @@ measurement is how the first night was lost.
 
 Compositing over authored coordinates is trivial. Compositing over
 discovered coordinates is a research project with a deadline of never.
+
+## Generate, then push down
+
+The anchor law above governs geometry. This governs **style**, and it is the
+same shape of idea: decide once, then feed the decision forward.
+
+A set of images that must look like one set will not get there by describing
+the look in fifty prompts. Words drift, and each image is generated in
+ignorance of its siblings. So:
+
+1. **Generate the guides.** One image per style, and nothing else — a swatch,
+   a plain subject, whatever carries the look and no content worth copying.
+   Look at them. These are cheap and they are the decision.
+2. **Push down.** Every real image is generated with its guide as a reference
+   latent. The guide supplies material, lighting and finish; the prompt
+   supplies only the subject.
+
+The guides being *generated* rather than described is the point. A prompt
+saying "iridescent black ceramic with violet seams" means something slightly
+different in every image; a picture of it means one thing in all of them.
+
+### Prompts are everything — read the prompt before blaming the model
+
+The first push-down run leaked badly: clay-tier pieces came back with gold
+beads on them. The guide was not weak and the model was not confused. The
+subjects had been written when every achievement was gold, so most of them
+still *said* "a gold hourglass", and a subject that names a material argues
+with its own tier and wins.
+
+Nothing about the pipeline needed changing. Deleting the material words from
+fifty subject strings fixed all of it in one pass. Before reaching for a
+bigger model, a reference image, more steps or another seed: **read the prompt
+that was actually sent.** It is usually the prompt.
