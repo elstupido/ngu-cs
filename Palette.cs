@@ -53,6 +53,27 @@ public sealed record Palette
     /// </remarks>
     public string? Art { get; init; }
 
+    /// <summary>
+    /// Drawn by the ear rather than by digits: the scope draws the number in
+    /// this style, and null means the ordinary digits do.
+    /// </summary>
+    /// <remarks>
+    /// <para>These were a mode of their own once, cycled from the title bar
+    /// alongside the clock, and being a mode meant fighting one: turning the
+    /// scope on turned the clock off, and neither had anything to do with the
+    /// other. They are not modes. They are ways of drawing the number, which
+    /// is the one thing a skin already decides -- so they are skins, they are
+    /// unlocked like skins, and the display has one fewer state to reason
+    /// about.</para>
+    ///
+    /// <para>A skin that sets this asks for the ear to be open while it is
+    /// worn; see <c>Listening</c>. Nothing else about it is special, and
+    /// <see cref="Art"/> and the hue settings are inert here for the same
+    /// reason they are inert for each other -- something else is doing the
+    /// drawing.</para>
+    /// </remarks>
+    internal Marks? Wave { get; init; }
+
     /// <summary>The base the number is written in. Ten unless a skin says otherwise.</summary>
     /// <remarks>
     /// <para>A display decision and nothing else. The number itself is a
@@ -1246,6 +1267,40 @@ public sealed record Palette
             WaveAmplitude = 1.2,
             WaveSpeed = 1.0,
             PopScale = 0.26,
+        },
+
+        // The number drawn by what is coming out of the speakers, its digits
+        // riding the wave. Was a mode; is a skin.
+        new Palette
+        {
+            Name = "Scope",
+            Wave = Marks.Number,
+            Tint = 0x66101828,
+            Magnitude = Color.FromRgb(0x9F, 0xB4, 0xE0),
+            Chrome = Color.FromRgb(0xC8, 0xD4, 0xF0),
+            Rollover = Color.FromRgb(0x8F, 0xC8, 0xFF),
+            HueBase = 200,
+            HueSpread = 30,
+            HueDrift = 0.20,
+            Saturation = 0.55,
+            Lightness = 0.80,
+        },
+
+        // The same ear, the other way round: the trace follows the outline of
+        // the numerals and the audio pushes it in and out along that outline.
+        new Palette
+        {
+            Name = "Number Line",
+            Wave = Marks.Traced,
+            Tint = 0x66121C20,
+            Magnitude = Color.FromRgb(0x9C, 0xD8, 0xC8),
+            Chrome = Color.FromRgb(0xC0, 0xE4, 0xD8),
+            Rollover = Color.FromRgb(0x70, 0xF0, 0xD0),
+            HueBase = 168,
+            HueSpread = 26,
+            HueDrift = 0.18,
+            Saturation = 0.52,
+            Lightness = 0.78,
         },
 
         // Deep and cool. Type, and the one the acrylic flatters most.

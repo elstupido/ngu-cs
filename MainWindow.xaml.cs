@@ -629,6 +629,24 @@ public partial class MainWindow : Window
         // as unreliable as a lone apply of anything else here. This was the
         // last path still dressing the window by hand.
         Redress();
+
+        // Scope and Number Line are skins now, not modes, so wearing one is
+        // what turns the ear on and choosing another is what turns it off.
+        // Nothing here fights the clock any more: a skin has never had an
+        // opinion about what the clock is doing.
+        var drawn = _palette.Wave;
+        _scopeMode = drawn is not null;
+        if (drawn is { } style)
+        {
+            Wave.Mode = style;
+            _expanded = false;
+            Pour();
+        }
+        else
+        {
+            CloseEarsIfIdle();
+        }
+
         Magnitude.Foreground = new SolidColorBrush(_palette.Magnitude);
         CloseButton.Foreground = new SolidColorBrush(_palette.Chrome);
         ClockButton.Foreground = new SolidColorBrush(_palette.Chrome);
@@ -1968,7 +1986,8 @@ public partial class MainWindow : Window
 
             // One stage, three views. The scope steps off it here rather than
             // going on drawing behind the clock with its capture still open.
-            _scopeMode = false;
+            // The scope is a skin now, and the clock has no business
+            // taking someone's skin off. It only takes the stage.
             CloseEars();
         }
 
@@ -2225,12 +2244,22 @@ public partial class MainWindow : Window
         _glyphs.Beat = null;
     }
 
+    /// <summary>
+    /// The music button: the visualiser behind the number, on or off.
+    /// </summary>
+    /// <remarks>
+    /// One thing rather than a ring of four. It used to cycle scope styles and
+    /// the surge and off, which meant the button's meaning depended on where
+    /// in the ring you happened to be -- and two of those stops are skins now.
+    /// What is left is the one thing that is genuinely a switch.
+    /// </remarks>
     private void OnScopeToggle(object sender, MouseButtonEventArgs e)
     {
         // Handled, like the clock and the close: the press must not bubble to
         // OnDrag, where its release would read as a body click.
         e.Handled = true;
-        Cycle();
+        SetPulseSkin(!_pulseSkin);
+        SaveInBackground();
     }
 
     /// <summary>
