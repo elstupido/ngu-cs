@@ -601,7 +601,12 @@ public partial class MainWindow : Window
     {
         // The colours land immediately — tint, chrome, flare — so the switch is
         // felt on the click rather than whenever the art happens to arrive.
-        Acrylic.Apply(this, _glass, _palette.Tint);
+        //
+        // The material goes through the guard for the same reason choosing one
+        // does: a skin change is a tint change, and a lone apply of a tint is
+        // as unreliable as a lone apply of anything else here. This was the
+        // last path still dressing the window by hand.
+        Redress();
         Magnitude.Foreground = new SolidColorBrush(_palette.Magnitude);
         CloseButton.Foreground = new SolidColorBrush(_palette.Chrome);
         ClockButton.Foreground = new SolidColorBrush(_palette.Chrome);
@@ -2285,10 +2290,16 @@ public partial class MainWindow : Window
             {
                 _glass = glass;
 
-                // Straight to the compositor rather than through ApplyPalette:
-                // the material is one call, and the rest of that method is the
-                // skin's colours and an art load that has not changed.
-                Acrylic.Apply(this, _glass, _palette.Tint);
+                // Through the guard, not straight to the compositor. Choosing
+                // a material is the moment it most obviously has to take, and a
+                // single apply of it sometimes does not — the policy has to
+                // differ from whatever Windows believes it is holding, and one
+                // call cannot know whether it does. Half a second of dressing
+                // settles it either way.
+                //
+                // Still not through ApplyPalette: the rest of that method is
+                // the skin's colours and an art load that has not changed.
+                Redress();
                 RefreshMenu();
                 SaveInBackground();
             };
