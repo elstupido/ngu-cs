@@ -239,21 +239,26 @@ public partial class MainWindow : Window
 
         SourceInitialized += (_, _) =>
         {
-            // WPF's composition target paints an opaque colour behind
-            // everything, and will happily paint it straight over DWM's
-            // material. Clearing it is what actually lets the acrylic be seen —
-            // extending the frame alone leaves a solid black rectangle, which is
-            // exactly as useful as no acrylic at all.
-            if (PresentationSource.FromVisual(this) is HwndSource source
-                && source.CompositionTarget is not null)
+            Dress();
+            ApplyPalette();
+
+            // Windows can take the chrome away again without asking. Nothing
+            // else in the window notices, so the hook is the only warning.
+            if (PresentationSource.FromVisual(this) is HwndSource hooked)
             {
-                source.CompositionTarget.BackgroundColor = Colors.Transparent;
+                hooked.AddHook(Chrome);
             }
 
-            Acrylic.ExtendFrame(this);
-            Acrylic.RoundCorners(this);
-            ApplyPalette();
+            WatchTheDesktop();
         };
+
+        // The startup case, and the one that actually gets seen: a widget parked
+        // on a monitor at a different scale than the primary is created, dressed,
+        // and *then* moved onto it, which is a DPI change arriving after
+        // SourceInitialized has already done its work. Dressing once more when
+        // the first frame is on screen is what makes a cold start on the 100%
+        // monitor look like a cold start on the 125% one.
+        ContentRendered += (_, _) => Redress();
 
         _timer.Interval = TimeSpan.FromSeconds(1.0 / TickHz);
         _timer.Tick += Tick;
@@ -365,6 +370,205 @@ public partial class MainWindow : Window
     /// </summary>
     private int _skinRequest;
 
+    /// <summary>
+    /// Put the window's chrome on: no WPF background, the frame extended across
+    /// the client area, rounded corners, and the material behind it all.
+    /// </summary>
+    /// <remarks>
+    /// <para>Gathered into one method because it has to be done more than once.
+    /// Every part of it is state on the HWND, and Windows resets that state
+    /// whenever it recreates the window's render surface — which it does on a
+    /// DPI change, and on a DWM restart. The calls all report success both
+    /// times; it is their effect that is quietly dropped, which is why this was
+    /// so hard to see.</para>
+    ///
+    /// <para>What gives it away is Clear. Every other material has DWM drawing
+    /// something of its own, so a lost frame extension hides underneath it, but
+    /// <see cref="Glass.Off"/> is nothing but the extension — and when it goes,
+    /// the window turns solid black. A widget that came up black on one monitor
+    /// and correct on another, and could be talked round by cycling the
+    /// material, was this the whole time.</para>
+    /// </remarks>
+    private void Dress()
+    {
+        // WPF's composition target paints an opaque colour behind everything,
+        // and will happily paint it straight over DWM's material. Clearing it
+        // is what actually lets the material be seen — extending the frame
+        // alone leaves a solid black rectangle, which is exactly as useful as
+        // no material at all.
+        if (PresentationSource.FromVisual(this) is HwndSource source
+            && source.CompositionTarget is not null)
+        {
+            source.CompositionTarget.BackgroundColor = Colors.Transparent;
+        }
+
+        Acrylic.ExtendFrame(this);
+        Acrylic.RoundCorners(this);
+        Acrylic.Apply(this, _glass, _palette.Tint);
+    }
+
+    /// <summary>
+    /// Frames over which the chrome is put back after something disturbed it,
+    /// and how often within them.
+    /// </summary>
+    /// <remarks>
+    /// <para>A window rather than a single call, because the moment WPF finishes
+    /// rebuilding its render surface is not observable from here. Dressing on
+    /// the DPI change itself was tried and is not enough — the surface is
+    /// rebuilt afterwards and takes the chrome with it — and so was queueing
+    /// one dress behind it at Render priority. Anything that names a single
+    /// moment is a bet on WPF's internal ordering. Covering the interval is not
+    /// a bet.</para>
+    ///
+    /// <para>Half a second at twelve times a second: long enough to outlast the
+    /// rebuild, often enough that the wrong-looking window is never on screen
+    /// for more than a frame or two, and cheap enough not to matter — three
+    /// P/Invokes a go, six a second, only while something is actually
+    /// happening. The rest of the time this costs one comparison per tick.</para>
+    /// </remarks>
+    private const int DressFrames = 30;
+    private const int DressEvery = 5;
+
+    /// <summary>The scale factor the chrome was last put on for.</summary>
+    private double _dressedAt;
+
+    /// <summary>Frames left in the current re-dressing window.</summary>
+    private int _dressing;
+
+    /// <summary>Start putting the chrome back, and keep at it for a moment.</summary>
+    private void Redress() => _dressing = DressFrames;
+
+    /// <summary>
+    /// Watch for the window changes that quietly strip the chrome, and put it
+    /// back when one happens.
+    /// </summary>
+    /// <remarks>
+    /// <para>Every part of what <see cref="Dress"/> applies is state on the
+    /// HWND, and Windows drops all of it whenever the render surface is
+    /// rebuilt. The calls report success either way; only the effect goes. So
+    /// there is no error to catch and nothing to ask — the only reliable move
+    /// is to notice the conditions that cause it and dress again.</para>
+    ///
+    /// <para>The scale factor is the signal. It is read rather than waited for,
+    /// which is what makes this a guard instead of another event handler: it
+    /// catches the drag across a monitor boundary, the startup on a monitor
+    /// that is not the primary, and the display scale being changed in Settings
+    /// while the widget is running — including any of them that arrive without
+    /// an OnDpiChanged anyone can hook.</para>
+    /// </remarks>
+    private void Guard()
+    {
+        var dpi = VisualTreeHelper.GetDpi(this).DpiScaleX;
+        if (Math.Abs(dpi - _dressedAt) > 0.001)
+        {
+            _dressedAt = dpi;
+            Redress();
+        }
+
+        if (_dressing <= 0)
+        {
+            return;
+        }
+
+        _dressing--;
+        if (_dressing % DressEvery == 0)
+        {
+            Dress();
+        }
+    }
+
+    /// <summary>
+    /// Dress again after a DPI change: dragging between a 125% monitor and a
+    /// 100% one is exactly the move that strips it.
+    /// </summary>
+    /// <remarks>
+    /// The fast path only. <see cref="Guard"/> would catch this by itself on
+    /// the next tick, but starting the moment the message arrives shortens the
+    /// window in which the widget is on screen looking wrong.
+    /// </remarks>
+    protected override void OnDpiChanged(DpiScale before, DpiScale after)
+    {
+        base.OnDpiChanged(before, after);
+        Redress();
+    }
+
+    /// <summary>
+    /// The messages after which the chrome may quietly not be there any more.
+    /// </summary>
+    /// <remarks>
+    /// <para>None of these is reported as a failure — that is the whole
+    /// difficulty. Windows rebuilds the window's render surface, the HWND state
+    /// the chrome is made of goes with it, and every call still says it
+    /// succeeded. So the only defence is to know which events cause it and
+    /// dress again afterwards.</para>
+    ///
+    /// <para><c>WINDOWPOSCHANGED</c> is the broad one and deliberately so: it
+    /// covers moving, resizing, showing and z-order in a single message, and
+    /// during a drag it arrives continuously, which keeps the dressing window
+    /// open for the whole crossing rather than for half a second after whichever
+    /// DPI change happened to be noticed. It costs a counter assignment.</para>
+    ///
+    /// <para>The rest are the desktop changing underneath: a monitor arriving or
+    /// leaving, a resolution change, DWM restarting after a driver reset, a
+    /// theme switch.</para>
+    /// </remarks>
+    private IntPtr Chrome(IntPtr hwnd, int message, IntPtr wparam, IntPtr lparam, ref bool handled)
+    {
+        const int WindowPosChanged = 0x0047;
+        const int DisplayChange = 0x007E;
+        const int DpiChanged = 0x02E0;
+        const int ThemeChanged = 0x031A;
+        const int DwmCompositionChanged = 0x031E;
+        const int DwmColorizationChanged = 0x0320;
+
+        switch (message)
+        {
+            case WindowPosChanged:
+            case DisplayChange:
+            case DpiChanged:
+            case ThemeChanged:
+            case DwmCompositionChanged:
+            case DwmColorizationChanged:
+                Redress();
+                break;
+        }
+
+        return IntPtr.Zero;
+    }
+
+    /// <summary>
+    /// The disturbances that arrive as system events rather than as messages to
+    /// this window.
+    /// </summary>
+    /// <remarks>
+    /// Locking the workstation, connecting over remote desktop and waking from
+    /// sleep all tear down and rebuild the composition surfaces, and none of
+    /// them sends this window anything it would otherwise notice. They fire on a
+    /// pool thread, so both hops go through the dispatcher.
+    /// </remarks>
+    private void WatchTheDesktop()
+    {
+        Microsoft.Win32.SystemEvents.SessionSwitch += OnSessionSwitch;
+        Microsoft.Win32.SystemEvents.PowerModeChanged += OnPowerModeChanged;
+        Microsoft.Win32.SystemEvents.DisplaySettingsChanged += OnDisplaySettingsChanged;
+    }
+
+    private void StopWatchingTheDesktop()
+    {
+        Microsoft.Win32.SystemEvents.SessionSwitch -= OnSessionSwitch;
+        Microsoft.Win32.SystemEvents.PowerModeChanged -= OnPowerModeChanged;
+        Microsoft.Win32.SystemEvents.DisplaySettingsChanged -= OnDisplaySettingsChanged;
+    }
+
+    private void OnSessionSwitch(object sender, Microsoft.Win32.SessionSwitchEventArgs e) =>
+        Dispatcher.BeginInvoke(Redress);
+
+    private void OnPowerModeChanged(object sender, Microsoft.Win32.PowerModeChangedEventArgs e) =>
+        Dispatcher.BeginInvoke(Redress);
+
+    private void OnDisplaySettingsChanged(object? sender, EventArgs e) =>
+        Dispatcher.BeginInvoke(Redress);
+
     private async void ApplyPalette()
     {
         // The colours land immediately — tint, chrome, flare — so the switch is
@@ -432,6 +636,7 @@ public partial class MainWindow : Window
         var dt = Math.Clamp(now - _last, 0, 0.1);
         _last = now;
 
+        Guard();
         Grow(dt);
 
         // The number arriving at the prestige threshold is marked with the
@@ -973,6 +1178,13 @@ public partial class MainWindow : Window
 
     protected override void OnClosing(CancelEventArgs e)
     {
+        // SystemEvents keeps its handlers on a static, so a window that goes
+        // without unhooking is a window the process keeps alive. It matters
+        // less here than in a library — this one closing is the process
+        // ending — but leaving it is the kind of thing that only becomes
+        // untrue later.
+        StopWatchingTheDesktop();
+
         // Synchronous, deliberately. The process is about to go away and a
         // backgrounded write would race it — this is the save that has to land.
         Saves.Write(Snapshot());
