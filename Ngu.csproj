@@ -73,6 +73,19 @@
          resource out of a managed assembly. Under a megabyte all told, beside
          two hundred of digit art. -->
     <Content Include="Assets\Milk\**" CopyToOutputDirectory="PreserveNewest" />
+
+    <!--
+      The other visualiser: The Powder Toy, GPL-3, as a headless native library
+      with no window and no interface, plus the scenarios it plays and the
+      manifest naming who made each one.
+
+      ngupowder.dll is built rather than committed — see native\powder\ for the
+      pinned upstream commit, the patch, and what the licence asks of a build
+      that ships. Run native\powder\build.ps1 to produce it. The scenarios are
+      other people's work and are not GPL; scenarios.json is who they belong to
+      and travels with them everywhere.
+    -->
+    <Content Include="Assets\Powder\**" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

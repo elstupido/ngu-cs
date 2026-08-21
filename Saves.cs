@@ -141,6 +141,17 @@ internal sealed record Save
     public bool Surge { get; init; }
 
     /// <summary>
+    /// Whether the widget was left running the powder simulation.
+    /// </summary>
+    /// <remarks>
+    /// Its own switch rather than a stop on the squiggle's ring, because the
+    /// powder hears nothing and the ring is about what the widget listens to.
+    /// Mutually exclusive with <see cref="Surge"/> all the same: both draw
+    /// behind the number, and only one of them can.
+    /// </remarks>
+    public bool Powder { get; init; }
+
+    /// <summary>
     /// What the scope draws the wave with — a <c>Marks</c> name.
     /// </summary>
     /// <remarks>
