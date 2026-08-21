@@ -2,12 +2,17 @@
 
 > **2026-08-20, late: the first art generation was thrown away entirely —
 > the code survived it.** The window, the menu row, the manifest shape and
-> the patch-compositing model are right and stay. What died was the
-> generated art: the AI cabinet's geometry could not be trusted (its own
-> alcoves disagree about the camera), and the H3 idle passes recomposed
-> trophy-against-alcove even under a static-camera clause, which made every
-> patch a registration fight against a source that kept lying. Next art
-> pass starts from geometry we control instead of geometry we measure.
+> the patch-compositing model are right and stay: compositing is the way.
+> What killed the art was provenance. There was never one canonical
+> **anchor** that every stage answered to — each model conditioned on the
+> previous model's output, every output drifted a little (ChatGPT recomposes
+> its input, H3 recomposes trophy-against-alcove even under a static-camera
+> clause), and the drift compounded until every patch was a registration
+> fight against sources that kept moving. The rule for the next pass:
+> **establish the anchor first, feed the anchor itself forward into every
+> model, and snap every output back into anchor coordinates before the next
+> stage is allowed to consume it.** Drift is caught at the hop where it
+> happened, never inherited.
 
 The case for the game's "moment" numbers: a shadow-box cabinet shaped as the
 game's icon, a giant **42**, whose stroke interiors hold recessed alcoves.
