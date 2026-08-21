@@ -41,6 +41,12 @@ internal sealed record Save
     /// </summary>
     public string Difficulty { get; init; } = "";
 
+    /// <summary>
+    /// Which naming system the magnitudes read in. Absent from an older save,
+    /// which falls back to the short scale — the only voice the game had.
+    /// </summary>
+    public string Notation { get; init; } = "";
+
     /// <summary>How many times the number has been reset at the prestige threshold.</summary>
     public int Prestiges { get; init; }
 
@@ -106,12 +112,33 @@ internal sealed record Save
     /// </remarks>
     public bool Clock { get; init; }
 
+    /// <summary>
+    /// What the window was left made of — a <see cref="Ngu.Glass"/> name.
+    /// </summary>
+    /// <remarks>
+    /// Absent from an older save, and an unparseable name reads the same way:
+    /// whatever the field is initialised to. That default is the shipped look,
+    /// so a save from before the window could be changed opens the way it
+    /// always did.
+    /// </remarks>
+    public string Glass { get; init; } = "";
+
     /// <summary>Whether the widget was left showing the audio scope.</summary>
     /// <remarks>
     /// As with the clock above, and mutually exclusive with it. Absent from an
     /// older save, which reads as false.
     /// </remarks>
     public bool Scope { get; init; }
+
+    /// <summary>
+    /// Whether the widget was left surging the skin on the beat.
+    /// </summary>
+    /// <remarks>
+    /// The stop on the chrome squiggle's ring after the two scope styles:
+    /// listening, but leaving the number alone. Mutually exclusive with
+    /// <see cref="Scope"/>, since the ring is in one position at a time.
+    /// </remarks>
+    public bool Surge { get; init; }
 
     /// <summary>
     /// What the scope draws the wave with — a <c>Marks</c> name.

@@ -19,19 +19,10 @@ namespace Ngu;
 /// </remarks>
 internal static class Acrylic
 {
-    private enum AccentState
-    {
-        Disabled = 0,
-        EnableGradient = 1,
-        EnableTransparentGradient = 2,
-        EnableBlurBehind = 3,
-        EnableAcrylicBlurBehind = 4,
-    }
-
     [StructLayout(LayoutKind.Sequential)]
     private struct AccentPolicy
     {
-        public AccentState AccentState;
+        public Glass AccentState;
         public int AccentFlags;
         /// <summary>ABGR, and the alpha is the tint strength.</summary>
         public uint GradientColor;
@@ -103,16 +94,25 @@ internal static class Acrylic
     private const int WcaAccentPolicy = 19;
 
     /// <summary>
-    /// Turn on acrylic for <paramref name="window"/>. <paramref name="tint"/> is
-    /// ABGR — alpha is how strongly the tint is laid over the blur.
+    /// Put <paramref name="material"/> behind <paramref name="window"/>.
+    /// <paramref name="tint"/> is ABGR — the alpha is how strongly the tint is
+    /// laid over whatever the material is doing.
     /// </summary>
-    public static bool Apply(Window window, uint tint)
+    /// <remarks>
+    /// The tint alpha does different work in each material, and this is the
+    /// whole reason to have a knob rather than a constant: in
+    /// <see cref="Glass.Acrylic"/> it is how much colour sits over the frost, in
+    /// <see cref="Glass.Sheet"/> it is the opacity of the pane itself, and in
+    /// <see cref="Glass.Off"/> and <see cref="Glass.Blur"/> it does nothing at
+    /// all. There is no single number that reads the same across them.
+    /// </remarks>
+    public static bool Apply(Window window, Glass material, uint tint)
     {
         var hwnd = new WindowInteropHelper(window).EnsureHandle();
 
         var accent = new AccentPolicy
         {
-            AccentState = AccentState.EnableAcrylicBlurBehind,
+            AccentState = material,
             GradientColor = tint,
         };
 
@@ -134,4 +134,38 @@ internal static class Acrylic
             Marshal.FreeHGlobal(ptr);
         }
     }
+}
+
+/// <summary>
+/// What DWM puts inside the window rectangle, behind everything WPF draws.
+/// </summary>
+/// <remarks>
+/// The five <c>ACCENT_STATE</c> values <see cref="Acrylic.Apply"/> takes, named
+/// for what they look like rather than for what the header calls them. Same
+/// mechanism throughout — only the material changes — so moving between them
+/// costs one call and no window styles.
+/// </remarks>
+public enum Glass
+{
+    /// <summary>
+    /// No material at all: the extended frame, and the desktop through it.
+    /// </summary>
+    /// <remarks>
+    /// See-through rather than black because the frame is extended across the
+    /// client area — on Windows 8 and later that is not the old Aero glass, it
+    /// is nothing, so a window that paints no background is simply not there.
+    /// </remarks>
+    Off = 0,
+
+    /// <summary>Flat tint, opaque. The alpha in the tint is ignored.</summary>
+    Solid = 1,
+
+    /// <summary>Flat tint that honours its alpha: coloured glass, no blur.</summary>
+    Sheet = 2,
+
+    /// <summary>Gaussian blur of what is behind, the Windows 10 way. No tint.</summary>
+    Blur = 3,
+
+    /// <summary>Blur, noise and tint together: the frosted material.</summary>
+    Acrylic = 4,
 }

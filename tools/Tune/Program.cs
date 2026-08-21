@@ -19,7 +19,7 @@ internal static class Program
 
     private static int Main()
     {
-        var failures = Names() + Collisions() + Summaries() + Bases() + Precision();
+        var failures = Names() + Collisions() + Summaries() + Notations() + Bases() + Precision();
         Hex();
         Widths();
         Simulate(Difficulty.Default);
@@ -131,6 +131,14 @@ internal static class Program
             (BigInteger.Parse("409120000"), "409.1 MILLION"),
             (BigInteger.Parse("40912000000"), "40.91 BILLION"),
             (BigInteger.Pow(10, 33), "1.000 DECILLION"),
+            // The named point and its seams: duotrigintillion right up to the
+            // googol's doorstep, three decades of googol, and the ladder taking
+            // back over at 10^103 mid-tier, mantissa 10.
+            (BigInteger.Pow(10, 99), "1.000 DUOTRIGINTILLION"),
+            (BigInteger.Pow(10, 100), "1.000 GOOGOL"),
+            (BigInteger.Pow(10, 99) * 25, "2.500 GOOGOL"),
+            (BigInteger.Pow(10, 102) * 3, "300.0 GOOGOL"),
+            (BigInteger.Pow(10, 103), "10.00 TRESTRIGINTILLION"),
             (BigInteger.Pow(10, 303), "1.000 CENTILLION"),
             (BigInteger.Pow(10, 308), "100.0 UNCENTILLION"),    // last value a double holds
             (BigInteger.Pow(10, 309), "1.000 DUOCENTILLION"),   // first that used to be NaN
@@ -183,6 +191,92 @@ internal static class Program
             Console.WriteLine($"  {(ok ? " " : "!")} {got,-22}" + (ok ? "" : $"   EXPECTED {expect}"));
         }
         return failed;
+    }
+
+    /// <summary>
+    /// The other naming systems: each ladder's rungs, both seams — where raw
+    /// digits become the first rung, and where the last rung hands over to the
+    /// generated ladder — and the googol, which outranks every system.
+    /// </summary>
+    private static int Notations()
+    {
+        (Notation Notation, BigInteger Value, string Expect)[] cases =
+        [
+            // Long scale: the -illiards interleave, so billion is 10^12 and
+            // the long-scale centillion sits at 10^600.
+            (Notation.Long, BigInteger.Pow(10, 9), "1.000 MILLIARD"),
+            (Notation.Long, BigInteger.Pow(10, 12), "1.000 BILLION"),
+            (Notation.Long, BigInteger.Pow(10, 15), "1.000 BILLIARD"),
+            (Notation.Long, BigInteger.Pow(10, 100), "1.000 GOOGOL"),
+            (Notation.Long, BigInteger.Pow(10, 303), "1.000 QUINQUAGINTILLIARD"),
+            (Notation.Long, BigInteger.Pow(10, 600), "1.000 CENTILLION"),
+
+            // Indian: two decades a rung, mahashankh the last word at 10^19,
+            // and the generator waiting at 10^21 with a sextillion.
+            (Notation.Indian, 12345, "12.35 THOUSAND"),
+            (Notation.Indian, BigInteger.Pow(10, 5), "1.000 LAKH"),
+            (Notation.Indian, BigInteger.Pow(10, 7) * 25, "25.00 CRORE"),
+            (Notation.Indian, BigInteger.Pow(10, 19), "1.000 MAHASHANKH"),
+            (Notation.Indian, BigInteger.Pow(10, 21), "1.000 SEXTILLION"),
+            (Notation.Indian, BigInteger.Pow(10, 100), "1.000 GOOGOL"),
+
+            // Myriad: no word below 10^4, four decades a rung — 1.2 chou is
+            // Japan's 1.2 trillion — and the ladder ends at 10^72.
+            (Notation.Myriad, 5000, "5000"),
+            (Notation.Myriad, BigInteger.Pow(10, 4), "1.000 MAN"),
+            (Notation.Myriad, BigInteger.Pow(10, 11) * 5, "5000 OKU"),
+            (Notation.Myriad, BigInteger.Pow(10, 12) * 12 / 10, "1.200 CHOU"),
+            (Notation.Myriad, BigInteger.Pow(10, 68), "1.000 MURYOUTAISUU"),
+            (Notation.Myriad, BigInteger.Pow(10, 72), "1.000 TRESVIGINTILLION"),
+
+            // SI: kilo to quetta, then a decillion the moment it runs out.
+            (Notation.Si, BigInteger.Pow(10, 3), "1.000 KILO"),
+            (Notation.Si, BigInteger.Pow(10, 30), "1.000 QUETTA"),
+            (Notation.Si, BigInteger.Pow(10, 32) * 9, "900.0 QUETTA"),
+            (Notation.Si, BigInteger.Pow(10, 33), "1.000 DECILLION"),
+        ];
+
+        var failed = 0;
+        Console.WriteLine();
+        Console.WriteLine("notations (at four figures)");
+        foreach (var (notation, value, expect) in cases)
+        {
+            var (m, magnitude) = Naming.Summarise(value, 4, 10, notation);
+            var got = (m + " " + magnitude).Trim();
+            var ok = got == expect;
+            if (!ok)
+            {
+                failed++;
+            }
+            Console.WriteLine($"  {(ok ? " " : "!")} {notation,-7} {got,-26}" + (ok ? "" : $"EXPECTED {expect}"));
+        }
+
+        // Long scale must be as collision-free within itself as short is: the
+        // -illiard interleave may never repeat a name the long ladder already
+        // used. (Sharing names with the SHORT ladder at different powers —
+        // billion above all — is the two systems' famous quarrel, recorded in
+        // the registry, and the whole reason the notation is a choice.)
+        var seen = new Dictionary<string, int>();
+        var clashes = 0;
+        for (var tier = 1; tier <= 6000; tier++)
+        {
+            var name = Naming.TierName(tier, Notation.Long);
+            if (seen.TryGetValue(name, out var first))
+            {
+                clashes++;
+                if (clashes <= 5)
+                {
+                    Console.WriteLine($"  ! long tiers {first} and {tier} are both {name}");
+                }
+                continue;
+            }
+            seen[name] = tier;
+        }
+        Console.WriteLine(clashes == 0
+            ? "    long-scale names, all distinct"
+            : $"    {clashes} long-scale collisions");
+
+        return failed + clashes;
     }
 
     /// <summary>
@@ -349,11 +443,16 @@ internal static class Program
     {
         // Base two reaches tier 5536 at 10^5000, so the ladder has to be built
         // out that far before anything can be looked up in it.
+        // Keyed to the exponent of the magnitude's base unit in its own radix's
+        // digits — 3*tier for the ladder, and the named points at their own
+        // off-ladder exponents (decimal only, which is the only radix they
+        // appear in).
         var tiers = new Dictionary<string, int>();
         for (var t = 1; t <= 6000; t++)
         {
-            tiers[Naming.Tier(t).ToUpperInvariant()] = t;
+            tiers[Naming.Tier(t).ToUpperInvariant()] = 3 * t;
         }
+        tiers["GOOGOL"] = 100;
 
         var failed = 0;
         Console.WriteLine();
@@ -410,7 +509,7 @@ internal static class Program
         BigInteger value, int figures, int radix, Dictionary<string, int> tiers)
     {
         var (mantissa, magnitude) = Naming.Summarise(value, figures, radix);
-        if (!tiers.TryGetValue(magnitude, out var tier))
+        if (!tiers.TryGetValue(magnitude, out var exponent))
         {
             // Below the first magnitude name the digits are exact, so there is
             // nothing here to be wrong about.
@@ -433,7 +532,7 @@ internal static class Program
         // rather than divided, so the comparison stays exact integer arithmetic
         // — a double gave up at 10^308, long before any of the interesting
         // cases.
-        var scale = 3 * tier - places;
+        var scale = exponent - places;
         var up = BigInteger.Pow(radix, Math.Max(0, scale));
         var down = BigInteger.Pow(radix, Math.Max(0, -scale));
 

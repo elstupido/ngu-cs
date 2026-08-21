@@ -143,12 +143,10 @@ internal sealed class Listen : IDisposable
     /// Fill <paramref name="into"/> with the newest window of audio, scaled to
     /// -1..1 and aligned so the picture holds still.
     /// </summary>
-    /// <param name="dt">Seconds since the last call, for the gain and the watchdog.</param>
+    /// <param name="dt">Seconds since the last call, for the gain envelope.</param>
     /// <returns>False when there is nothing playing, and the span is flat.</returns>
     public bool Trace(Span<float> into, double dt)
     {
-        Watch(dt);
-
         if (into.Length == 0)
         {
             return false;
@@ -243,6 +241,17 @@ internal sealed class Listen : IDisposable
 
         return peak > 0;
     }
+
+    /// <summary>
+    /// Keep the capture alive. Must be called once a frame while listening.
+    /// </summary>
+    /// <remarks>
+    /// Split out of <see cref="Trace"/>, which used to run the watchdog on its
+    /// way past. That was fine while drawing a waveform was the only reason to
+    /// listen; the skin pulse listens without drawing one, and a capture whose
+    /// watchdog only runs when somebody asks for a picture never opens at all.
+    /// </remarks>
+    public void Poll(double dt) => Watch(dt);
 
     /// <summary>
     /// Take everything that has arrived since the last call, resampled to

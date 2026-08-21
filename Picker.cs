@@ -16,7 +16,7 @@ namespace Ngu;
 /// passed in — it is whether a prestige credit is banked. With none, the locked
 /// tiles are scenery. With one, they are for sale. That means the player never
 /// has to know which door they came in through: the same gallery opens from the
-/// right-click menu and from the moment a prestige lands, and it behaves
+/// chrome's paint-drop icon and from the moment a prestige lands, and it behaves
 /// according to what they have rather than to what they clicked.</para>
 ///
 /// <para>An unlock costs one credit and buys one skin, so a player holding two
@@ -135,7 +135,10 @@ internal sealed class Picker : Window
 
             Acrylic.ExtendFrame(this);
             Acrylic.RoundCorners(this);
-            Acrylic.Apply(this, SlabTint);
+            // Frosted regardless of what the widget is wearing: the gallery is a
+            // chooser full of small artwork, and a see-through one puts the
+            // desktop through every thumbnail.
+            Acrylic.Apply(this, Glass.Acrylic, SlabTint);
         };
 
         Loaded += (_, _) =>

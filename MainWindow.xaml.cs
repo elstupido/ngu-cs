@@ -7,7 +7,9 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
+using System.Windows.Media.Animation;
 using System.Windows.Media.Effects;
+using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 
 namespace Ngu;
@@ -83,6 +85,34 @@ public partial class MainWindow : Window
     private Palette _palette = Palette.Default;
     private Difficulty _difficulty = Difficulty.Default;
 
+    /// <summary>
+    /// The naming system the magnitudes read in. A player choice like
+    /// difficulty, not a property of the number: the number is the same number
+    /// in every tongue.
+    /// </summary>
+    private Notation _notation = Notation.Short;
+
+    /// <summary>
+    /// What the window is made of, from clear through to solid.
+    /// </summary>
+    /// <remarks>
+    /// <para>A player choice like the notation, and the only one that changes
+    /// what the widget is rather than what it says.</para>
+    ///
+    /// <para>Tinted by default. Clear was the first answer — a thing that lives
+    /// on a desktop all day should not be in the way — but it puts the digits
+    /// against whatever wallpaper happens to be under them, and every skin ships
+    /// a tint picked to suit its own art. Sheet honours that tint's alpha and
+    /// costs no blur, so the number arrives with something behind it and the
+    /// widget still reads as an object rather than as loose digits. Clear is one
+    /// click away for anyone who preferred it.</para>
+    ///
+    /// <para>Only the opening position: a save that names a glass wins, so this
+    /// moves fresh installs and the saves written before the setting existed,
+    /// and leaves anyone who has chosen alone.</para>
+    /// </remarks>
+    private Glass _glass = Glass.Sheet;
+
     /// <summary>Skins owned, prestiges counted, unlocks banked.</summary>
     private Progression _progress = Progression.Restore(null, null);
 
@@ -117,10 +147,46 @@ public partial class MainWindow : Window
 
     /// <summary>
     /// Where the beat is. Lives exactly as long as the ear does: it integrates
-    /// a score over time, and there is nothing to integrate while the scope is
-    /// off.
+    /// a score over time, and there is nothing to integrate while nothing is
+    /// listening.
     /// </summary>
     private Pulse? _pulse;
+
+    /// <summary>
+    /// How the surge feels, re-read from a file while the widget runs.
+    /// </summary>
+    /// <remarks>
+    /// Held for the life of the window rather than with the ear, so an edit
+    /// made while the surge is off is already in force when it comes back on.
+    /// </remarks>
+    private readonly Tuning _tune = new();
+
+    /// <summary>
+    /// The water behind the number, and the effect that colours it.
+    /// </summary>
+    /// <remarks>
+    /// One pond for the widget rather than one per digit. Ripples belong to a
+    /// surface, and the surface is the whole window — a wave that stopped at
+    /// the edge of the digit that made it was what made this read as several
+    /// effects at once instead of one.
+    /// </remarks>
+    private readonly Pond _pond = new();
+    private Ripples? _ripples;
+    private double _sinceTest;
+
+    /// <summary>
+    /// Listening, but leaving the number alone — the skin surges on the beat
+    /// and nothing else changes.
+    /// </summary>
+    /// <remarks>
+    /// The last stop on the chrome squiggle's ring, after the two scope
+    /// styles. That placement is the whole opt-in: the widget listens exactly
+    /// when the squiggle is off its rest position, so a player who never
+    /// presses it never has a capture opened on their speakers, and one who
+    /// wants the skin to move does not have to give up looking at the number
+    /// to get it.
+    /// </remarks>
+    private bool _pulseSkin;
 
     /// <summary>
     /// Where a left press landed, and whether it has turned into a drag yet.
@@ -155,15 +221,7 @@ public partial class MainWindow : Window
         // SourceInitialized goes on to apply and the widget never appears in the
         // wrong place and then jumps.
         Restore();
-
-        // Before the star is marked, because a credit earned here has to be
-        // lit by it, and before the menu is built, because the menu writes
-        // its own achievement count as it opens.
-        if (Reconcile() > 0)
-        {
-            SaveInBackground();
-        }
-
+        RaiseSplash();
         ApplyMode();
         BuildMenu();
         MarkPrestige();
@@ -181,25 +239,128 @@ public partial class MainWindow : Window
 
         SourceInitialized += (_, _) =>
         {
-            // WPF's composition target paints an opaque colour behind
-            // everything, and will happily paint it straight over DWM's
-            // material. Clearing it is what actually lets the acrylic be seen —
-            // extending the frame alone leaves a solid black rectangle, which is
-            // exactly as useful as no acrylic at all.
-            if (PresentationSource.FromVisual(this) is HwndSource source
-                && source.CompositionTarget is not null)
+            Dress();
+            ApplyPalette();
+
+            // Windows can take the chrome away again without asking. Nothing
+            // else in the window notices, so the hook is the only warning.
+            if (PresentationSource.FromVisual(this) is HwndSource hooked)
             {
-                source.CompositionTarget.BackgroundColor = Colors.Transparent;
+                hooked.AddHook(Chrome);
             }
 
-            Acrylic.ExtendFrame(this);
-            Acrylic.RoundCorners(this);
-            ApplyPalette();
+            WatchTheDesktop();
         };
+
+        // The startup case, and the one that actually gets seen: a widget parked
+        // on a monitor at a different scale than the primary is created, dressed,
+        // and *then* moved onto it, which is a DPI change arriving after
+        // SourceInitialized has already done its work. Dressing once more when
+        // the first frame is on screen is what makes a cold start on the 100%
+        // monitor look like a cold start on the 125% one.
+        ContentRendered += (_, _) => Redress();
 
         _timer.Interval = TimeSpan.FromSeconds(1.0 / TickHz);
         _timer.Tick += Tick;
         _timer.Start();
+    }
+
+    // ========================================================================
+    //  The startup splash
+    // ========================================================================
+
+    /// <summary>
+    /// The studio card is up and the number's views are keeping off the stage.
+    /// Set once, before the first frame, and cleared once, when the first art
+    /// has landed — nothing raises it again.
+    /// </summary>
+    private bool _splashing;
+
+    /// <summary>
+    /// Seconds the splash holds even when the decode beats it, measured from
+    /// launch.
+    /// </summary>
+    /// <remarks>
+    /// The decode this covers takes a fifth of a second on a warm machine, and
+    /// a card that appears for a fifth of a second is not a splash, it is a
+    /// flicker — the one thing worse than the type-to-art snap it exists to
+    /// hide. Long enough to be read as deliberate, short enough that nobody
+    /// waits on it: the number is already growing underneath.
+    /// </remarks>
+    private const double SplashLeast = 1.2;
+
+    /// <summary>Seconds the splash takes to fade off the stage.</summary>
+    private const double SplashFade = 0.45;
+
+    /// <summary>
+    /// Put the studio card on the stage, if this launch has a decode worth
+    /// covering.
+    /// </summary>
+    /// <remarks>
+    /// <para>Skipped entirely when the restored skin has no art: the type the
+    /// splash would be hiding is the final look, so there is nothing to cover
+    /// and the number should simply be there, the way it always was.</para>
+    ///
+    /// <para>The logo is loose content like the digit art, not a baked
+    /// resource, so it is loaded by hand and a missing file falls back to the
+    /// wordmark — the same degradation the digits have always had, applied to
+    /// the studio's name.</para>
+    /// </remarks>
+    private void RaiseSplash()
+    {
+        if (string.IsNullOrEmpty(_palette.Art))
+        {
+            return;
+        }
+
+        _splashing = true;
+        Splash.Visibility = Visibility.Visible;
+
+        try
+        {
+            var path = Path.Combine(AppContext.BaseDirectory, "Assets", "splash.png");
+            if (File.Exists(path))
+            {
+                var logo = new BitmapImage();
+                logo.BeginInit();
+                logo.UriSource = new Uri(path);
+                logo.CacheOption = BitmapCacheOption.OnLoad;
+                logo.EndInit();
+                logo.Freeze();
+
+                SplashLogo.Source = logo;
+                SplashLogo.Visibility = Visibility.Visible;
+                SplashMark.Visibility = Visibility.Collapsed;
+            }
+        }
+        catch
+        {
+            // A splash is not worth an exception. The wordmark stands in.
+        }
+    }
+
+    /// <summary>
+    /// Fade the card off and hand the stage to the number.
+    /// </summary>
+    /// <remarks>
+    /// The number's views come back before the fade begins, so the splash
+    /// dissolves into a number already ticking — a crossfade rather than a
+    /// blackout. The visibility flip waits for the animation because a
+    /// collapsed element stops rendering mid-fade.
+    /// </remarks>
+    private void DropSplash()
+    {
+        if (!_splashing)
+        {
+            return;
+        }
+
+        _splashing = false;
+        ApplyMode();
+
+        var fade = new DoubleAnimation(1, 0, TimeSpan.FromSeconds(SplashFade));
+        fade.Completed += (_, _) => Splash.Visibility = Visibility.Collapsed;
+        Splash.BeginAnimation(OpacityProperty, fade);
     }
 
     /// <summary>
@@ -209,11 +370,243 @@ public partial class MainWindow : Window
     /// </summary>
     private int _skinRequest;
 
+    /// <summary>
+    /// Put the window's chrome on: no WPF background, the frame extended across
+    /// the client area, rounded corners, and the material behind it all.
+    /// </summary>
+    /// <remarks>
+    /// <para>Gathered into one method because it has to be done more than once.
+    /// Every part of it is state on the HWND, and Windows resets that state
+    /// whenever it recreates the window's render surface — which it does on a
+    /// DPI change, and on a DWM restart. The calls all report success both
+    /// times; it is their effect that is quietly dropped, which is why this was
+    /// so hard to see.</para>
+    ///
+    /// <para>What gives it away is Clear. Every other material has DWM drawing
+    /// something of its own, so a lost frame extension hides underneath it, but
+    /// <see cref="Glass.Off"/> is nothing but the extension — and when it goes,
+    /// the window turns solid black. A widget that came up black on one monitor
+    /// and correct on another, and could be talked round by cycling the
+    /// material, was this the whole time.</para>
+    /// </remarks>
+    private void Dress()
+    {
+        // WPF's composition target paints an opaque colour behind everything,
+        // and will happily paint it straight over DWM's material. Clearing it
+        // is what actually lets the material be seen — extending the frame
+        // alone leaves a solid black rectangle, which is exactly as useful as
+        // no material at all.
+        if (PresentationSource.FromVisual(this) is HwndSource source
+            && source.CompositionTarget is not null)
+        {
+            source.CompositionTarget.BackgroundColor = Colors.Transparent;
+        }
+
+        Acrylic.ExtendFrame(this);
+        Acrylic.RoundCorners(this);
+
+        // Twice, one bit apart.
+        //
+        // Setting the accent to the state it is already in does nothing, and a
+        // policy Windows has silently dropped still reads to Windows as already
+        // set — so asking for it again is asking for no change, and no change
+        // is what happens. This is why cycling the material by hand fixed a
+        // broken window and re-applying the same one never did.
+        //
+        // The evidence is the asymmetry between the materials. Tinted breaks on
+        // a DPI change and stays broken however many times it is dressed; Clear
+        // breaks and comes back on its own. Clear's whole appearance is the
+        // extended frame, which does re-apply, and its accent state is "none" —
+        // exactly what a dropped policy leaves behind. It self-heals because
+        // there is nothing to restore.
+        //
+        // So the restore has to be a change rather than a repeat. It does not
+        // have to be a change anyone can see, and that distinction is the whole
+        // trick. Passing through Off works and flickers, because a frame of Off
+        // is a frame with the tint missing, and this runs every frame. One step
+        // of red is a different policy to Windows and the same colour to an eye.
+        Acrylic.Apply(this, _glass, _palette.Tint ^ 1);
+        Acrylic.Apply(this, _glass, _palette.Tint);
+    }
+
+    /// <summary>
+    /// How long the chrome keeps being put back after something disturbed it.
+    /// </summary>
+    /// <remarks>
+    /// <para>A window rather than a single call, because the moment WPF finishes
+    /// rebuilding its render surface is not observable from here. Dressing on
+    /// the DPI change itself was tried and is not enough — the surface is
+    /// rebuilt afterwards and takes the chrome with it — and so was queueing
+    /// one dress behind it at Render priority. Anything that names a single
+    /// moment is a bet on WPF's internal ordering. Covering the interval is not
+    /// a bet.</para>
+    ///
+    /// <para>Half a second, because a measured crossing of the boundary put
+    /// three DPI transitions 270ms apart, and dressing has to outlast the last
+    /// of them.</para>
+    ///
+    /// <para>Every frame within that window, and this part was learned the hard
+    /// way. The first version counted frames down and dressed on every fifth,
+    /// which reads as thrifty and was in fact broken: WINDOWPOSCHANGED arrives
+    /// between ticks all the way through a drag, each one restarting the
+    /// countdown, so the counter never reached a fifth frame and the window was
+    /// never dressed at all until the drag ended. The delay that showed up as
+    /// was not the cadence, it was that nothing happened until you let go.
+    /// Dressing unconditionally has no such hole, and costs two P/Invokes a
+    /// frame while something is actually happening — microseconds, against a
+    /// widget that is already decoding video into sixty frames a second.</para>
+    /// </remarks>
+    private const double DressFor = 0.5;
+
+    /// <summary>The scale factor the chrome was last put on for.</summary>
+    private double _dressedAt;
+
+    /// <summary>Seconds left of putting the chrome back on every frame.</summary>
+    private double _dressing;
+
+    /// <summary>Start putting the chrome back, and keep at it for a moment.</summary>
+    private void Redress() => _dressing = DressFor;
+
+    /// <summary>
+    /// Watch for the window changes that quietly strip the chrome, and put it
+    /// back when one happens.
+    /// </summary>
+    /// <remarks>
+    /// <para>Every part of what <see cref="Dress"/> applies is state on the
+    /// HWND, and Windows drops all of it whenever the render surface is
+    /// rebuilt. The calls report success either way; only the effect goes. So
+    /// there is no error to catch and nothing to ask — the only reliable move
+    /// is to notice the conditions that cause it and dress again.</para>
+    ///
+    /// <para>The scale factor is the signal. It is read rather than waited for,
+    /// which is what makes this a guard instead of another event handler: it
+    /// catches the drag across a monitor boundary, the startup on a monitor
+    /// that is not the primary, and the display scale being changed in Settings
+    /// while the widget is running — including any of them that arrive without
+    /// an OnDpiChanged anyone can hook.</para>
+    /// </remarks>
+    private void Guard(double dt)
+    {
+        var dpi = VisualTreeHelper.GetDpi(this).DpiScaleX;
+        if (Math.Abs(dpi - _dressedAt) > 0.001)
+        {
+            _dressedAt = dpi;
+            Redress();
+        }
+
+        if (_dressing <= 0)
+        {
+            return;
+        }
+
+        // Note the order: dress first, then spend the time. A disturbance that
+        // arrives and is over within one frame still gets dressed once.
+        Dress();
+        _dressing -= dt;
+    }
+
+    /// <summary>
+    /// Dress again after a DPI change: dragging between a 125% monitor and a
+    /// 100% one is exactly the move that strips it.
+    /// </summary>
+    /// <remarks>
+    /// The fast path only. <see cref="Guard"/> would catch this by itself on
+    /// the next tick, but starting the moment the message arrives shortens the
+    /// window in which the widget is on screen looking wrong.
+    /// </remarks>
+    protected override void OnDpiChanged(DpiScale before, DpiScale after)
+    {
+        base.OnDpiChanged(before, after);
+        Redress();
+    }
+
+    /// <summary>
+    /// The messages after which the chrome may quietly not be there any more.
+    /// </summary>
+    /// <remarks>
+    /// <para>None of these is reported as a failure — that is the whole
+    /// difficulty. Windows rebuilds the window's render surface, the HWND state
+    /// the chrome is made of goes with it, and every call still says it
+    /// succeeded. So the only defence is to know which events cause it and
+    /// dress again afterwards.</para>
+    ///
+    /// <para><c>WINDOWPOSCHANGED</c> is the broad one and deliberately so: it
+    /// covers moving, resizing, showing and z-order in a single message, and
+    /// during a drag it arrives continuously, which keeps the dressing window
+    /// open for the whole crossing rather than for half a second after whichever
+    /// DPI change happened to be noticed. It costs a counter assignment.</para>
+    ///
+    /// <para>The rest are the desktop changing underneath: a monitor arriving or
+    /// leaving, a resolution change, DWM restarting after a driver reset, a
+    /// theme switch.</para>
+    /// </remarks>
+    private IntPtr Chrome(IntPtr hwnd, int message, IntPtr wparam, IntPtr lparam, ref bool handled)
+    {
+        const int WindowPosChanged = 0x0047;
+        const int DisplayChange = 0x007E;
+        const int DpiChanged = 0x02E0;
+        const int ThemeChanged = 0x031A;
+        const int DwmCompositionChanged = 0x031E;
+        const int DwmColorizationChanged = 0x0320;
+
+        switch (message)
+        {
+            case WindowPosChanged:
+            case DisplayChange:
+            case DpiChanged:
+            case ThemeChanged:
+            case DwmCompositionChanged:
+            case DwmColorizationChanged:
+                Redress();
+                break;
+        }
+
+        return IntPtr.Zero;
+    }
+
+    /// <summary>
+    /// The disturbances that arrive as system events rather than as messages to
+    /// this window.
+    /// </summary>
+    /// <remarks>
+    /// Locking the workstation, connecting over remote desktop and waking from
+    /// sleep all tear down and rebuild the composition surfaces, and none of
+    /// them sends this window anything it would otherwise notice. They fire on a
+    /// pool thread, so both hops go through the dispatcher.
+    /// </remarks>
+    private void WatchTheDesktop()
+    {
+        Microsoft.Win32.SystemEvents.SessionSwitch += OnSessionSwitch;
+        Microsoft.Win32.SystemEvents.PowerModeChanged += OnPowerModeChanged;
+        Microsoft.Win32.SystemEvents.DisplaySettingsChanged += OnDisplaySettingsChanged;
+    }
+
+    private void StopWatchingTheDesktop()
+    {
+        Microsoft.Win32.SystemEvents.SessionSwitch -= OnSessionSwitch;
+        Microsoft.Win32.SystemEvents.PowerModeChanged -= OnPowerModeChanged;
+        Microsoft.Win32.SystemEvents.DisplaySettingsChanged -= OnDisplaySettingsChanged;
+    }
+
+    private void OnSessionSwitch(object sender, Microsoft.Win32.SessionSwitchEventArgs e) =>
+        Dispatcher.BeginInvoke(Redress);
+
+    private void OnPowerModeChanged(object sender, Microsoft.Win32.PowerModeChangedEventArgs e) =>
+        Dispatcher.BeginInvoke(Redress);
+
+    private void OnDisplaySettingsChanged(object? sender, EventArgs e) =>
+        Dispatcher.BeginInvoke(Redress);
+
     private async void ApplyPalette()
     {
         // The colours land immediately — tint, chrome, flare — so the switch is
         // felt on the click rather than whenever the art happens to arrive.
-        Acrylic.Apply(this, _palette.Tint);
+        //
+        // The material goes through the guard for the same reason choosing one
+        // does: a skin change is a tint change, and a lone apply of a tint is
+        // as unreliable as a lone apply of anything else here. This was the
+        // last path still dressing the window by hand.
+        Redress();
         Magnitude.Foreground = new SolidColorBrush(_palette.Magnitude);
         CloseButton.Foreground = new SolidColorBrush(_palette.Chrome);
         ClockButton.Foreground = new SolidColorBrush(_palette.Chrome);
@@ -221,8 +614,18 @@ public partial class MainWindow : Window
         Odometer.Foreground = new SolidColorBrush(_palette.Magnitude);
         PrestigeMark.Foreground = new SolidColorBrush(_palette.Chrome);
         ScopeMark.Stroke = new SolidColorBrush(_palette.Chrome);
+        SkinMark.Stroke = new SolidColorBrush(_palette.Chrome);
+        DifficultyMark.Stroke = new SolidColorBrush(_palette.Chrome);
+        NotationMark.Foreground = new SolidColorBrush(_palette.Chrome);
+        GlassMark.Stroke = new SolidColorBrush(_palette.Chrome);
         _flare.Color = _palette.Rollover;
         Wave.Dress(_palette);
+
+        // The wordmark fallback wears the palette like the number it stands
+        // where. The logo does not — it has its own colours, which is the
+        // point of a logo.
+        SplashMark.Foreground = new SolidColorBrush(_palette.Rollover);
+        SplashWord.Foreground = new SolidColorBrush(_palette.Magnitude);
         Title = $"ngu — {_palette.Name}";
 
         // The art follows, off the UI thread. The previous set stays on screen
@@ -243,6 +646,21 @@ public partial class MainWindow : Window
         // Art if the skin has any, type if not. The widget works either way, so
         // a missing or half-finished set degrades to Sitka rather than nothing.
         _glyphs.Film = film;
+
+        // The first art has landed, so the card has done its job — after its
+        // minimum, counted from launch so the hold covers the whole startup
+        // rather than restarting here. Any completing apply drops it: if the
+        // player somehow switches skin mid-splash, the overtaken load returns
+        // above and the newer one carries the splash down with it.
+        if (_splashing)
+        {
+            var left = SplashLeast - _clock.Elapsed.TotalSeconds;
+            if (left > 0)
+            {
+                await Task.Delay(TimeSpan.FromSeconds(left));
+            }
+            DropSplash();
+        }
     }
 
     private void Tick(object? sender, EventArgs e)
@@ -251,6 +669,7 @@ public partial class MainWindow : Window
         var dt = Math.Clamp(now - _last, 0, 0.1);
         _last = now;
 
+        Guard(dt);
         Grow(dt);
 
         // The number arriving at the prestige threshold is marked with the
@@ -284,17 +703,13 @@ public partial class MainWindow : Window
         if (_sinceStats >= StatsEvery)
         {
             _sinceStats = 0;
-
-            // The same tick, because a reconcile is twelve comparisons and
-            // wants no schedule of its own.
-            if (Reconcile() > 0)
-            {
-                MarkPrestige();
-                SaveInBackground();
-            }
-
             PushStats();
         }
+
+        // Before the modes branch, because more than one of them wants it and
+        // the skin surge wants it without drawing a scope at all.
+        Hear(dt);
+        DressGlyphs();
 
         if (_clockMode)
         {
@@ -325,7 +740,8 @@ public partial class MainWindow : Window
             return;
         }
 
-        var (mantissa, magnitude) = Naming.Summarise(Value, FitFigures(), _palette.Radix);
+        var (mantissa, magnitude) = Naming.Summarise(
+            Value, FitFigures(), _palette.Radix, _notation);
         Magnitude.Text = magnitude;
 
         // A rollover is the number gaining a digit — 999 to 1,000, and every
@@ -375,14 +791,16 @@ public partial class MainWindow : Window
         Scaled = _scaled.ToString(),
         Skin = _palette.Name,
         Difficulty = _difficulty.Name,
+        Notation = _notation.ToString(),
+        Glass = _glass.ToString(),
         Prestiges = _progress.Prestiges,
         Credits = _progress.Credits,
         Unlocked = _progress.UnlockedNames,
-        Earned = _progress.EarnedIds,
         HighestDecades = HighWater(),
         Odometer = _odometerScaled.ToString(),
         Clock = _clockMode,
         Scope = _scopeMode,
+        Surge = _pulseSkin,
         Marks = Wave.Mode.ToString(),
         Left = Left,
         Top = Top,
@@ -446,6 +864,16 @@ public partial class MainWindow : Window
             _difficulty = Ngu.Difficulty.ByName(save.Difficulty);
         }
 
+        if (Enum.TryParse<Notation>(save.Notation, out var notation))
+        {
+            _notation = notation;
+        }
+
+        if (Enum.TryParse<Glass>(save.Glass, out var glass))
+        {
+            _glass = glass;
+        }
+
         // After the skin is settled, because "whatever you were wearing stays
         // yours" is part of what a save from before prestige existed is owed.
         _progress = Progression.Restore(save, _palette.Name);
@@ -478,6 +906,10 @@ public partial class MainWindow : Window
         // on a mode rather than on both at once.
         _clockMode = save.Clock;
         _scopeMode = save.Scope && !save.Clock;
+
+        // One ring, one position: the scope and the surge are consecutive
+        // stops on it and a file claiming both lands on the earlier one.
+        _pulseSkin = save.Surge && !_scopeMode;
 
         if (Enum.TryParse<Marks>(save.Marks, out var marks) && Enum.IsDefined(marks))
         {
@@ -625,26 +1057,8 @@ public partial class MainWindow : Window
     }
 
     /// <summary>Open the prestige menu on the star.</summary>
-    /// <remarks>
-    /// Handled, like the close and the clock toggle: the press must not reach
-    /// <c>OnDrag</c>, where its release would read as a click on the body and
-    /// toggle the view out from under the menu.
-    /// </remarks>
-    private void OnPrestigeMark(object sender, MouseButtonEventArgs e)
-    {
-        e.Handled = true;
-
-        if (_starMenu is null)
-        {
-            return;
-        }
-
-        // Anchored under the star rather than at the pointer, so the menu is
-        // attached to the thing that opened it.
-        _starMenu.PlacementTarget = PrestigeMark;
-        _starMenu.Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom;
-        _starMenu.IsOpen = true;
-    }
+    private void OnPrestigeMark(object sender, MouseButtonEventArgs e) =>
+        OpenUnder(_starMenu, sender, e);
 
     /// <summary>
     /// Open the skin gallery: browse and wear, or spend a banked unlock.
@@ -689,49 +1103,6 @@ public partial class MainWindow : Window
         SaveInBackground();
     }
 
-    /// <summary>Open the trophy case on the current high-water mark.</summary>
-    /// <remarks>
-    /// Nothing to spend and nothing to choose — the case is a room, not a
-    /// shop, which is why nothing comes back from it. HighWater at the door,
-    /// so a trophy earned this session is on display this session.
-    /// </remarks>
-    /// <summary>
-    /// What the achievement predicates are allowed to read, gathered from
-    /// wherever the game already keeps it.
-    /// </summary>
-    /// <remarks>
-    /// HighWater rather than the stored field, so a magnitude crossed since
-    /// the last save already counts. <c>Clicked</c> is false until there is a
-    /// toast to click — the one achievement of the twelve that no amount of
-    /// reading existing state can answer.
-    /// </remarks>
-    private Tally Score() => new(
-        HighestDecades: HighWater(),
-        Prestiges: _progress.Prestiges,
-        TotalDecades: TotalDecades,
-        Skins: _progress.UnlockedNames.Length,
-        SkinsTotal: Palette.All.Count,
-        Clicked: false);
-
-    /// <summary>Open the achievement gallery.</summary>
-    /// <remarks>
-    /// Nothing comes back from it: it sells nothing and chooses nothing, so
-    /// unlike the picker there is no result to apply.
-    /// </remarks>
-    private void OpenAwards()
-    {
-        new Awards(_progress.IsEarned) { Owner = this }.ShowDialog();
-    }
-
-    private void OpenCase()
-    {
-        var trophies = new Case(HighWater())
-        {
-            Owner = this,
-        };
-        trophies.ShowDialog();
-    }
-
     // ========================================================================
     //  Steam
     // ========================================================================
@@ -767,53 +1138,6 @@ public partial class MainWindow : Window
     /// nothing at all. They are here because the throttling is the part that has
     /// to be right from the start.</para>
     /// </remarks>
-    /// <summary>
-    /// Walk all twelve against the save, award what has been met, and tell
-    /// Steam. Returns how many were newly earned.
-    /// </summary>
-    /// <remarks>
-    /// <para>Re-evaluating everything rather than reacting to the moment a
-    /// threshold is crossed is what makes an achievement added after launch pop
-    /// for an existing player on their next run, and it costs twelve integer
-    /// comparisons.</para>
-    ///
-    /// <para>Steam is told about every earned achievement, not only the new
-    /// ones, because SetAchievement is idempotent and free; only the flush is
-    /// expensive. The save has already decided who is earned by the time this
-    /// says anything, which is the whole point - Steam is a projection of the
-    /// save and is never asked what it thinks.</para>
-    /// </remarks>
-    private int Reconcile()
-    {
-        var tally = Score();
-        var fresh = 0;
-
-        foreach (var achievement in Achievement.All)
-        {
-            if (achievement.Met(tally) && _progress.Award(achievement))
-            {
-                fresh++;
-            }
-
-            // Told every pass, new or not. Cheap, idempotent, and it is what
-            // repairs an account that missed an unlock while Steam was away.
-            if (_progress.IsEarned(achievement))
-            {
-                SteamMock.Award(achievement.Id);
-            }
-        }
-
-        if (fresh > 0)
-        {
-            // Event-driven rather than waiting out the ninety-second timer, for
-            // the same reason prestige pushes immediately: this is exactly the
-            // rare, meaningful moment the guidance says to spend a flush on.
-            SteamMock.Flush();
-        }
-
-        return fresh;
-    }
-
     private void PushStats()
     {
         if (!Steam.Running)
@@ -880,12 +1204,20 @@ public partial class MainWindow : Window
         }
 
         var (mantissa, magnitude) = Naming.Summarise(
-            _odometerScaled >> Shift, Naming.FewestFigures, _palette.Radix);
+            _odometerScaled >> Shift, Naming.FewestFigures, _palette.Radix,
+            _notation);
         Odometer.Text = magnitude.Length == 0 ? mantissa : $"{mantissa[0]} {magnitude}";
     }
 
     protected override void OnClosing(CancelEventArgs e)
     {
+        // SystemEvents keeps its handlers on a static, so a window that goes
+        // without unhooking is a window the process keeps alive. It matters
+        // less here than in a library — this one closing is the process
+        // ending — but leaving it is the kind of thing that only becomes
+        // untrue later.
+        StopWatchingTheDesktop();
+
         // Synchronous, deliberately. The process is about to go away and a
         // backgrounded write would race it — this is the save that has to land.
         Saves.Write(Snapshot());
@@ -1263,31 +1595,36 @@ public partial class MainWindow : Window
     private void ApplyMode()
     {
         // The scope takes the whole stage — it is a shape drawn to the room it
-        // is given, and it has nothing to say about a magnitude.
-        var typeset = !_scopeMode;
+        // is given, and it has nothing to say about a magnitude. The splash
+        // outranks every view while it is up: whichever mode was restored is
+        // still ticking underneath, it just waits its turn on the stage.
+        var typeset = !_scopeMode && !_splashing;
 
         DigitsBox.Visibility = typeset && !_expanded ? Visibility.Visible : Visibility.Collapsed;
         MagnitudeBox.Visibility = typeset && !_expanded ? Visibility.Visible : Visibility.Collapsed;
         FullNumber.Visibility = typeset && _expanded ? Visibility.Visible : Visibility.Collapsed;
-        Wave.Visibility = _scopeMode ? Visibility.Visible : Visibility.Collapsed;
+        Wave.Visibility = _scopeMode && !_splashing ? Visibility.Visible : Visibility.Collapsed;
 
         // The corner number, and the way back from whichever view took the
         // stage off it.
-        MiniNumberHit.Visibility = _clockMode || _scopeMode
+        MiniNumberHit.Visibility = (_clockMode || _scopeMode) && !_splashing
             ? Visibility.Visible
             : Visibility.Collapsed;
 
         // The odometer rides along with the number's views, summary and
         // expanded both, but leaves the clock and the scope their stage — and
         // does not exist at all until the first prestige has given it a value.
-        OdometerBox.Visibility = !_odometerScaled.IsZero && !_clockMode && !_scopeMode
+        OdometerBox.Visibility = !_odometerScaled.IsZero && !_clockMode && !_scopeMode && !_splashing
             ? Visibility.Visible
             : Visibility.Collapsed;
 
         // The toggles glow a little while they are on. What is on screen
         // already says which mode this is; the icons only have to agree.
         ClockButton.Opacity = _clockMode ? 0.85 : 0.5;
-        ScopeMark.Opacity = _scopeMode ? 0.85 : 0.5;
+        // Off is off. While listening this is overwritten every frame by
+        // Hear, which knows whether anything is actually arriving.
+        ScopeMark.Opacity = Listening ? 0.62 : 0.5;
+
     }
 
     /// <summary>
@@ -1405,7 +1742,8 @@ public partial class MainWindow : Window
     /// </summary>
     private void ShowMiniNumber()
     {
-        var (mantissa, magnitude) = Naming.Summarise(Value, MiniFigures, _palette.Radix);
+        var (mantissa, magnitude) = Naming.Summarise(
+            Value, MiniFigures, _palette.Radix, _notation);
         MiniNumber.Text = magnitude.Length == 0 ? mantissa : $"{mantissa} {magnitude}";
     }
 
@@ -1495,10 +1833,144 @@ public partial class MainWindow : Window
     /// sixty times a second is not much, but it is not nothing either, and the
     /// only thing that changes its size is a drag on the edge of the window.
     /// </remarks>
-    private void ShowScope(double dt)
+    /// <summary>
+    /// Keep the ear open and the beat current, whatever is drawn with it.
+    /// </summary>
+    /// <remarks>
+    /// One place, called before the display modes branch, because two of them
+    /// want the beat and they want the same one. Each mode advancing the
+    /// tracker for itself would double-feed it on any frame they overlapped
+    /// and starve it on any frame neither ran.
+    /// </remarks>
+    private void Hear(double dt)
     {
+        if (!Listening)
+        {
+            return;
+        }
+
         _ears ??= new Listen();
         _pulse ??= new Pulse();
+
+        _tune.Watch(dt);
+        _ears.Poll(dt);
+        _pulse.Advance(_ears, dt, _tune);
+
+        // Listening and hearing are not the same thing, and from outside the
+        // widget they look identical: a loopback client is fed nothing at all
+        // while its endpoint is idle, so a paused track, a player sending to a
+        // different device, or one holding the device in exclusive mode all
+        // arrive here as a scope that simply does not move.
+        //
+        // The squiggle answers it. Bright means audio is arriving; dim-but-lit
+        // means the widget is listening and the endpoint is silent. Without
+        // this the only way to tell a quiet room from a broken feature is to
+        // go and read the code.
+        ScopeMark.Opacity = _ears.Hearing ? 0.9 : 0.62;
+    }
+
+    /// <summary>Hand the glyphs the beat, as something they can wear.</summary>
+    /// <remarks>
+    /// Rebuilt every frame rather than kept: it is six doubles and a colour,
+    /// and the alternative is a mutable object shared between the window and
+    /// the glyph pool that both have to remember not to hold on to.
+    /// </remarks>
+    private void DressGlyphs()
+    {
+        if (!_pulseSkin || _pulse is null)
+        {
+            _glyphs.Beat = null;
+            WaterBox.Visibility = Visibility.Collapsed;
+            return;
+        }
+
+        var tint = Palette.Turn(_palette.Rollover, _pulse.Count * _tune.Turn, 0);
+
+        _glyphs.Beat = new Surging(
+            Lift: _pulse.Level,
+            Reach: _tune.Reach,
+            Core: _tune.Core,
+            Swell: _tune.Swell,
+            Tint: tint);
+
+        Water(tint);
+    }
+
+    /// <summary>Run the pond and show it.</summary>
+    /// <remarks>
+    /// Fitted every frame, which sounds wasteful and is not: the fit is a
+    /// couple of divisions and it returns immediately unless the grid actually
+    /// changed. Doing it here rather than on a resize event is what makes the
+    /// water survive everything that can move the digits — a drag on the window
+    /// edge, the number gaining a figure, a skin with different proportions.
+    /// </remarks>
+    private void Water(Color tint)
+    {
+        if (_pulse is null)
+        {
+            return;
+        }
+
+        // Sized from the body, not from the image that shows it. An Image with
+        // no Source measures to nothing, so asking the water layer how big it is
+        // before it has anything to display answers zero -- and the pond then
+        // never starts, so the Source is never set, so it stays zero. The
+        // container always knows its own size.
+        _pond.Fit(Body.ActualWidth, Body.ActualHeight);
+        if (!_pond.Ready)
+        {
+            return;
+        }
+
+        // The stones go in first, so the frame that hears the beat is the frame
+        // that shows it.
+        var struck = _pulse.Struck;
+
+        // A self-trigger, for looking at the water with nothing playing at all.
+        // Off unless the tuning file asks for it.
+        if (_tune.Test > 0)
+        {
+            _sinceTest += 1.0 / TickHz;
+            if (_sinceTest >= _tune.Test)
+            {
+                _sinceTest = 0;
+                struck = true;
+            }
+        }
+
+        if (struck)
+        {
+            // Positions relative to the body too, so the stones land in the
+            // same coordinate space the pond was fitted to.
+            _glyphs.Stones(_pond, Body, _tune.Hit);
+        }
+
+        _pond.Damping = _tune.Damping;
+        _pond.Edge = _tune.Edge;
+        _pond.Step(_tune.Warp);
+
+        _ripples ??= new Ripples();
+        _ripples.Tint = tint;
+        _ripples.Crest = _tune.Crest;
+        _ripples.Trail = _tune.Trail;
+
+        if (!ReferenceEquals(WaterBox.Source, _pond.Surface))
+        {
+            WaterBox.Source = _pond.Surface;
+            WaterBox.Effect = _ripples;
+        }
+
+        if (WaterBox.Visibility != Visibility.Visible)
+        {
+            WaterBox.Visibility = Visibility.Visible;
+        }
+    }
+
+    /// <summary>Is the widget listening at all?</summary>
+    private bool Listening => _scopeMode || _pulseSkin;
+
+    private void ShowScope(double dt)
+    {
         WriteFigures(dt);
 
         // After the figures, not before: in the number style it is the length
@@ -1512,14 +1984,12 @@ public partial class MainWindow : Window
         // False when nothing is playing. The scope holds and sinks the last
         // thing it heard rather than being handed the empty span, so a track
         // ending looks like a track ending.
-        var live = _ears.Trace(_wave, dt);
+        var live = _ears!.Trace(_wave, dt);
 
-        // The beat runs off its own tap on the ear rather than off the samples
-        // just drawn. The display wants the newest window and does not care
-        // what it skipped; a tracker that skips is a tracker that loses the
-        // beat, so it reads every sample in order from its own cursor.
-        _pulse.Advance(_ears, dt);
-        Wave.Beats = _pulse.Count;
+        // The beat came from Hear, off its own cursor on the ear rather than
+        // off the samples just drawn. The display wants the newest window and
+        // does not care what it skipped; a tracker that skips loses the beat.
+        Wave.Beats = _pulse!.Count;
         Wave.Lift = _pulse.Level;
 
         Wave.Push(_wave, dt, live);
@@ -1565,7 +2035,8 @@ public partial class MainWindow : Window
             // No throttle: Summarise takes a logarithm and formats four
             // characters. It never writes the number out, so it costs the same
             // at a thousand digits as at one.
-            Wave.Figures = Naming.Summarise(Value, FitFigures(), _palette.Radix).Mantissa;
+            Wave.Figures = Naming.Summarise(
+                Value, FitFigures(), _palette.Radix, _notation).Mantissa;
             return;
         }
 
@@ -1610,7 +2081,7 @@ public partial class MainWindow : Window
         }
         else
         {
-            CloseEars();
+            CloseEarsIfIdle();
         }
 
         ApplyMode();
@@ -1618,15 +2089,32 @@ public partial class MainWindow : Window
     }
 
     /// <summary>Let go of the audio endpoint.</summary>
+    /// <summary>Let go of the ear, but only if nothing still wants it.</summary>
+    /// <remarks>
+    /// The scope and the skin surge are separate stops on the same ring and
+    /// either can be listening. Whichever switches off asks; the ear closes
+    /// when the answer is neither.
+    /// </remarks>
+    private void CloseEarsIfIdle()
+    {
+        if (Listening)
+        {
+            return;
+        }
+
+        CloseEars();
+    }
+
     private void CloseEars()
     {
         _ears?.Dispose();
         _ears = null;
 
-        // The swell goes with it, or switching the scope back on would open on
-        // whatever colour and size the last beat happened to leave behind.
+        // The swell goes with it, or switching back on would open on whatever
+        // colour and size the last beat happened to leave behind.
         _pulse = null;
         Wave.Lift = 0;
+        _glyphs.Beat = null;
     }
 
     private void OnScopeToggle(object sender, MouseButtonEventArgs e)
@@ -1654,7 +2142,14 @@ public partial class MainWindow : Window
     {
         var styles = Enum.GetValues<Marks>();
 
-        if (!_scopeMode)
+        if (_pulseSkin)
+        {
+            // Last stop. Round to silence, and wind the style back so the next
+            // press starts the ring rather than ending it again.
+            SetPulseSkin(false);
+            Restyle(styles[0]);
+        }
+        else if (!_scopeMode)
         {
             SetScopeMode(true);
         }
@@ -1667,14 +2162,39 @@ public partial class MainWindow : Window
             }
             else
             {
-                // Round the end and off — wound back to the first style, so
-                // the next press starts the ring rather than ending it again.
+                // Past the last scope style is the one that gives the stage
+                // back: still listening, but the number is the number again
+                // and only the skin moves.
+                //
+                // The surge goes on before the scope goes off, so Listening
+                // never dips false between the two and the ear is not torn
+                // down and rebuilt -- which would drop the beat and spend a
+                // couple of seconds finding it again, on a transition where
+                // the music never stopped.
+                SetPulseSkin(true);
                 SetScopeMode(false);
-                Restyle(styles[0]);
             }
         }
 
         SaveInBackground();
+    }
+
+    /// <summary>Surge the skin on the beat, or stop.</summary>
+    private void SetPulseSkin(bool on)
+    {
+        if (_pulseSkin == on)
+        {
+            return;
+        }
+
+        _pulseSkin = on;
+
+        if (!on)
+        {
+            CloseEarsIfIdle();
+        }
+
+        ApplyMode();
     }
 
     /// <summary>Point the scope at a style, and give it what that style needs.</summary>
@@ -1690,31 +2210,30 @@ public partial class MainWindow : Window
     }
 
     // ========================================================================
-    //  The menu
+    //  The menus
     // ========================================================================
 
     /// <summary>
-    /// Fill in both submenus from the arrays that define them.
+    /// Build the dropdowns the chrome icons open, from the arrays that define
+    /// their contents.
     /// </summary>
     /// <remarks>
-    /// Built rather than declared in XAML, so that adding a difficulty to
-    /// <see cref="Difficulty.All"/> is still all that adding one takes. A
+    /// <para>There is no right-click menu any more. Each of the things it held
+    /// has its own icon in the chrome row, and the icons that need a list —
+    /// difficulty and notation — drop one under themselves the way the
+    /// prestige star always has. The skin icon needs no list at all: it opens
+    /// the <see cref="Picker"/>, which shows the artwork a menu never
+    /// could.</para>
+    ///
+    /// <para>Built rather than declared in XAML, so that adding a difficulty
+    /// to <see cref="Difficulty.All"/> is still all that adding one takes. A
     /// hand-written list here would be a second place to forget, and this
     /// codebase has already been bitten once by a skin that existed but could
-    /// never be reached.
+    /// never be reached.</para>
     /// </remarks>
     private void BuildMenu()
     {
-        // The skins are one row now rather than a column of every one there is.
-        // A menu can hold a dozen entries honestly; past that it stops being a
-        // list you read and becomes a list you scan, and the artwork — which is
-        // the entire difference between one skin and the next — never appears in
-        // it at all. See Picker, which shows the art and is the same window the
-        // prestige reward opens.
-        SkinItem.Click += (_, _) => OpenPicker();
-        CaseItem.Click += (_, _) => OpenCase();
-        AwardsItem.Click += (_, _) => OpenAwards();
-
+        _difficultyMenu = new ContextMenu { Style = (Style)Resources["Slab"] };
         foreach (var difficulty in Difficulty.All)
         {
             var item = new MenuItem
@@ -1729,38 +2248,96 @@ public partial class MainWindow : Window
                 RefreshMenu();
                 SaveInBackground();
             };
-            DifficultyMenu.Items.Add(item);
+            _difficultyMenu.Items.Add(item);
         }
 
+        // What the magnitudes are called. The ladders come from the named-number
+        // registry; the entries come from the enum, so a new notation in
+        // Naming.cs appears here without a second list to forget.
+        _notationMenu = new ContextMenu { Style = (Style)Resources["Slab"] };
+        foreach (var notation in Enum.GetValues<Notation>())
+        {
+            var item = new MenuItem
+            {
+                Header = Label(notation),
+                Tag = notation,
+                IsCheckable = true,
+                Style = (Style)Resources["Row"],
+            };
+            item.Click += (_, _) =>
+            {
+                _notation = notation;
+                RefreshMenu();
+                SaveInBackground();
+            };
+            _notationMenu.Items.Add(item);
+        }
 
-        // Prestige, and the unlock it pays for — hung off the corner star
-        // rather than added here. See OnPrestigeMark.
+        // What the window is made of. Ordered by how much gets through rather
+        // than by the enum, whose numbering is Windows' and runs clear, solid,
+        // tinted — an order nobody reading a menu would choose.
+        _glassMenu = new ContextMenu { Style = (Style)Resources["Slab"] };
+        foreach (var glass in GlassOrder)
+        {
+            var item = new MenuItem
+            {
+                Header = Label(glass),
+                Tag = glass,
+                IsCheckable = true,
+                Style = (Style)Resources["Row"],
+            };
+            item.Click += (_, _) =>
+            {
+                _glass = glass;
+
+                // Through the guard, not straight to the compositor. Choosing
+                // a material is the moment it most obviously has to take, and a
+                // single apply of it sometimes does not — the policy has to
+                // differ from whatever Windows believes it is holding, and one
+                // call cannot know whether it does. Half a second of dressing
+                // settles it either way.
+                //
+                // Still not through ApplyPalette: the rest of that method is
+                // the skin's colours and an art load that has not changed.
+                Redress();
+                RefreshMenu();
+                SaveInBackground();
+            };
+            _glassMenu.Items.Add(item);
+        }
+
+        // Prestige, and the unlock it pays for — hung off the corner star.
+        // See OnPrestigeMark.
         _prestigeItem = new MenuItem { Style = (Style)Resources["Row"] };
         _prestigeItem.Click += (_, _) => Prestige();
 
         _unlockItem = new MenuItem { Style = (Style)Resources["Row"] };
         _unlockItem.Click += (_, _) => OpenPicker();
 
-        // The star's own popup, wearing the same clothes as the right-click
-        // menu so the widget only ever speaks one menu language.
-        //
-        // The action sits at the top level here, where under the right-click it
-        // was a child of its own header. That was there to make firing it take
-        // two deliberate clicks, and it still does: the star is a small target
-        // that has to be hit on purpose, and the entry it opens spells out what
-        // it is about to do. A submenu on top of that would be ceremony.
+        // The action sits at the top level here rather than under a header of
+        // its own. That header was there to make firing it take two deliberate
+        // clicks, and it still does: the star is a small target that has to be
+        // hit on purpose, and the entry it opens spells out what it is about
+        // to do. A submenu on top of that would be ceremony.
         _starMenu = new ContextMenu { Style = (Style)Resources["Slab"] };
         _starMenu.Items.Add(_prestigeItem);
         _starMenu.Items.Add(_unlockItem);
         _starMenu.Opened += (_, _) => RefreshStar();
 
-        // Everything that depends on the number or the unlocks is brought up to
-        // date when the menu opens, rather than kept fresh from the tick — the
-        // menu is the only thing that reads it.
-        Menu.Opened += (_, _) => RefreshMenu();
+        // Everything that depends on the current settings is brought up to
+        // date when a menu opens, rather than kept fresh from the tick — the
+        // menus are the only things that read it.
+        _difficultyMenu.Opened += (_, _) => RefreshMenu();
+        _notationMenu.Opened += (_, _) => RefreshMenu();
+        _glassMenu.Opened += (_, _) => RefreshMenu();
 
         RefreshMenu();
     }
+
+    /// <summary>The dropdowns the difficulty, notation and glass icons open.</summary>
+    private ContextMenu? _difficultyMenu;
+    private ContextMenu? _notationMenu;
+    private ContextMenu? _glassMenu;
 
     /// <summary>The star's popup, and the entries in it.</summary>
     private ContextMenu? _starMenu;
@@ -1768,31 +2345,117 @@ public partial class MainWindow : Window
     private MenuItem? _unlockItem;
 
     /// <summary>
-    /// Bring the menu up to date: tick what is in force, dim what is locked,
-    /// and word the prestige entries for wherever the number currently is.
+    /// Open a chrome icon's dropdown under the icon that was pressed.
+    /// </summary>
+    /// <remarks>
+    /// Anchored under the icon rather than at the pointer, so the menu is
+    /// attached to the thing that opened it — the same choice the prestige
+    /// star makes. The press is handled for the same reason the star's is:
+    /// it must not reach <c>OnDrag</c>, where its release would read as a
+    /// click on the body and toggle the view out from under the menu.
+    /// </remarks>
+    private static void OpenUnder(ContextMenu? menu, object icon, MouseButtonEventArgs e)
+    {
+        e.Handled = true;
+
+        if (menu is null)
+        {
+            return;
+        }
+
+        menu.PlacementTarget = (UIElement)icon;
+        menu.Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom;
+        menu.IsOpen = true;
+    }
+
+    /// <summary>Straight into the skin gallery — the Picker is the menu.</summary>
+    private void OnSkinIcon(object sender, MouseButtonEventArgs e)
+    {
+        e.Handled = true;
+        OpenPicker();
+    }
+
+    private void OnDifficultyIcon(object sender, MouseButtonEventArgs e) =>
+        OpenUnder(_difficultyMenu, sender, e);
+
+    private void OnNotationIcon(object sender, MouseButtonEventArgs e) =>
+        OpenUnder(_notationMenu, sender, e);
+
+    private void OnGlassIcon(object sender, MouseButtonEventArgs e) =>
+        OpenUnder(_glassMenu, sender, e);
+
+    /// <summary>
+    /// Bring the dropdowns up to date: tick the difficulty and the notation
+    /// currently in force.
     /// </summary>
     private void RefreshMenu()
     {
-        // The row names what is being worn, which is the question the old
-        // column of skins was most often opened to answer. Answering it here
-        // costs a string and saves a trip into the gallery.
-        SkinItem.Header = $"Skin — {_palette.Name}";
-
-        // The case row carries its score the same way. HighWater rather than
-        // the stored field, so a number that crossed a threshold since the
-        // last save still counts its trophy.
-        CaseItem.Header = $"Trophy case — {Case.Earned(HighWater())} of {Case.All.Count}";
-
-        // Same shape again: the row carries its own score, so the
-        // question the gallery answers is already answered in the menu.
-        AwardsItem.Header = $"Achievements — {_progress.EarnedCount} of {Achievement.All.Count}";
-
-        for (var i = 0; i < DifficultyMenu.Items.Count; i++)
+        if (_difficultyMenu is null || _notationMenu is null || _glassMenu is null)
         {
-            ((MenuItem)DifficultyMenu.Items[i]!).IsChecked = ReferenceEquals(Difficulty.All[i], _difficulty);
+            return;
         }
 
+        for (var i = 0; i < _difficultyMenu.Items.Count; i++)
+        {
+            ((MenuItem)_difficultyMenu.Items[i]!).IsChecked = ReferenceEquals(Difficulty.All[i], _difficulty);
+        }
+
+        foreach (MenuItem item in _notationMenu.Items)
+        {
+            item.IsChecked = item.Tag is Notation notation && notation == _notation;
+        }
+
+        foreach (MenuItem item in _glassMenu.Items)
+        {
+            item.IsChecked = item.Tag is Glass glass && glass == _glass;
+        }
     }
+
+    /// <summary>
+    /// The materials in the order the menu offers them: how much of the desktop
+    /// survives, most to least.
+    /// </summary>
+    /// <remarks>
+    /// Not <c>Enum.GetValues</c>, unlike the notation menu. The numbering
+    /// belongs to Windows' <c>ACCENT_STATE</c> and puts solid second, between
+    /// clear and tinted, which is the one order a list of these could not be in.
+    /// The cost of writing it out is that a new material has to be added twice;
+    /// there will not be a new material, since there are only the five.
+    /// </remarks>
+    private static readonly Glass[] GlassOrder =
+        [Glass.Off, Glass.Sheet, Glass.Blur, Glass.Acrylic, Glass.Solid];
+
+    /// <summary>What a notation is called in the menu.</summary>
+    /// <remarks>
+    /// Off the enum rather than on it, like the scope styles: the enum names
+    /// are identifiers and these are the words a player reads.
+    /// </remarks>
+    private static string Label(Notation notation) => notation switch
+    {
+        Notation.Short => "Short scale",
+        Notation.Long => "Long scale",
+        Notation.Indian => "Indian",
+        Notation.Myriad => "Myriad",
+        Notation.Si => "SI prefixes",
+        _ => notation.ToString(),
+    };
+
+    /// <summary>What a material is called in the menu.</summary>
+    /// <remarks>
+    /// Named for the look rather than for the mechanism: nobody choosing how
+    /// their widget sits on the desktop is thinking about accent states, and
+    /// "Clear" is what <see cref="Glass.Off"/> does — the enum name is about
+    /// there being no material, which is a fact about the compositor.
+    /// </remarks>
+    private static string Label(Glass glass) => glass switch
+    {
+        Glass.Off => "Clear",
+        Glass.Sheet => "Tinted",
+        Glass.Blur => "Blurred",
+        Glass.Acrylic => "Frosted",
+        Glass.Solid => "Solid",
+        _ => glass.ToString(),
+    };
 
     /// <summary>
     /// Word the star's entries for wherever the number currently is.
@@ -1814,13 +2477,17 @@ public partial class MainWindow : Window
         var ready = _progress.Ready(Value);
 
         // The entry says what it will do, not what it is called, because it is
-        // one click from doing it. While the number is still short of the
-        // threshold it names the goal instead — for someone who has prestiged
-        // before, the dimmed entry is the only place the game says what the
-        // next one is waiting for.
+        // one click from doing it. While the number is short of the threshold
+        // it states what has been reached instead — the star reflects standing,
+        // not the distance to the next one. Only a player who has never
+        // prestiged sees the goal named, because for them there is no standing
+        // to state and this dimmed entry is the only place the game says what
+        // the first prestige is waiting for.
         _prestigeItem.IsEnabled = ready;
         _prestigeItem.Header = !ready
-            ? $"Prestige — at {_progress.ThresholdName}"
+            ? _progress.Prestiges > 0
+                ? $"You've reached Prestige {_progress.Prestiges}"
+                : $"Prestige — at {_progress.ThresholdName}"
             : locked > 0
                 ? "Reset the number to 1, unlock a skin"
                 : "Reset the number to 1, bank an unlock";

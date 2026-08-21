@@ -22,25 +22,10 @@ internal sealed class Pulse
 
     private const int Frame = 1024;
 
-    /// <summary>
-    /// Fraction of a beat period the swell takes to fall away.
-    /// </summary>
-    /// <remarks>
-    /// A fraction rather than a fixed time, so the pulse breathes with the
-    /// music instead of against it: at 90 bpm it has room to bloom, at 170 it
-    /// gets out of the way before the next one lands. A third means it is
-    /// mostly gone by the time the next beat arrives, which is what keeps a
-    /// pulse from becoming a flicker.
-    /// </remarks>
-    private const double Fall = 0.34;
-
-    /// <summary>Seconds the swell takes to reach full, rather than snapping.</summary>
-    /// <remarks>
-    /// This is the "gentle" in a gentle pulse. Zero would be a strobe; anything
-    /// past about a tenth of a second and the swell arrives visibly after the
-    /// sound and reads as lag rather than as rhythm.
-    /// </remarks>
-    private const double Rise = 0.055;
+    // The swell's shape -- how fast it arrives, how long it lasts, how far the
+    // wavefront travels -- lives in Tuning now, because those are questions
+    // about taste that have to be answered against real music rather than
+    // reasoned about in a source file.
 
     private readonly Beat _beat = new(Hop, Frame);
     private readonly double[] _hop = new double[Hop];
@@ -55,6 +40,8 @@ internal sealed class Pulse
     /// <summary>The swell, 0 between beats and 1 on one.</summary>
     public double Level { get; private set; }
 
+    /// <summary>
+
     /// <summary>The tempo the tracker currently believes, in beats per minute.</summary>
     public double Tempo => _beat.Tempo;
 
@@ -62,7 +49,7 @@ internal sealed class Pulse
     public bool Struck { get; private set; }
 
     /// <summary>Take whatever has played since the last frame and find the beats in it.</summary>
-    public void Advance(Listen ears, double dt)
+    public void Advance(Listen ears, double dt, Tuning tune)
     {
         Struck = false;
 
@@ -89,13 +76,14 @@ internal sealed class Pulse
         // arriving as a hard edge. The decay is what it chases when nothing has
         // happened, so a missed beat fades rather than freezing.
         var beatSeconds = Math.Max(0.2, 60.0 / Math.Max(1.0, _beat.Tempo));
-        _target *= Math.Exp(-dt / (beatSeconds * Fall));
+        _target *= Math.Exp(-dt / (beatSeconds * tune.Fall));
 
-        Level += (_target - Level) * (1 - Math.Exp(-dt / Rise));
+        Level += ((_target * tune.Hit) - Level) * (1 - Math.Exp(-dt / tune.Rise));
 
         if (Level < 0.001)
         {
             Level = 0;
         }
+
     }
 }

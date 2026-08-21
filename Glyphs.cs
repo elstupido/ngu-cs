@@ -2,6 +2,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Documents;
 using System.Windows.Media;
+using System.Windows.Media.Imaging;
 
 namespace Ngu;
 
@@ -29,6 +30,19 @@ internal sealed class Glyphs(Panel host)
         public required Grid Cell;
         public required TextBlock Block;
         public required Image Picture;
+
+        /// <summary>This glyph's own shader, once the beat has asked for one.</summary>
+        public Surge? Shader;
+
+        /// <summary>
+        /// The field's pixels, reused. Read only on a beat, to seed the pond
+        /// along this digit's outline.
+        /// </summary>
+        public byte[]? Outline;
+
+        /// <summary>The field this glyph is currently showing, if any.</summary>
+        public BitmapSource? Field;
+
         public required ScaleTransform Scale;
         public required TranslateTransform Offset;
 
@@ -195,6 +209,111 @@ internal sealed class Glyphs(Panel host)
     }
 
     /// <summary>
+    /// The beat, as the digits should wear it. Null when nothing is listening,
+    /// which is when the effect comes off entirely.
+    /// </summary>
+    /// <remarks>
+    /// Set from outside every frame rather than worked out here: this class
+    /// knows about pictures and has no business knowing what a beat is.
+    /// </remarks>
+    public Surging? Beat { get; set; }
+
+
+
+    /// <summary>Point this glyph's shader at the beat, or take it off.</summary>
+    private void Dress(Glyph glyph, ImageSource? field)
+    {
+        glyph.Field = field as BitmapSource;
+
+        if (Beat is not { } beat)
+        {
+            // An Effect makes WPF render the glyph to an offscreen surface every
+            // frame whether the shader changes anything or not, so it comes off
+            // rather than being left running at zero.
+            if (glyph.Picture.Effect is not null)
+            {
+                glyph.Picture.Effect = null;
+                glyph.Shader = null;
+            }
+            return;
+        }
+
+        if (glyph.Shader is null)
+        {
+            glyph.Shader = new Surge();
+            glyph.Picture.Effect = glyph.Shader;
+        }
+
+        glyph.Shader.Lift = beat.Lift;
+        glyph.Shader.Core = beat.Core;
+        glyph.Shader.Tint = beat.Tint;
+
+        // In texture coordinates over the picture's own rectangle, so the rim is
+        // the same width on screen however the Viewbox has scaled it.
+        var w = Math.Max(1, glyph.Picture.ActualWidth);
+        var h = Math.Max(1, glyph.Picture.ActualHeight);
+        glyph.Shader.Reach = new Point(beat.Reach / w, beat.Reach / h);
+    }
+
+    /// <summary>
+    /// Drop each digit's outline into the pond, wherever that digit currently
+    /// is on the widget.
+    /// </summary>
+    /// <remarks>
+    /// The positions are asked for fresh rather than remembered. The digits sit
+    /// in a Viewbox, so they move whenever the window is resized, whenever the
+    /// number gains a figure, and whenever a skin with different proportions is
+    /// worn -- and a stone dropped where a digit used to be is a ripple coming
+    /// out of nowhere.
+    /// </remarks>
+    /// <param name="pond">The water.</param>
+    /// <param name="surface">The element the pond's coordinates belong to.</param>
+    /// <param name="strength">How hard the beat hit.</param>
+    public void Stones(Pond pond, Visual surface, double strength)
+    {
+        if (!pond.Ready || strength <= 0)
+        {
+            return;
+        }
+
+        foreach (var glyph in _pool)
+        {
+            if (glyph.Field is not { } field
+                || glyph.Picture.Visibility != Visibility.Visible
+                || glyph.Picture.ActualWidth < 1)
+            {
+                continue;
+            }
+
+            Rect where;
+            try
+            {
+                where = glyph.Picture
+                    .TransformToAncestor(surface)
+                    .TransformBounds(new Rect(glyph.Picture.RenderSize));
+            }
+            catch (InvalidOperationException)
+            {
+                // Not laid out under that ancestor yet -- first frame after a
+                // skin change or a resize. It will be next frame.
+                continue;
+            }
+
+            var stride = field.PixelWidth;
+            var rows = field.PixelHeight;
+            var wanted = stride * rows;
+
+            if (glyph.Outline is null || glyph.Outline.Length < wanted)
+            {
+                glyph.Outline = new byte[wanted];
+            }
+
+            field.CopyPixels(glyph.Outline, stride, 0);
+            pond.Drop(where, glyph.Outline, stride, rows, strength);
+        }
+    }
+
+    /// <summary>
     /// Advance every effect by <paramref name="dt"/> seconds.
     /// </summary>
     public void Animate(double dt, double time, Palette palette)
@@ -208,7 +327,21 @@ internal sealed class Glyphs(Panel host)
             // what makes the number feel alive rather than merely redrawn.
             glyph.Pop = Math.Max(0, glyph.Pop - dt / Palette.PopDecay);
             var eased = glyph.Pop * glyph.Pop;
-            var s = 1 + eased * palette.PopScale;
+
+            // While the widget is listening, the digits breathe with the music
+            // instead: the same scale, driven by the beat rather than by each
+            // digit's own changes. They swell together, because a beat is one
+            // event and staggering it would read as the number wobbling rather
+            // than the room moving.
+            //
+            // The pop is not merely overridden but replaced -- keeping both
+            // meant the fastest digits, which change many times a second, were
+            // permanently at full size while the leading ones pulsed, so the
+            // number appeared to lean.
+            var s = Beat is { } pulse
+                ? 1 + (pulse.Lift * pulse.Swell)
+                : 1 + (eased * palette.PopScale);
+
             glyph.Scale.ScaleX = s;
             glyph.Scale.ScaleY = s;
 
@@ -220,12 +353,13 @@ internal sealed class Glyphs(Panel host)
             // the decimal point has no art and stays as type, which is why both
             // live in the cell rather than one replacing the other.
             var character = glyph.Block.Text.Length == 1 ? glyph.Block.Text[0] : ' ';
-            var frame = Film.Frame(glyph.Previous, character, glyph.Age, glyph.Interval);
-            if (frame is not null)
+            var cel = Film.Cell(glyph.Previous, character, glyph.Age, glyph.Interval);
+            if (cel.Picture is not null)
             {
-                glyph.Picture.Source = frame;
+                glyph.Picture.Source = cel.Picture;
                 glyph.Picture.Visibility = Visibility.Visible;
                 glyph.Block.Visibility = Visibility.Hidden;
+                Dress(glyph, cel.Field);
                 continue;
             }
 

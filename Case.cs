@@ -117,7 +117,7 @@ internal sealed class Case : Window
 
             Acrylic.ExtendFrame(this);
             Acrylic.RoundCorners(this);
-            Acrylic.Apply(this, SlabTint);
+            Acrylic.Apply(this, Glass.Acrylic, SlabTint);
         };
 
         Loaded += (_, _) => Clamp();
