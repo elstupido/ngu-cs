@@ -1,0 +1,134 @@
+{
+  "note": "Scenarios are user-generated content from powdertoy.co.uk. They are NOT covered by ngu's GPL-3 licence; each belongs to its author, credited below. See native/powder/README.md.",
+  "source": "https://powdertoy.co.uk",
+  "retrieved": "2026-08-21",
+  "perpetuity": "Every entry was run 1800 frames headlessly and kept only if it was still populated and still moving at the end. motionAtEnd is mean per-channel pixel change between consecutive frames; 0 is a still picture.",
+  "scenarios": [
+    {
+      "file": "2357242.cps",
+      "id": 2357242,
+      "title": "warping aurora",
+      "author": "rudstar",
+      "url": "https://powdertoy.co.uk/Browse/View.html?ID=2357242",
+      "contributors": 1,
+      "measured": {
+        "stepsPerSec": 1111.1,
+        "framesRun": 1800,
+        "partsAtEnd": 8623,
+        "motionAtEnd": 6.683
+      }
+    },
+    {
+      "file": "2727561.cps",
+      "id": 2727561,
+      "title": "Infinite reaction?",
+      "author": "Drunken_Droid",
+      "url": "https://powdertoy.co.uk/Browse/View.html?ID=2727561",
+      "contributors": 1,
+      "measured": {
+        "stepsPerSec": 542,
+        "framesRun": 1800,
+        "partsAtEnd": 13128,
+        "motionAtEnd": 2.164
+      }
+    },
+    {
+      "file": "3413511.cps",
+      "id": 3413511,
+      "title": "Unstable Star",
+      "author": "gastroistgut",
+      "url": "https://powdertoy.co.uk/Browse/View.html?ID=3413511",
+      "contributors": 1,
+      "measured": {
+        "stepsPerSec": 76,
+        "framesRun": 1800,
+        "partsAtEnd": 94038,
+        "motionAtEnd": 1.854
+      }
+    },
+    {
+      "file": "23905.cps",
+      "id": 23905,
+      "title": "Nuclear fusor",
+      "author": "Mur",
+      "url": "https://powdertoy.co.uk/Browse/View.html?ID=23905",
+      "contributors": 1,
+      "measured": {
+        "stepsPerSec": 367.9,
+        "framesRun": 1800,
+        "partsAtEnd": 46973,
+        "motionAtEnd": 1.805
+      }
+    },
+    {
+      "file": "2144605.cps",
+      "id": 2144605,
+      "title": "Rainbow Fountain",
+      "author": "Matera_the_Mad",
+      "url": "https://powdertoy.co.uk/Browse/View.html?ID=2144605",
+      "contributors": 1,
+      "measured": {
+        "stepsPerSec": 1595.7,
+        "framesRun": 1800,
+        "partsAtEnd": 2096,
+        "motionAtEnd": 1.464
+      }
+    },
+    {
+      "file": "308193.cps",
+      "id": 308193,
+      "title": "Bray Fountain",
+      "author": "gruisman",
+      "url": "https://powdertoy.co.uk/Browse/View.html?ID=308193",
+      "contributors": 1,
+      "measured": {
+        "stepsPerSec": 828.3,
+        "framesRun": 1800,
+        "partsAtEnd": 8913,
+        "motionAtEnd": 0.939
+      }
+    },
+    {
+      "file": "1888612.cps",
+      "id": 1888612,
+      "title": "EHOLE Star Generator",
+      "author": "jBot-42",
+      "url": "https://powdertoy.co.uk/Browse/View.html?ID=1888612",
+      "contributors": 1,
+      "measured": {
+        "stepsPerSec": 563.6,
+        "framesRun": 1800,
+        "partsAtEnd": 30786,
+        "motionAtEnd": 0.748
+      }
+    },
+    {
+      "file": "78400.cps",
+      "id": 78400,
+      "title": "Realistic Nuclear Reactor Core",
+      "author": "ven1x",
+      "url": "https://powdertoy.co.uk/Browse/View.html?ID=78400",
+      "contributors": 1,
+      "measured": {
+        "stepsPerSec": 225.9,
+        "framesRun": 1800,
+        "partsAtEnd": 41988,
+        "motionAtEnd": 0.298
+      }
+    },
+    {
+      "file": "1320586.cps",
+      "id": 1320586,
+      "title": "Infinite Energy Releasing Bomb MK7",
+      "author": "kaimaa",
+      "url": "https://powdertoy.co.uk/Browse/View.html?ID=1320586",
+      "contributors": 1,
+      "measured": {
+        "stepsPerSec": 1269.4,
+        "framesRun": 1800,
+        "partsAtEnd": 2158,
+        "motionAtEnd": 0.291
+      }
+    }
+  ]
+}

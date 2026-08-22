@@ -1,0 +1,189 @@
+diff --git a/meson.build b/meson.build
+index ae61e00..40ebfb8 100644
+--- a/meson.build
++++ b/meson.build
+@@ -540,7 +540,7 @@ if get_option('build_powder')
+ 	if host_platform == 'android'
+ 		powder_sha = shared_library(
+ 			app_exe,
+-			sources: powder_files,
++			sources: powder_files + powder_frontend_files,
+ 			include_directories: project_inc,
+ 			cpp_args: project_cpp_args,
+ 			link_args: project_link_args,
+@@ -552,7 +552,7 @@ if get_option('build_powder')
+ 	else
+ 		powder_exe = executable(
+ 			app_exe,
+-			sources: powder_files,
++			sources: powder_files + powder_frontend_files,
+ 			include_directories: project_inc,
+ 			cpp_args: project_cpp_args,
+ 			win_subsystem: is_debug ? 'console' : 'windows',
+@@ -582,7 +582,7 @@ if get_option('build_render')
+ 	endif
+ 	executable(
+ 		'render',
+-		sources: render_files,
++		sources: render_files + render_main_files + gravity_null_files,
+ 		include_directories: project_inc,
+ 		cpp_args: project_cpp_args,
+ 		link_args: render_link_args,
+@@ -591,7 +591,7 @@ if get_option('build_render')
+ 		link_depends: copied_dlls,
+ 		override_options: target_options,
+ 	)
+-	clang_tidy_sources += render_files
++	clang_tidy_sources += render_files + render_main_files + gravity_null_files
+ endif
+ 
+ if get_option('build_font')
+@@ -643,3 +643,33 @@ if host_platform == 'emscripten'
+ 		depends: powder_exe,
+ 	)
+ endif
++
++# ngu: a headless shared library over the simulation and the renderer, with no
++# SDL window and no GUI. Mirrors the `render` target's dependency set exactly —
++# common + simulation is all the non-GUI path needs — and differs only in being
++# a library with a C ABI rather than a one-shot executable.
++if get_option('build_ngupowder')
++	if host_platform in [ 'android', 'emscripten' ]
++		error('ngupowder does not target @0@'.format(host_platform))
++	endif
++	ngupowder_deps = project_deps + [
++		threads_dep,
++		lua_dep,
++		curl_dep,
++		fftw_dep,
++		sta_libs['common'],
++		sta_libs['gui'],
++		sta_libs['simulation'],
++	]
++	shared_library(
++		'ngupowder',
++		sources: powder_files + ngupowder_files,
++		include_directories: project_inc,
++		cpp_args: project_cpp_args,
++		link_args: project_link_args,
++		dependencies: ngupowder_deps,
++		link_depends: copied_dlls,
++		override_options: target_options,
++		name_prefix: '',
++	)
++endif
+diff --git a/meson_options.txt b/meson_options.txt
+index fb453c3..f33fe86 100644
+--- a/meson_options.txt
++++ b/meson_options.txt
+@@ -300,3 +300,9 @@ option(
+ 	value: false,
+ 	description: 'Run clang-tidy to lint programming issues'
+ )
++option(
++	'build_ngupowder',
++	type: 'boolean',
++	value: false,
++	description: 'Build the ngu headless shared library (see src/NguPowder.cpp)'
++)
+diff --git a/src/gui/game/IntroText.h b/src/gui/game/IntroText.h
+index 474b1a6..fad4971 100644
+--- a/src/gui/game/IntroText.h
++++ b/src/gui/game/IntroText.h
+@@ -39,6 +39,12 @@ inline ByteString VersionInfo()
+ 	return sb.Build();
+ }
+ 
++// ngu: filled in by the host before the interface is built, and printed as
++// part of this text. ngu reserves right-click for its own menu and remaps
++// this program's right-click onto a chord, and the only sensible place to
++// say so is the list of controls the player is already reading.
++inline ByteString hostIntroText;
++
+ inline ByteString IntroText()
+ {
+ 	ByteStringBuilder sb;
+@@ -76,6 +82,10 @@ inline ByteString IntroText()
+ 	{
+ 		sb << "\bgTo use online features such as saving, you need to register at: \br" << SERVER << "/Register.html\n";
+ 	}
++	if (hostIntroText.size())
++	{
++		sb << hostIntroText;
++	}
+ 	sb << "\n\bt" << VersionInfo();
+ 	return sb.Build();
+ }
+diff --git a/src/meson.build b/src/meson.build
+index 7b01007..c24323c 100644
+--- a/src/meson.build
++++ b/src/meson.build
+@@ -124,21 +124,28 @@ if host_platform == 'android'
+ 	conf_data.set('ANDROID_PROPERTIES', '\n'.join(android_properties))
+ endif
+ 
+-powder_files = files(
++# ngu: the SDL frontend is named apart from the rest of the game so that a
++# target can take the whole of The Powder Toy except the part that owns a
++# window and an event loop. These files are `powder`'s alone; everything the
++# interface actually needs from them is a flat list of free functions declared
++# in PowderToySDL.h, which another frontend may supply instead.
++powder_frontend_files = files(
+ 	'SDLCompat.cpp',
+ 	'PowderToySDL.cpp',
+ 	'PowderToy.cpp',
++)
++powder_files = files(
+ 	'lua/CommandInterface.cpp',
+ 	'lua/TPTSTypes.cpp',
+ )
+ powder_external_files = []
+ 
+ if host_platform == 'emscripten'
+-	powder_files += files(
++	powder_frontend_files += files(
+ 		'PowderToySDLEmscripten.cpp',
+ 	)
+ else
+-	powder_files += files(
++	powder_frontend_files += files(
+ 		'PowderToySDLCommon.cpp',
+ 	)
+ endif
+@@ -146,7 +153,10 @@ if x86_kill_denormals
+ 	powder_files += files('X86KillDenormals.cpp')
+ endif
+ 
+-render_files = files(
++# ngu: split so that targets other than `render` can reuse the non-GUI source
++# set without also pulling in render's main(). Appended to by the subdirs below.
++render_files = files()
++render_main_files = files(
+ 	'PowderToyRenderer.cpp',
+ )
+ 
+@@ -247,3 +257,10 @@ configure_file(
+ 	output: 'Config.h',
+ 	configuration: conf_data
+ )
++
++ngupowder_files = files(
++	'NguPowder.cpp',
++	# Our replacement for the SDL frontend: the same contract PowderToySDL.h
++	# declares, with no window, no event loop and no SDL.
++	'NguPlatform.cpp',
++)
+diff --git a/src/simulation/gravity/meson.build b/src/simulation/gravity/meson.build
+index 188b96c..7363b09 100644
+--- a/src/simulation/gravity/meson.build
++++ b/src/simulation/gravity/meson.build
+@@ -6,4 +6,8 @@ else
+ 	conf_data.set('FFTW_PLAN_MEASURE', 'true')
+ endif
+ powder_files += files('Fft.cpp')
+-render_files += files('Null.cpp')
++# ngu: name both backends so each target picks one. `render` only draws a
++# still, so a stubbed Newtonian gravity costs it nothing; anything that
++# actually steps the simulation needs the real one.
++gravity_null_files = files('Null.cpp')
++gravity_fft_files = files('Fft.cpp')

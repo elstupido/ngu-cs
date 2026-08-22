@@ -180,6 +180,31 @@ public partial class MainWindow : Window
     private Milk? _milk;
 
     /// <summary>
+    /// The Powder Toy, behind the number, when somebody has asked for it.
+    /// </summary>
+    /// <remarks>
+    /// <para>Built and destroyed on demand exactly as <see cref="_milk"/> is,
+    /// and for the same reason: a simulation stepping sixty times a second is
+    /// not something a widget that is only counting should be carrying.</para>
+    ///
+    /// <para><b>Not on the music button's ring, on purpose.</b> The scope
+    /// styles and the skin surge are all things the widget does <i>with what it
+    /// hears</i>, and the powder hears nothing — it is a physics sandbox, and
+    /// it would run the same in silence. Putting it on that ring would make the
+    /// music control switch on something with no opinion about music. It lives
+    /// on the body's own menu instead, where the question is what is behind the
+    /// number rather than what the number is listening to.</para>
+    ///
+    /// <para>Only ever one visualiser at a time: see <see cref="SetPowder"/>,
+    /// which takes the other one off first.</para>
+    /// </remarks>
+    private Powder? _powder;
+
+    /// <summary>The powder was on when the save was written, and there was no
+    /// visual tree to put it back into yet.</summary>
+    private bool _wantPowder;
+
+    /// <summary>
     /// Listening, but leaving the number alone — the skin surges on the beat
     /// and nothing else changes.
     /// </summary>
@@ -378,6 +403,10 @@ public partial class MainWindow : Window
         if (_pulseSkin && _milk is null)
         {
             Pour();
+        }
+        else if (_wantPowder && _powder is null)
+        {
+            SetPowder(true);
         }
 
         var fade = new DoubleAnimation(1, 0, TimeSpan.FromSeconds(SplashFade));
@@ -661,6 +690,7 @@ public partial class MainWindow : Window
         Odometer.Foreground = new SolidColorBrush(_palette.Magnitude);
         PrestigeMark.Foreground = new SolidColorBrush(_palette.Chrome);
         ScopeMark.Stroke = new SolidColorBrush(_palette.Chrome);
+        PowderMark.Stroke = new SolidColorBrush(_palette.Chrome);
         SkinMark.Stroke = new SolidColorBrush(_palette.Chrome);
         DifficultyMark.Stroke = new SolidColorBrush(_palette.Chrome);
         NotationMark.Foreground = new SolidColorBrush(_palette.Chrome);
@@ -857,6 +887,7 @@ public partial class MainWindow : Window
         Clock = _clockMode,
         Scope = _scopeMode,
         Surge = _pulseSkin,
+        Powder = _powder is not null,
         Marks = Wave.Mode.ToString(),
         Left = Left,
         Top = Top,
@@ -966,6 +997,12 @@ public partial class MainWindow : Window
         // One ring, one position: the scope and the surge are consecutive
         // stops on it and a file claiming both lands on the earlier one.
         _pulseSkin = save.Surge && !_scopeMode;
+
+        // Only remembered here, not acted on -- the panel it draws into does
+        // not exist yet. Put back with the other visualiser once there is a
+        // tree to build into. A file claiming both lands on the music one,
+        // which is the older setting and so the likelier intent.
+        _wantPowder = save.Powder && !_pulseSkin;
 
         if (Enum.TryParse<Marks>(save.Marks, out var marks) && Enum.IsDefined(marks))
         {
@@ -1398,6 +1435,13 @@ public partial class MainWindow : Window
         _milk?.Stop();
         _milk = null;
 
+        // And the powder, which matters more than asking the browser nicely
+        // did: its thread is inside native code that owns the simulation, and
+        // letting the process tear down around a step in progress is how a
+        // clean exit becomes a crash on the way out. Stop joins it.
+        _powder?.Stop();
+        _powder = null;
+
         base.OnClosing(e);
     }
 
@@ -1604,22 +1648,47 @@ public partial class MainWindow : Window
         SaveInBackground();
     }
 
-    /// <summary>Right-click the body for the visualisation gallery.</summary>
+    /// <summary>Right-click the body for what is behind the number.</summary>
     /// <remarks>
-    /// <para>Gated on the visualiser actually running, and gated by not opening
-    /// at all rather than by opening with the entry greyed out. The menu has
-    /// exactly one thing in it, so a disabled version of it is an empty box
-    /// that says nothing about why — whereas nothing happening while the
-    /// visualiser is off is the same answer with less furniture.</para>
+    /// <para><b>It opens when there is something in it, and not otherwise.</b>
+    /// Neither visualiser is switched on from here — the squiggle and the
+    /// falling grains in the title bar are the two switches — so this is a
+    /// menu about what to do with one that is already running. With neither
+    /// running it has nothing to offer, and an empty slab explains less than
+    /// no slab at all.</para>
     ///
-    /// <para>Ready rather than merely on: the browser takes a moment to come up
-    /// and it has no preset list to show until it has.</para>
+    /// <para>The entries come and go rather than greying out, for the same
+    /// reason: an entry that cannot say what it would show is worse than no
+    /// entry. Ready rather than merely on, for the browser, which takes a
+    /// moment to come up and has no preset list until it has.</para>
     /// </remarks>
     protected override void OnMouseRightButtonUp(MouseButtonEventArgs e)
     {
         base.OnMouseRightButtonUp(e);
 
-        if (_milk is not { Ready: true } || _visMenu is null)
+        if (_visMenu is null)
+        {
+            return;
+        }
+
+        RefreshVisMenu();
+
+        // Nothing on means nothing to say. The menu is what to do with a
+        // visualiser that is running, and both switches live in the title bar,
+        // so with neither running this would be an empty slab that explains
+        // nothing about why. Opening no menu is the same answer with less
+        // furniture -- which is how this menu behaved before the powder had
+        // anything in it.
+        var anything = false;
+        foreach (var row in _visMenu.Items)
+        {
+            if (row is MenuItem { Visibility: Visibility.Visible })
+            {
+                anything = true;
+                break;
+            }
+        }
+        if (!anything)
         {
             return;
         }
@@ -1628,6 +1697,188 @@ public partial class MainWindow : Window
         _visMenu.PlacementTarget = this;
         _visMenu.Placement = System.Windows.Controls.Primitives.PlacementMode.MousePoint;
         _visMenu.IsOpen = true;
+    }
+
+    /// <summary>Bring the body menu up to date with what is actually running.</summary>
+    private void RefreshVisMenu()
+    {
+        if (_visItem is not null)
+        {
+            // Only while the music visualiser is up and has reported its
+            // presets. Off, or still starting, it has no list to offer.
+            _visItem.Visibility = _milk is { Ready: true, Names.Count: > 0 }
+                ? Visibility.Visible
+                : Visibility.Collapsed;
+        }
+
+        if (_powderScenesItem is not null)
+        {
+            _powderScenesItem.Visibility = _powder is { Ready: true, Scenes.Count: > 0 }
+                ? Visibility.Visible
+                : Visibility.Collapsed;
+        }
+
+
+    }
+
+    /// <summary>The scenario gallery, on what the manifest listed.</summary>
+    /// <remarks>
+    /// The same <see cref="Vis"/> window the presets use. It takes a list of
+    /// names, which is all a scenario has to offer here — the author is not in
+    /// that name on purpose, and is in <see cref="Credits"/> instead.
+    /// </remarks>
+    private void OpenPowderScenes()
+    {
+        if (_powder is not { Ready: true } powder || powder.Scenes.Count == 0)
+        {
+            return;
+        }
+
+        var names = new List<string>(powder.Scenes.Count);
+        foreach (var scene in powder.Scenes)
+        {
+            names.Add(scene.Label);
+        }
+
+        var gallery = new Vis(names, powder.Wearing, index => powder.Wear(index))
+        {
+            Owner = this,
+        };
+        gallery.ShowDialog();
+    }
+
+    /// <summary>
+    /// Stand the number back while somebody is using the powder.
+    /// </summary>
+    /// <remarks>
+    /// <para>The Powder Toy's interface puts its element menu down the right
+    /// edge and its tools along the bottom, and the number is a wall across the
+    /// middle of both. Left as it is, control mode is a game you cannot see the
+    /// controls of.</para>
+    ///
+    /// <para>So the number fades rather than leaves. Taking it off screen
+    /// entirely was the other option and it is the wrong one: this is a game
+    /// about a number, the number is still counting, and a player who has
+    /// picked up the brush for a minute should still be able to see it go up.
+    /// Dimmed, it reads as the backdrop it has temporarily become.</para>
+    ///
+    /// <para>Hit testing goes with it, so every click reaches the powder rather
+    /// than landing on a glyph on the way.</para>
+    /// </remarks>
+    private void PowderDress()
+    {
+        var controlling = _powder is { Controlling: true };
+        var ink = controlling ? 0.16 : 1.0;
+
+        DigitsBox.Opacity = ink;
+        MagnitudeBox.Opacity = ink;
+        DigitsBox.IsHitTestVisible = !controlling;
+        MagnitudeBox.IsHitTestVisible = !controlling;
+    }
+
+    /// <summary>The keyboard, while the powder has it.</summary>
+    /// <remarks>
+    /// Preview rather than the bubbling event, because the widget's own
+    /// shortcuts would otherwise get first refusal on keys the interface wants
+    /// — and it wants most of the alphabet. Nothing is forwarded unless the
+    /// powder is actually being controlled, so the widget keeps every key it
+    /// ever had the rest of the time.
+    /// </remarks>
+    protected override void OnPreviewKeyDown(KeyEventArgs e)
+    {
+        if (_powder is { Controlling: true } powder && powder.Typed(e.Key, true))
+        {
+            e.Handled = true;
+            return;
+        }
+        base.OnPreviewKeyDown(e);
+    }
+
+    protected override void OnPreviewKeyUp(KeyEventArgs e)
+    {
+        if (_powder is { Controlling: true } powder && powder.Typed(e.Key, false))
+        {
+            e.Handled = true;
+            return;
+        }
+        base.OnPreviewKeyUp(e);
+    }
+
+    /// <summary>Typed text, for the interface's own search and name boxes.</summary>
+    protected override void OnPreviewTextInput(TextCompositionEventArgs e)
+    {
+        if (_powder is { Controlling: true } powder && powder.Wrote(e.Text))
+        {
+            e.Handled = true;
+            return;
+        }
+        base.OnPreviewTextInput(e);
+    }
+
+    /// <summary>Put the powder on, or take it off.</summary>
+    /// <remarks>
+    /// <para>Takes the music visualiser off first when it goes on. They draw
+    /// into sibling panels that both fill the widget, so running both would
+    /// mean one of them painting over the other for no benefit and two engines
+    /// running for one picture.</para>
+    ///
+    /// <para>The failure worth reporting is the native library being absent —
+    /// a portable build assembled by hand, a depot that did not take the file.
+    /// It is silent and permanent, so whoever asked for the mode gets told
+    /// rather than left looking at an empty stage.</para>
+    /// </remarks>
+    private void SetPowder(bool on)
+    {
+        if (on == (_powder is not null))
+        {
+            return;
+        }
+
+        if (!on)
+        {
+            // Everything the powder is goes away here: the simulation thread
+            // is joined, the native instance freed, the bitmap dropped and the
+            // panel emptied. Nothing is kept warm for a second go.
+            _powder?.Stop();
+            _powder = null;
+            PowderBox.Visibility = Visibility.Collapsed;
+            PowderDress();
+            ApplyMode();
+            SaveInBackground();
+            return;
+        }
+
+        // One visualiser at a time, and this is the whole of that rule.
+        if (_milk is not null)
+        {
+            SetPulseSkin(false);
+        }
+
+        var powder = new Powder();
+        PowderBox.Visibility = Visibility.Visible;
+
+        if (!powder.Start(PowderBox))
+        {
+            var bad = powder.Trouble;
+            powder.Stop();
+            PowderBox.Visibility = Visibility.Collapsed;
+
+            MessageBox.Show(
+                this,
+                $"The powder simulation could not be started."
+                    + $"{Environment.NewLine}{Environment.NewLine}{bad}",
+                "ngu",
+                MessageBoxButton.OK,
+                MessageBoxImage.Information);
+            ApplyMode();
+            return;
+        }
+
+        powder.Changed += (_, _) => Dispatcher.Invoke(PowderDress);
+        _powder = powder;
+        PowderDress();
+        ApplyMode();
+        SaveInBackground();
     }
 
     /// <summary>The visualisation gallery, on what the page reported.</summary>
@@ -1835,6 +2086,7 @@ public partial class MainWindow : Window
         // Off is off. While listening this is overwritten every frame by
         // Hear, which knows whether anything is actually arriving.
         ScopeMark.Opacity = Listening ? 0.62 : 0.5;
+        PowderMark.Opacity = _powder is not null ? 0.85 : 0.5;
 
     }
 
@@ -2286,6 +2538,22 @@ public partial class MainWindow : Window
     }
 
     /// <summary>
+    /// The powder button: the simulation behind the number, on or off.
+    /// </summary>
+    /// <remarks>
+    /// A switch and not a ring, like the squiggle beside it. Which scenario is
+    /// playing is a different question from whether anything is, and it is
+    /// asked in the body's right-click menu where there is room to answer it.
+    /// </remarks>
+    private void OnPowderToggle(object sender, MouseButtonEventArgs e)
+    {
+        // Handled, like the squiggle and the clock: the press must not bubble
+        // to OnDrag, where its release would read as a body click.
+        e.Handled = true;
+        SetPowder(_powder is null);
+    }
+
+    /// <summary>
     /// The squiggle advances: off, then each style in turn, then off again.
     /// </summary>
     /// <remarks>
@@ -2351,6 +2619,13 @@ public partial class MainWindow : Window
 
         if (on)
         {
+            // One visualiser at a time, and this is the other half of that
+            // rule — SetPowder does the same in reverse. Whichever is asked
+            // for wins, and the one it displaces is not hidden but destroyed:
+            // the simulation thread joins, the native instance is freed, the
+            // bitmap goes. Two engines running to show one picture is two
+            // engines too many.
+            SetPowder(false);
             Pour();
         }
         else
@@ -2628,12 +2903,47 @@ public partial class MainWindow : Window
         };
         _visItem.Click += (_, _) => OpenVis();
 
+        // No entry for switching the powder on or off. The falling-grains
+        // icon in the title bar is that switch, exactly as the squiggle beside
+        // it is the music visualiser's, and this menu is what to do with what
+        // the switch turned on -- which is why it has nothing to say until
+        // something is on. Same shape as Change vis, one row along.
+
+        _powderScenesItem = new MenuItem
+        {
+            Style = (Style)Resources["Row"],
+            Header = "Change scenario…",
+        };
+        _powderScenesItem.Click += (_, _) => OpenPowderScenes();
+
+        // Handing the brush over is built and is not wired up. Everything it
+        // needs is in place -- Powder.Control stands the real interface up, the
+        // library carries it, the input path is written -- but left clicks were
+        // not being let go of cleanly on the way back out, and a mode you can
+        // enter and not fully leave is not a mode to ship.
+        //
+        // Putting it back is a field, these two lines, one Items.Add below, and
+        // the block in RefreshVisMenu that sets its wording:
+        //
+        //   private MenuItem? _powderControlItem;
+        //
+        //   _powderControlItem = new MenuItem { Style = (Style)Resources["Row"] };
+        //   _powderControlItem.Click += (_, _) => _powder?.Control(_powder is { Controlling: false });
+        //   _visMenu.Items.Add(_powderControlItem);
+        //
+        //   _powderControlItem.Visibility = _powder is { Ready: true }
+        //       ? Visibility.Visible : Visibility.Collapsed;
+        //   _powderControlItem.Header = _powder is { Controlling: true }
+        //       ? "Stop controlling the powder" : "Control the powder";
+
         _visMenu = new ContextMenu { Style = (Style)Resources["Slab"] };
         _visMenu.Items.Add(_visItem);
+        _visMenu.Items.Add(_powderScenesItem);
 
         // Everything that depends on the current settings is brought up to
         // date when a menu opens, rather than kept fresh from the tick — the
         // menus are the only things that read it.
+        _visMenu.Opened += (_, _) => RefreshVisMenu();
         _difficultyMenu.Opened += (_, _) => RefreshMenu();
         _notationMenu.Opened += (_, _) => RefreshMenu();
         _glassMenu.Opened += (_, _) => RefreshMenu();
@@ -2646,9 +2956,10 @@ public partial class MainWindow : Window
     private ContextMenu? _notationMenu;
     private ContextMenu? _glassMenu;
 
-    /// <summary>The body's right-click menu, and its one entry.</summary>
+    /// <summary>The body's right-click menu: what is behind the number, and who made it.</summary>
     private ContextMenu? _visMenu;
     private MenuItem? _visItem;
+    private MenuItem? _powderScenesItem;
 
     /// <summary>The star's popup, and the entries in it.</summary>
     private ContextMenu? _starMenu;
