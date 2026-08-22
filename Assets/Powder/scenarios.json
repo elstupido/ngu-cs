@@ -5,6 +5,20 @@
   "perpetuity": "Every entry was run 1800 frames headlessly and kept only if it was still populated and still moving at the end. motionAtEnd is mean per-channel pixel change between consecutive frames; 0 is a still picture.",
   "scenarios": [
     {
+      "file": "2144605.cps",
+      "id": 2144605,
+      "title": "Rainbow Fountain",
+      "author": "Matera_the_Mad",
+      "url": "https://powdertoy.co.uk/Browse/View.html?ID=2144605",
+      "contributors": 1,
+      "measured": {
+        "stepsPerSec": 1595.7,
+        "framesRun": 1800,
+        "partsAtEnd": 2096,
+        "motionAtEnd": 1.464
+      }
+    },
+    {
       "file": "2357242.cps",
       "id": 2357242,
       "title": "warping aurora",
@@ -58,20 +72,6 @@
         "framesRun": 1800,
         "partsAtEnd": 46973,
         "motionAtEnd": 1.805
-      }
-    },
-    {
-      "file": "2144605.cps",
-      "id": 2144605,
-      "title": "Rainbow Fountain",
-      "author": "Matera_the_Mad",
-      "url": "https://powdertoy.co.uk/Browse/View.html?ID=2144605",
-      "contributors": 1,
-      "measured": {
-        "stepsPerSec": 1595.7,
-        "framesRun": 1800,
-        "partsAtEnd": 2096,
-        "motionAtEnd": 1.464
       }
     },
     {

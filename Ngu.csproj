@@ -26,6 +26,13 @@
     <Company>elstupido</Company>
     <Copyright>GPL-3.0-or-later</Copyright>
     <Version>0.1.0</Version>
+
+    <!-- MSBuild copies a reference's "related files" out beside the build, and
+         .xml sits in that list by default, so the WebView2 package's 784 KB of
+         IntelliSense documentation rode into the portable folder and the Steam
+         depot alike. Nobody reads API docs out of a game directory. This is the
+         stock list with .xml taken out and nothing else touched. -->
+    <AllowedReferenceRelatedFileExtensions>.pdb;.pri;.dll.config;.exe.config</AllowedReferenceRelatedFileExtensions>
   </PropertyGroup>
 
   <ItemGroup>
@@ -86,6 +93,17 @@
       and travels with them everywhere.
     -->
     <Content Include="Assets\Powder\**" CopyToOutputDirectory="PreserveNewest" />
+
+    <!--
+      The licence itself, beside the game rather than only in the repository.
+      ngu links The Powder Toy, and GPL-3 §4 asks that a copy of the licence
+      be given to every recipient along with the program — a file in a source
+      tree the player never opens does not do that. Renamed on the way out
+      because Windows double-clicks .txt into Notepad, where an extensionless
+      LICENSE gets the "how do you want to open this file" dialog instead.
+      The other three shipping obligations are in native\powder\README.md.
+    -->
+    <Content Include="LICENSE" Link="LICENSE.txt" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

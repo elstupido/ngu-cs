@@ -21,6 +21,12 @@
 	// every patch, since the PDB changes whenever the assembly does.
 	"FileExclusion"	"*.pdb"
 
+	// API documentation for the WebView2 assemblies. Ngu.csproj already tells
+	// MSBuild not to copy it -- see AllowedReferenceRelatedFileExtensions --
+	// so this is the second line of defence, the same way steam_appid.txt is
+	// both deleted by ship.ps1 and excluded below.
+	"FileExclusion"	"*.xml"
+
 	// Needed during development so the game can init Steam when launched
 	// directly, and must never ship: launched by Steam the AppID comes from the
 	// client environment, and a stale file here would override it.

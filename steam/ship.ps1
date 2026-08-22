@@ -1,11 +1,11 @@
 # Build the Steam depot content into steam\content.
 #
 # Deliberately NOT single-file, which is the opposite of the portable build in
-# publish\. SteamPipe patches per ~1MiB chunk, so bundling the runtime into one
-# 121MB executable makes a one-line code change shift bytes downstream and
-# invalidate chunks far past the actual edit. Left as separate files the runtime
-# DLLs are byte-identical between builds forever and a code-only patch is a few
-# hundred KB for the player. See STEAM-BUILD.md.
+# publish-portable\. SteamPipe patches per ~1MiB chunk, so bundling the runtime
+# into one 146MB executable makes a one-line code change shift bytes downstream
+# and invalidate chunks far past the actual edit. Left as separate files the
+# runtime DLLs are byte-identical between builds forever and a code-only patch
+# is a few hundred KB for the player. See STEAM-BUILD.md.
 #
 #   powershell -ExecutionPolicy Bypass -File steam\ship.ps1
 
@@ -72,5 +72,6 @@ Write-Host ("  digit art      {0,5} files  {1,5:N0} MB" -f $art.Count, (($art | 
 Write-Host ("  TOTAL          {0,5} files  {1,5:N0} MB" -f $all.Count, (($all | Measure-Object Length -Sum).Sum / 1MB))
 Write-Host ("  steam_api64.dll present: {0}" -f (Test-Path (Join-Path $content "steam_api64.dll")))
 Write-Host ("  pdb files (should be 0): {0}" -f @(Get-ChildItem $content -Recurse -Filter *.pdb).Count)
+Write-Host ("  xml docs  (should be 0): {0}" -f @(Get-ChildItem $content -Recurse -Filter *.xml).Count)
 Write-Host ""
 Write-Host "next: steamcmd +login <account> +run_app_build <abs path>\steam\scripts\app_build_480.vdf +quit"
