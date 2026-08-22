@@ -1707,15 +1707,6 @@ public partial class MainWindow : Window
                 : Visibility.Collapsed;
         }
 
-        if (_powderControlItem is not null)
-        {
-            _powderControlItem.Visibility = _powder is { Ready: true }
-                ? Visibility.Visible
-                : Visibility.Collapsed;
-            _powderControlItem.Header = _powder is { Controlling: true }
-                ? "Stop controlling the powder"
-                : "Control the powder";
-        }
 
     }
 
@@ -2848,11 +2839,21 @@ public partial class MainWindow : Window
         // needs is in place -- Powder.Control stands the real interface up, the
         // library carries it, the input path is written -- but left clicks were
         // not being let go of cleanly on the way back out, and a mode you can
-        // enter and not fully leave is not a mode to ship. Putting the entry
-        // back is this comment and the two lines under it.
+        // enter and not fully leave is not a mode to ship.
+        //
+        // Putting it back is a field, these two lines, one Items.Add below, and
+        // the block in RefreshVisMenu that sets its wording:
+        //
+        //   private MenuItem? _powderControlItem;
         //
         //   _powderControlItem = new MenuItem { Style = (Style)Resources["Row"] };
         //   _powderControlItem.Click += (_, _) => _powder?.Control(_powder is { Controlling: false });
+        //   _visMenu.Items.Add(_powderControlItem);
+        //
+        //   _powderControlItem.Visibility = _powder is { Ready: true }
+        //       ? Visibility.Visible : Visibility.Collapsed;
+        //   _powderControlItem.Header = _powder is { Controlling: true }
+        //       ? "Stop controlling the powder" : "Control the powder";
 
         _visMenu = new ContextMenu { Style = (Style)Resources["Slab"] };
         _visMenu.Items.Add(_visItem);
@@ -2878,8 +2879,6 @@ public partial class MainWindow : Window
     private ContextMenu? _visMenu;
     private MenuItem? _visItem;
     private MenuItem? _powderScenesItem;
-    /// <summary>Null while handing the brush over is unwired. See BuildMenus.</summary>
-    private MenuItem? _powderControlItem;
 
     /// <summary>The star's popup, and the entries in it.</summary>
     private ContextMenu? _starMenu;
