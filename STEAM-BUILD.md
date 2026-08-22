@@ -13,16 +13,21 @@ there is no .NET runtime to install either. The artifact is a **folder** plus tw
 
 ## Two builds, on purpose
 
-| | `publish\` | `steam\content\` |
+| | `publish-portable\` | `steam\content\` |
 |---|---|---|
 | Made by | `dotnet publish -p:PublishSingleFile=true` | `steam\ship.ps1` |
-| Shape | one 121 MB exe + 6 DLLs | ~237 files, 127 MB |
+| Shape | one 146 MB exe + 6 DLLs | 1,405 files, 265 MB |
 | For | handing someone a folder | the Steam depot |
 | Steamworks DLL | absent | present |
 
 Single-file is right for a zip you send a friend: one obvious thing to
 double-click. Separate files is right for a store that patches, though **by less
 than you might assume** — see below.
+
+Single-file is not quite one file. The WPF natives and `WebView2Loader.dll`
+cannot be bundled into the host, so six DLLs sit beside the exe — and the loader
+arrives twice, once there where it is actually found and once under
+`runtimes\win-x64\native\`, which is 164 KB of harmless duplicate.
 
 ## Patch sizes, measured
 
@@ -35,16 +40,21 @@ diffing them in those same chunks:
 | Edit that keeps the assembly the same size | 3.0 MB | ~1 MB |
 | Edit that changes the assembly's size | 5.0 MB | 2.0 MB |
 
-Separate files wins, but by **2–3 MB, not by 120**. The intuition that a
+Measured when the single file was 121 MB. It is 146 MB now and these two rows
+have not been re-run, though the mechanism below is indifferent to the total.
+
+Separate files wins, but by **2–3 MB, not by 145**. The intuition that a
 single-file bundle forces a near-total re-download is wrong: .NET aligns the
 assemblies it embeds, so a small size change is absorbed by existing padding
 rather than shifting everything after it, and Steam's chunks are content-addressed
 so unchanged data is a cache hit wherever it lands.
 
-Worth keeping in proportion: the art is **485 MB** and rebuilding one skin
-re-uploads about **32 MB**. Next to that, a couple of megabytes of app is noise.
-Separate files is kept because it is free and slightly better, not because it
-rescues anything.
+That proportion has since flipped. When the digits were PNG frames the art was
+**485 MB** and rebuilding one skin re-uploaded about **32 MB**, next to which a
+couple of megabytes of app was noise. Stored as mp4 the whole set is **98 MB**
+across 49 skins and rebuilding one re-uploads about **2 MB** — the same order as
+the single-file penalty. Separate files is still kept, but now only because it
+is free and slightly better, not because anything dwarfs it.
 
 ## Build it
 
@@ -55,6 +65,15 @@ powershell -ExecutionPolicy Bypass -File steam\ship.ps1
 Publishes to `steam\content\`, copies in `steam_api64.dll`, strips PDBs, and
 **refuses to finish if the Steamworks DLL is missing** rather than quietly
 producing a depot where achievements and the overlay are silently dead.
+
+The portable build has no script of its own. It is one command:
+
+```
+dotnet publish -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:DebugType=none -o publish-portable
+```
+
+Zip the *contents* of `publish-portable\` rather than the folder itself, so
+`ngu.exe` lands at the root of the archive.
 
 ### steam_api64.dll
 

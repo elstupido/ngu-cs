@@ -1,11 +1,11 @@
 # Build the Steam depot content into steam\content.
 #
 # Deliberately NOT single-file, which is the opposite of the portable build in
-# publish\. SteamPipe patches per ~1MiB chunk, so bundling the runtime into one
-# 121MB executable makes a one-line code change shift bytes downstream and
-# invalidate chunks far past the actual edit. Left as separate files the runtime
-# DLLs are byte-identical between builds forever and a code-only patch is a few
-# hundred KB for the player. See STEAM-BUILD.md.
+# publish-portable\. SteamPipe patches per ~1MiB chunk, so bundling the runtime
+# into one 146MB executable makes a one-line code change shift bytes downstream
+# and invalidate chunks far past the actual edit. Left as separate files the
+# runtime DLLs are byte-identical between builds forever and a code-only patch
+# is a few hundred KB for the player. See STEAM-BUILD.md.
 #
 #   powershell -ExecutionPolicy Bypass -File steam\ship.ps1
 
