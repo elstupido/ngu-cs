@@ -10,7 +10,7 @@ using System.Windows.Media.Imaging;
 namespace Ngu;
 
 /// <summary>
-/// The Powder Toy, behind the number — and in front of it, when asked.
+/// The Powder Toy, behind the number.
 /// </summary>
 /// <remarks>
 /// <para><b>Why the real thing.</b> A falling-sand simulation is easy to write
@@ -20,13 +20,20 @@ namespace Ngu;
 /// worth reimplementing, and it is GPL-3, and so is this game. Linking it is
 /// what that licence is for.</para>
 ///
-/// <para><b>Two modes, one library.</b> As wallpaper it runs upstream's
-/// simulation and renderer with no interface at all — there is no menu bar to
-/// hide because none was built. Asked to hand over control, it stands up
-/// upstream's own <c>ui::Engine</c> and <c>GameController</c>, still with no
-/// SDL, and what appears is the genuine Powder Toy: the element menu, the
-/// tools, the brush, every one of two hundred elements. Not a WPF impression
-/// of them. See <c>native/powder/README.md</c>.</para>
+/// <para><b>Two modes, one library — and only one of them is wired up.</b> As
+/// wallpaper it runs upstream's simulation and renderer with no interface at
+/// all: there is no menu bar to hide because none was built. That is the mode
+/// that ships.</para>
+///
+/// <para>The other is <see cref="Control"/>, which stands up upstream's own
+/// <c>ui::Engine</c> and <c>GameController</c> — still with no SDL — and puts
+/// the genuine Powder Toy on screen, element menu and tools and all two hundred
+/// elements, not a WPF impression of them. It works, and nothing calls it:
+/// leaving the mode did not reliably let go of the mouse, and a mode you can
+/// enter and not cleanly leave is not one to ship. It is kept whole rather than
+/// deleted because the hard part is done and the fault is small. See
+/// <c>native/powder/README.md</c>, and the note in <c>BuildMenus</c> for the
+/// two lines that put it back.</para>
 ///
 /// <para><b>The simulation runs on its own thread</b> in both modes. A heavy
 /// scenario costs upwards of ten milliseconds a frame, which is most of a frame
@@ -230,11 +237,33 @@ internal sealed class Powder : IDisposable
             // the title bar icons keep working without anybody special-casing
             // them. It is only hit-testable while being controlled, so as
             // wallpaper none of this is reachable at all.
-            _image.MouseMove += (_, e) => Moved(e.GetPosition(_image));
+            // Every one of these begins by checking the mode rather than
+            // trusting hit testing to have been turned off. Hit testing is a
+            // hint that can be outlived — by a capture, by an event already in
+            // flight — and the cost of asking is a boolean.
+            _image.MouseMove += (_, e) =>
+            {
+                if (!_controlling)
+                {
+                    Loose();
+                    return;
+                }
+                Moved(e.GetPosition(_image));
+            };
             _image.MouseDown += (_, e) =>
             {
+                if (!_controlling)
+                {
+                    Loose();
+                    return;
+                }
                 if (Pressed(e.GetPosition(_image), e.ChangedButton))
                 {
+                    // Captured so that a stroke started on the picture finishes
+                    // on it even if the mouse leaves — which is most strokes,
+                    // because the picture is the whole widget. Released the
+                    // moment the button comes up, and again if the mode ends
+                    // while it is still down.
                     _image.CaptureMouse();
                     e.Handled = true;
                 }
@@ -312,12 +341,38 @@ internal sealed class Powder : IDisposable
             _image.Source = _canvas;
             _image.IsHitTestVisible = _controlling;
 
+            // Capture outlives hit testing. An element that holds the mouse
+            // keeps receiving it however untouchable it has been made, so
+            // handing the powder back while a stroke was in progress would
+            // leave the picture quietly eating every click after it — the
+            // widget would stop dragging and nothing would say why.
+            if (!_controlling && _image.IsMouseCaptured)
+            {
+                _image.ReleaseMouseCapture();
+            }
+
             // Covering as wallpaper, fitting while being used. Cropping the
             // wallpaper is right — it should fill the widget and never
             // distort — and cropping the interface is not, because the element
             // menu lives down the right-hand edge and the tool bar along the
             // bottom, and either could be the part that goes missing.
             _image.Stretch = _controlling ? Stretch.Uniform : Stretch.UniformToFill;
+        }
+    }
+
+    /// <summary>Let go of the mouse, if we are somehow still holding it.</summary>
+    /// <remarks>
+    /// A captured element goes on receiving the mouse however untouchable it
+    /// has been made, so a stroke still in progress when the powder is handed
+    /// back would leave the picture eating every click after it — the widget
+    /// would stop dragging and nothing on screen would say why. Cheap to ask,
+    /// so it is asked from every path that could be the one holding it.
+    /// </remarks>
+    private void Loose()
+    {
+        if (_image is { IsMouseCaptured: true })
+        {
+            _image.ReleaseMouseCapture();
         }
     }
 
@@ -339,6 +394,10 @@ internal sealed class Powder : IDisposable
 
         if (_image is not null)
         {
+            if (_image.IsMouseCaptured)
+            {
+                _image.ReleaseMouseCapture();
+            }
             _host?.Children.Remove(_image);
             _image = null;
         }

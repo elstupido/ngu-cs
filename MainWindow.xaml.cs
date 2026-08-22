@@ -1701,6 +1701,7 @@ public partial class MainWindow : Window
                 ? "Stop controlling the powder"
                 : "Control the powder";
         }
+
     }
 
     /// <summary>The scenario gallery, on what the manifest listed.</summary>
@@ -2829,22 +2830,25 @@ public partial class MainWindow : Window
         };
         _powderScenesItem.Click += (_, _) => OpenPowderScenes();
 
-        // Hand the brush over, and take it back. This entry is the only way
-        // out of control mode, which is why a plain right-click is never
-        // forwarded to the powder however it is being used: the door has to
-        // still be there whatever tool is selected.
-        _powderControlItem = new MenuItem { Style = (Style)Resources["Row"] };
-        _powderControlItem.Click += (_, _) => _powder?.Control(_powder is { Controlling: false });
+        // Handing the brush over is built and is not wired up. Everything it
+        // needs is in place -- Powder.Control stands the real interface up, the
+        // library carries it, the input path is written -- but left clicks were
+        // not being let go of cleanly on the way back out, and a mode you can
+        // enter and not fully leave is not a mode to ship. Putting the entry
+        // back is this comment and the two lines under it.
+        //
+        //   _powderControlItem = new MenuItem { Style = (Style)Resources["Row"] };
+        //   _powderControlItem.Click += (_, _) => _powder?.Control(_powder is { Controlling: false });
 
         _visMenu = new ContextMenu { Style = (Style)Resources["Slab"] };
         _visMenu.Items.Add(_visItem);
         _visMenu.Items.Add(_powderItem);
-        _visMenu.Items.Add(_powderControlItem);
         _visMenu.Items.Add(_powderScenesItem);
 
         // Everything that depends on the current settings is brought up to
         // date when a menu opens, rather than kept fresh from the tick — the
         // menus are the only things that read it.
+        _visMenu.Opened += (_, _) => RefreshVisMenu();
         _difficultyMenu.Opened += (_, _) => RefreshMenu();
         _notationMenu.Opened += (_, _) => RefreshMenu();
         _glassMenu.Opened += (_, _) => RefreshMenu();
@@ -2862,6 +2866,7 @@ public partial class MainWindow : Window
     private MenuItem? _visItem;
     private MenuItem? _powderItem;
     private MenuItem? _powderScenesItem;
+    /// <summary>Null while handing the brush over is unwired. See BuildMenus.</summary>
     private MenuItem? _powderControlItem;
 
     /// <summary>The star's popup, and the entries in it.</summary>

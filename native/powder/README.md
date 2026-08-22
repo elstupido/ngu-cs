@@ -10,6 +10,12 @@ It has two modes. As **wallpaper** it runs the simulation and renderer alone —
 becomes the genuine Powder Toy at 629×424: the element menu, the tools, the
 brush, all two hundred elements. Not an impression of them.
 
+> **Control mode is built but not wired up in the game.** Leaving it did not
+> reliably let go of the mouse, so the menu entry that reached it is commented
+> out in `MainWindow.BuildMenus` pending a fix. Everything below describes the
+> library as built, control mode included — the library still carries it, and
+> `Powder.Control` still drives it. Only the way in is missing.
+
 This directory holds everything needed to reproduce that DLL, and everything
 required to comply with the licence it is distributed under. Read
 [Attribution and licensing](#attribution-and-licensing) before shipping a
