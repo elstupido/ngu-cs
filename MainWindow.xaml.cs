@@ -1639,18 +1639,17 @@ public partial class MainWindow : Window
 
     /// <summary>Right-click the body for what is behind the number.</summary>
     /// <remarks>
-    /// <para><b>It always opens now.</b> It used to be gated on the music
-    /// visualiser already running, on the reasoning that a menu with one entry
-    /// in it is better absent than disabled — but the powder has to be
-    /// switchable from somewhere, and a mode you can only reach once it is
-    /// already on cannot be turned on at all. So the menu is the door to both
-    /// visualisers rather than a gallery for one, and what is in it depends on
-    /// what is running.</para>
+    /// <para><b>It opens when there is something in it, and not otherwise.</b>
+    /// Neither visualiser is switched on from here — the squiggle and the
+    /// falling grains in the title bar are the two switches — so this is a
+    /// menu about what to do with one that is already running. With neither
+    /// running it has nothing to offer, and an empty slab explains less than
+    /// no slab at all.</para>
     ///
-    /// <para>The gallery entries still come and go rather than greying out: an
-    /// entry that cannot say what it would show is worse than no entry. Ready
-    /// rather than merely on, for the browser, which takes a moment to come up
-    /// and has no preset list until it has.</para>
+    /// <para>The entries come and go rather than greying out, for the same
+    /// reason: an entry that cannot say what it would show is worse than no
+    /// entry. Ready rather than merely on, for the browser, which takes a
+    /// moment to come up and has no preset list until it has.</para>
     /// </remarks>
     protected override void OnMouseRightButtonUp(MouseButtonEventArgs e)
     {
@@ -1661,8 +1660,29 @@ public partial class MainWindow : Window
             return;
         }
 
-        e.Handled = true;
         RefreshVisMenu();
+
+        // Nothing on means nothing to say. The menu is what to do with a
+        // visualiser that is running, and both switches live in the title bar,
+        // so with neither running this would be an empty slab that explains
+        // nothing about why. Opening no menu is the same answer with less
+        // furniture -- which is how this menu behaved before the powder had
+        // anything in it.
+        var anything = false;
+        foreach (var row in _visMenu.Items)
+        {
+            if (row is MenuItem { Visibility: Visibility.Visible })
+            {
+                anything = true;
+                break;
+            }
+        }
+        if (!anything)
+        {
+            return;
+        }
+
+        e.Handled = true;
         _visMenu.PlacementTarget = this;
         _visMenu.Placement = System.Windows.Controls.Primitives.PlacementMode.MousePoint;
         _visMenu.IsOpen = true;
@@ -1678,11 +1698,6 @@ public partial class MainWindow : Window
             _visItem.Visibility = _milk is { Ready: true, Names.Count: > 0 }
                 ? Visibility.Visible
                 : Visibility.Collapsed;
-        }
-
-        if (_powderItem is not null)
-        {
-            _powderItem.Header = _powder is null ? "Powder Toy" : "Turn off the powder";
         }
 
         if (_powderScenesItem is not null)
@@ -2816,12 +2831,11 @@ public partial class MainWindow : Window
         _visItem = new MenuItem { Style = (Style)Resources["Row"], Header = "Change vis…" };
         _visItem.Click += (_, _) => OpenVis();
 
-        // The powder, which is the other thing that can be behind the number.
-        // Its own entries rather than a stop on the music button's ring: it
-        // does not listen to anything, so the control that decides what the
-        // widget hears has no business switching it on. See _powder.
-        _powderItem = new MenuItem { Style = (Style)Resources["Row"] };
-        _powderItem.Click += (_, _) => SetPowder(_powder is null);
+        // No entry for switching the powder on or off. The falling-grains
+        // icon in the title bar is that switch, exactly as the squiggle beside
+        // it is the music visualiser's, and this menu is what to do with what
+        // the switch turned on -- which is why it has nothing to say until
+        // something is on. Same shape as Change vis, one row along.
 
         _powderScenesItem = new MenuItem
         {
@@ -2842,7 +2856,6 @@ public partial class MainWindow : Window
 
         _visMenu = new ContextMenu { Style = (Style)Resources["Slab"] };
         _visMenu.Items.Add(_visItem);
-        _visMenu.Items.Add(_powderItem);
         _visMenu.Items.Add(_powderScenesItem);
 
         // Everything that depends on the current settings is brought up to
@@ -2864,7 +2877,6 @@ public partial class MainWindow : Window
     /// <summary>The body's right-click menu: what is behind the number, and who made it.</summary>
     private ContextMenu? _visMenu;
     private MenuItem? _visItem;
-    private MenuItem? _powderItem;
     private MenuItem? _powderScenesItem;
     /// <summary>Null while handing the brush over is unwired. See BuildMenus.</summary>
     private MenuItem? _powderControlItem;
