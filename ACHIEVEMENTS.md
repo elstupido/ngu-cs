@@ -110,8 +110,8 @@ this thing is worth leaving open.
 
 | # | Id / Steam API name | Condition | Steam progress stat |
 |---|---|---|---|
-| 1 | `ACH_TEN_THOUSAND` | `HighestDecades >= 4` | `highest_decade` ≥ 4 |
-| 2 | `ACH_CLICKED` | first toast click, ever | — |
+| 1 | `ACH_HUNDRED` | `HighestDecades >= 2` | `highest_decade` ≥ 2 |
+| 2 | `ACH_UNLOCKED` | `HighestDecades >= 2`, a beat behind #1 | `highest_decade` ≥ 2 |
 | 3 | `ACH_MILLION` | `HighestDecades >= 6` | `highest_decade` ≥ 6 |
 | 4 | `ACH_PRESTIGE_1` | `Prestiges >= 1` | `total_prestiges` ≥ 1 |
 | 5 | `ACH_DECILLION` | `HighestDecades >= 33` | `highest_decade` ≥ 33 |
@@ -127,11 +127,16 @@ One id serves as both the save key and the Steam API name, so there is no
 mapping table to keep in step. Steam API names are immutable in practice
 (§2.1) — these are the names forever.
 
-**Two are granted manually rather than by a progress stat.** `ACH_CLICKED` has
-no numeric state behind it. `ACH_SKINS_ALL` is measured against a roster that
-grows most weeks, so a fixed Steam threshold would quietly stop meaning "all";
-the predicate reads `Palette.All.Count` live instead. Both still reach Steam
-through the ordinary reconcile pass, they simply get no progress bar.
+**One is granted manually rather than by a progress stat.** `ACH_SKINS_ALL` is
+measured against a roster that grows most weeks, so a fixed Steam threshold
+would quietly stop meaning "all"; the predicate reads `Palette.All.Count` live
+instead. It still reaches Steam through the ordinary reconcile pass, it simply
+gets no progress bar.
+
+`ACH_UNLOCKED` shares `ACH_HUNDRED`'s threshold rather than having one of its
+own. Both are met in the same reconcile pass, and because `All` is in order and
+the walk is in order, the second arrives a beat behind the first — which is
+the joke.
 
 Everything else names a progress stat purely for the free Community progress
 bar. The game never reads those back — it evaluates its own predicates and
@@ -229,31 +234,49 @@ in index order, so five arrivals read as five beats rather than one mess.
   same as the number does at every rollover. Happens once, ever. Author a
   bespoke clip only if it turns out to be conspicuous.
 
-## Pitched — Jay Groovy, 2026-08-20
+## The voices — Jay Groovy's pitch, taken 2026-08-22
 
-Not built, not decided. Recorded because the second half of it is a structural
-idea rather than a list of jokes.
+The descriptions have an author, and then a second one who came first. Pitched
+by Jay Groovy; built into `Achievements.cs`, where `Description` carries the
+rules a new entry has to follow.
 
-**Names, loose:** "Letters are the new numbers" · "Biggest number is best
-number" · "Ahead of the curve" · "Growth spurt" · "Bigger, badder, bladder
-break" · "Ok, seriously, you win. Please prestige" · "Counting with style" ·
-"Up up and away" · "World traveler" (change the date range) · "Skinwalker"
-(unlock 5 skins).
+**Jacob** writes forty-three. Lower case, warm, reacts to the number instead of
+explaining it. He signs `-J` only when he is talking about himself.
 
-**The intern.** The descriptions get an author. He signs them `-J`:
+**Caleb** wrote seven, before Jacob, and is the reason the erudite register
+exists at all: he knows the mathematics and resents being asked to make it
+cute, so his facts land as rebukes. Capitalised, clipped, never signed. Jacob
+notices him at *Ahead of the Curve* — Groovy's freebie line, verbatim.
 
-> "Hi im Jacob. I'm just intern but they let me do the achievements -J"
-> "Man, I've written a lot of these -J"
-> "Weird that there are achievements here I didn't write -J"
-> "Ok, here's a freebie achievement. so get this, the logs say there was
-> another intern before me named Caleb -J"
+Groovy's four intern lines are quoted, not paraphrased, and land at 1, 30, 37
+and 41. His names all shipped except *Bigger, badder, bladder break* and
+*World traveler*, which both need a clock the game does not keep.
 
-This is a story told through the one surface nobody expects to carry one, and
-it arrives in the order the player earns things — which is a pacing tool no
-other part of this game has. It also cuts directly against the register the
-twelve are written in (dry, specific, never congratulatory), so it is a real
-decision and not a garnish: either the descriptions are the game's voice or
-they are Jacob's, and a sentence cannot be both.
+### What this decided
 
-Worth noting the shape it wants: Jacob only works if the count is long enough
-for him to *change* across it. Twelve is probably too few to hold an arc.
+The register the twelve were written in — *dry, specific, never
+congratulatory* — is void. It was the right call to treat this as an
+either/or rather than a garnish: a sentence is one voice or the other, and a
+fact in Jacob's mouth is Caleb bleeding through.
+
+The long Latin rungs settled themselves. Trigintillion through Nonagintillion
+are eight entries that say nothing but *another three zeroes*, and they were
+the weakest stretch of the fifty. Under Jacob they are the strongest, because
+they are the only run long enough to feel like labour — so he stops
+describing the number and starts describing the job.
+
+Fifty turned out to be enough to hold an arc. Twelve would not have been.
+
+### Redacted, not hidden
+
+Eleven descriptions are `Redacted`: the name and the picture stay on the board,
+the sentence does not until it is earned. Everything of Caleb's, and Jacob's
+four beats about the job.
+
+This is deliberately weaker than `Hidden`, which keeps a name back too. The
+list is the roadmap and the roadmap is carried by *names* — hiding
+*Googol* costs a rung the player was aiming at, while withholding the sentence
+under it costs nothing and is the only reason to come back and read it. It
+also fixes the surface this story is weakest on: the Steam overlay shows every
+description at once, in its own order, earned or not, so an unredacted beat is
+a beat already spent.

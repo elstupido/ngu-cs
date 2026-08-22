@@ -258,6 +258,12 @@ public partial class MainWindow : Window
         {
             SaveInBackground();
         }
+
+        // What the eager watch below starts from: the opening pair are settled
+        // for this save already, so it only has to care about the next decade.
+        _eager = Achievement.AnyEager(_progress.IsEarned);
+        _watched = HighWater();
+
         RaiseSplash();
         ApplyMode();
         BuildMenu();
@@ -776,6 +782,26 @@ public partial class MainWindow : Window
 
         Steam.Pump();
 
+        // The opening pair do not wait on the stats tick. See Achievement.Eager
+        // for why that tick is the wrong clock for them; this runs only while
+        // one of them is outstanding, and only where the number gained a decade,
+        // which is the only tick a predicate on decades can turn true on.
+        if (_eager)
+        {
+            var decades = HighWater();
+            if (decades != _watched)
+            {
+                _watched = decades;
+                if (Reconcile() > 0)
+                {
+                    MarkPrestige();
+                    SaveInBackground();
+                }
+
+                _eager = Achievement.AnyEager(_progress.IsEarned);
+            }
+        }
+
         _sinceStats += dt;
         if (_sinceStats >= StatsEvery)
         {
@@ -1194,17 +1220,15 @@ public partial class MainWindow : Window
     /// </summary>
     /// <remarks>
     /// HighWater rather than the stored field, so a magnitude crossed since the
-    /// last save already counts. <c>Clicked</c> is false until there is a toast
-    /// to click - the one achievement of the twelve that no amount of reading
-    /// existing state can answer.
+    /// last save already counts.
     /// </remarks>
     private Tally Score() => new(
         HighestDecades: HighWater(),
         Prestiges: _progress.Prestiges,
         TotalDecades: TotalDecades,
         Skins: _progress.UnlockedNames.Length,
-        SkinsTotal: Palette.All.Count,
-        Clicked: false);
+        SkinsEarned: _progress.EarnedSkins,
+        SkinsTotal: Palette.All.Count);
 
     /// <summary>
     /// Walk all twelve against the save, award what has been met, and tell
@@ -1319,6 +1343,14 @@ public partial class MainWindow : Window
     private const double StatsEvery = 90.0;
 
     private double _sinceStats;
+
+    /// <summary>Is an <see cref="Achievement.Eager"/> one still outstanding?</summary>
+    /// <remarks>False for all but the opening minutes of a save, and false
+    /// forever after that, which is what makes the watch free.</remarks>
+    private bool _eager;
+
+    /// <summary>The decade count the eager watch last acted on.</summary>
+    private int _watched = -1;
 
     /// <summary>
     /// Tell Steam how far the number has got.

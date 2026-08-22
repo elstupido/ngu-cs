@@ -25,10 +25,12 @@ namespace Ngu;
 ///
 /// <para>Locked achievements are shown rather than hidden, for the reason the
 /// picker shows locked skins: the list doubles as the roadmap, and a reward
-/// you cannot see is not one you can want. The exception is an achievement
-/// marked <see cref="Achievement.Hidden"/>, which keeps its name and its
-/// sentence back until it is earned — a secret that spoils itself is not
-/// one.</para>
+/// you cannot see is not one you can want. The exceptions are two, and they
+/// differ by how much they keep back. <see cref="Achievement.Hidden"/> holds
+/// the name and the sentence both — a secret that spoils itself is not one.
+/// <see cref="Achievement.Redacted"/> holds only the sentence, leaving the
+/// name on the board where the roadmap needs it, because for those entries
+/// the sentence <i>is</i> the reward.</para>
 /// </remarks>
 internal sealed class Awards : Window
 {
@@ -267,6 +269,10 @@ internal sealed class Awards : Window
         // the one thing the icon set gives away anyway.
         var secret = achievement.Hidden && !earned;
 
+        // A redacted one keeps only its sentence back, and keeps its name and
+        // its picture on the board.
+        var withheld = secret || (achievement.Redacted && !earned);
+
         // Type until — and unless — the art arrives, which is the degrade the
         // whole game lives by. The numeral, because the numeral is what the
         // Steam icon carries.
@@ -327,8 +333,11 @@ internal sealed class Awards : Window
                 {
                     Text = secret
                         ? "Hidden — earned by doing something you have not done yet."
-                        : achievement.Name + " — " + achievement.Description
-                          + (achievement.Credit ? " Pays a skin." : ""),
+                        : withheld
+                            ? achievement.Name + " — there is a sentence under this one. "
+                              + "Earn it and you can read it."
+                            : achievement.Name + " — " + achievement.Description
+                              + (achievement.Credit ? " Pays a skin." : ""),
                     FontFamily = new FontFamily("Segoe UI"),
                     FontSize = 12,
                     TextWrapping = TextWrapping.Wrap,

@@ -166,6 +166,16 @@ internal sealed class Progression
     /// </summary>
     public string[] UnlockedNames => _unlocked.Order(StringComparer.Ordinal).ToArray();
 
+    /// <summary>How many skins were gone and got, rather than handed over.</summary>
+    /// <remarks>
+    /// The starter set is nine, so a count of everything unlocked says nine
+    /// before the player has done anything at all -- which is how
+    /// <i>Skinwalker</i> used to fire on the first frame of a new game, for
+    /// skins nobody chose. Measured against <see cref="Starters"/> rather than
+    /// against a remembered number, so adding a starter moves this too.
+    /// </remarks>
+    public int EarnedSkins => _unlocked.Count(name => !Starters.Contains(name));
+
     /// <summary>Has this achievement been earned and paid for?</summary>
     public bool IsEarned(Achievement achievement) => _earned.Contains(achievement.Id);
 
