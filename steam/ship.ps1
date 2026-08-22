@@ -72,5 +72,6 @@ Write-Host ("  digit art      {0,5} files  {1,5:N0} MB" -f $art.Count, (($art | 
 Write-Host ("  TOTAL          {0,5} files  {1,5:N0} MB" -f $all.Count, (($all | Measure-Object Length -Sum).Sum / 1MB))
 Write-Host ("  steam_api64.dll present: {0}" -f (Test-Path (Join-Path $content "steam_api64.dll")))
 Write-Host ("  pdb files (should be 0): {0}" -f @(Get-ChildItem $content -Recurse -Filter *.pdb).Count)
+Write-Host ("  xml docs  (should be 0): {0}" -f @(Get-ChildItem $content -Recurse -Filter *.xml).Count)
 Write-Host ""
 Write-Host "next: steamcmd +login <account> +run_app_build <abs path>\steam\scripts\app_build_480.vdf +quit"

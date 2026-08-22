@@ -26,6 +26,13 @@
     <Company>elstupido</Company>
     <Copyright>GPL-3.0-or-later</Copyright>
     <Version>0.1.0</Version>
+
+    <!-- MSBuild copies a reference's "related files" out beside the build, and
+         .xml sits in that list by default, so the WebView2 package's 784 KB of
+         IntelliSense documentation rode into the portable folder and the Steam
+         depot alike. Nobody reads API docs out of a game directory. This is the
+         stock list with .xml taken out and nothing else touched. -->
+    <AllowedReferenceRelatedFileExtensions>.pdb;.pri;.dll.config;.exe.config</AllowedReferenceRelatedFileExtensions>
   </PropertyGroup>
 
   <ItemGroup>
