@@ -1404,6 +1404,35 @@ public sealed record Palette
             WaveSpeed = 2.6,
             PopScale = 0.5,
         },
+
+        // Packed bubble cells, each with a black dendritic core. The first pack
+        // skin, and the first keyed with CorridorKey rather than a colour-
+        // distance key — its film-thinning idles march the art through green,
+        // on a green plate, which a threshold key punches holes in.
+        //
+        // Hues measured off the sheet run 249-340 degrees, rose through to
+        // indigo, so the type fallback sits mid-band at orchid and spreads
+        // wide enough to reach both ends.
+        new Palette
+        {
+            Name = "Roe",
+            Art = "Roe",
+            Pack = "roe",
+            Tint = 0x6A1A0E22,
+            Magnitude = Color.FromRgb(0xD8, 0x8C, 0xC8),
+            Chrome = Color.FromRgb(0xE0, 0x9C, 0xD4),
+            Rollover = Color.FromRgb(0xFF, 0x8C, 0xD0),
+            HueBase = 295,
+            HueSpread = 46,
+            HueDrift = 0.5,
+            Saturation = 0.85,
+            Lightness = 0.62,
+            // Liquid film that is already moving on its own, so the wave stays
+            // small — the same reasoning as Ember's, one step less extreme
+            // because a bubble wall drifts where flame writhes.
+            WaveAmplitude = 1.6,
+            PopScale = 0.26,
+        },
     ];
 
     /// <summary>What a fresh install opens on, and the stand-in for a name

@@ -58,7 +58,19 @@ internal sealed record Pack
     public required uint AppId { get; init; }
 
     /// <summary>Every pack the game knows about.</summary>
-    public static readonly IReadOnlyList<Pack> All = [];
+    public static readonly IReadOnlyList<Pack> All =
+    [
+        // AppId 0 until the store entry exists. Under Steam that resolves as
+        // unowned, so the tiles show shut; off Steam the on-disk rule answers
+        // and the pack is playable — which is how it gets looked at before it
+        // is for sale. Fill the id in from Steamworks and nothing else changes.
+        new Pack
+        {
+            Id = "roe",
+            Name = "Roe",
+            AppId = 0,
+        },
+    ];
 
     /// <summary>The pack with this id, or null — including for null.</summary>
     /// <remarks>

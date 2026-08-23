@@ -47,6 +47,14 @@ Assets/Digits/
 Assets/Achievements/
 Assets/Menu/
 
+# Pack digit art. Same generated art as Assets/Digits, in the separate tree a
+# pack's depot ships from, and kept out of the history for the same reason —
+# a pack is ~3 MB per skin and there will be one every few days.
+#
+# Not covered by the Assets/Digits rule above, because a pack's art lives at
+# Assets/Packs/<pack>/Digits/<Set> rather than under it.
+Assets/Packs/
+
 # The digit art's source clips: 178 MB of mp4, and another set every few days.
 # They are the input to tools/BuildArt rather than to the game — Assets/Digits
 # is derived from them and already ignored, and a clone needs neither to build
