@@ -17,7 +17,7 @@
     <OutputType>WinExe</OutputType>
 
     <!-- Plain net9.0, not net9.0-windows. There is no window, no WPF and no
-         Windows SDK projection here - only a pipe and eight P/Invokes - and
+         Windows SDK projection here - only a pipe and a few P/Invokes - and
          the narrower framework keeps the published runtime a strict subset of
          the game's, which is what lets the two share one copy. See ship.ps1. -->
     <TargetFramework>net9.0</TargetFramework>

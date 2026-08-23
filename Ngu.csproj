@@ -82,6 +82,12 @@
     <Content Include="Assets\**\*.png" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="Assets\**\*.mp4" CopyToOutputDirectory="PreserveNewest" />
 
+    <!-- Paid packs bring digit art of their own, under Assets\Packs\<pack>\Digits,
+         which the two globs above already sweep up. The separate tree is not for
+         the build's sake: it is so the depot can describe a pack as one folder
+         that only its owners download. steam\ship.ps1 lifts it back out of the
+         published output into its own content root — see DLC.md. -->
+
     <!-- The visualiser: Butterchurn and its presets, both MIT, plus the page
          that drives them. Copied rather than embedded because Milk serves this
          folder to the browser as a virtual host, and a browser cannot fetch a

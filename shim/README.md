@@ -83,6 +83,7 @@ anyway.
 | `ach <name>` | `SetAchievement`. In memory, idempotent. |
 | `prog <name> <cur> <max>` | `IndicateAchievementProgress`. A toast, stores nothing. |
 | `get <name>` | `GetAchievement`. Answered with `is`. |
+| `dlc <appid>` | `BIsDlcInstalled`. Answered with `owns`. |
 | `flush` | `StoreStats`. The expensive, rate-limited one. |
 | *(closing stdin)* | `SteamAPI_Shutdown` and exit. |
 
@@ -93,6 +94,7 @@ anyway.
 | `up` | Steam is up and `ISteamUserStats` resolved. Sent once. |
 | `down <reason>` | It is not, and why. Sent once, then the shim exits. |
 | `is <name> <0\|1>` | The answer to a `get`. |
+| `owns <appid> <0\|1>` | The answer to a `dlc`. |
 
 Unknown verbs are ignored rather than refused: the two halves ship together and
 always agree, so an unknown verb means a mismatched pair of binaries, and refusing
@@ -114,7 +116,9 @@ kilobytes to say. Do not redirect stderr.
 
 **The Steam overlay.** Steam hooks the process that initialised the API, and that
 is now a windowless console program, so `Shift+Tab` inside ngu is gone and so are
-Valve's own achievement toasts.
+Valve's own achievement toasts — and with them `ActivateGameOverlayToStore`,
+which is why a paid pack's store link is a plain web address opened in the
+browser rather than an overlay call. See [../DLC.md](../DLC.md).
 
 Both are close to free to give up here. WPF renders through DWM rather than a
 swapchain the overlay knows how to hook, so it is doubtful the overlay ever worked

@@ -84,8 +84,11 @@ internal sealed class Picker : Window
         public required Image Art;
         public required TextBlock Fallback;
         public required TextBlock Name;
-        public required UIElement Padlock;
+        public required UIElement Badge;
         public required bool Current;
+
+        /// <summary>Came in a pack this player has not bought.</summary>
+        public required bool Unbought;
 
         /// <summary>The still as decoded, before draining. Null until it lands.</summary>
         public BitmapSource? Colour;
@@ -98,19 +101,32 @@ internal sealed class Picker : Window
     /// <summary>The tile this press started on, if it started on one.</summary>
     private Slot? _pressed;
     private readonly Func<Palette, bool> _buy;
+    private readonly Action<Palette> _show;
     private TextBlock? _heading;
     private int _credits;
     private int _owned;
     private int _total;
 
+    /// <param name="skins">Every skin in the game, in menu order.</param>
+    /// <param name="unlocked">Does the player have this one?</param>
+    /// <param name="buy">Spend a credit on it. False if there was none to spend.</param>
+    /// <param name="show">
+    /// Show this skin's pack in the store. Called for a tile from a pack the
+    /// player has not bought, where the gallery has nothing of its own to offer:
+    /// a credit does not open it and this window cannot take money.
+    /// </param>
+    /// <param name="credits">Banked prestige credits.</param>
+    /// <param name="current">What is being worn.</param>
     public Picker(
         IReadOnlyList<Palette> skins,
         Func<Palette, bool> unlocked,
         Func<Palette, bool> buy,
+        Action<Palette> show,
         int credits,
         Palette current)
     {
         _buy = buy;
+        _show = show;
         _credits = credits;
 
         Title = "ngu — skins";
@@ -186,8 +202,15 @@ internal sealed class Picker : Window
         Func<Palette, bool> unlocked,
         Palette current)
     {
-        _total = skins.Count;
-        _owned = skins.Count(unlocked);
+        // The score counts the game's own skins and not the packs', because the
+        // two are not the same collection. Mixing them would tell a player who
+        // has opened everything prestige can open that they are "45 of 59",
+        // purely because a pack exists that they may not even want -- and the
+        // only way to finish the sentence would be to buy it, which makes a
+        // score of how far somebody has played into an advertisement.
+        var earnable = skins.Where(s => s.Pack is null).ToArray();
+        _total = earnable.Length;
+        _owned = earnable.Count(unlocked);
 
         _heading = new TextBlock
         {
@@ -289,14 +312,21 @@ internal sealed class Picker : Window
             Stretch = Stretch.Uniform,
         };
 
-        // A star rather than a padlock on a skin that cannot be bought:
-        // it says there is a way in without saying what the way is.
-        var padlock = Padlock(palette.Award is not null);
+        var unbought = Progression.Unbought(palette);
+
+        // Three states, three marks. A padlock is a skin a credit opens, a star
+        // is one that has to be earned, and a plus is one that came in a pack
+        // nobody here has bought -- three different answers to "how do I get
+        // this", and one badge for all of them would tell the player nothing.
+        var badge = Badge(
+            unbought ? Mark.Unbought
+            : palette.Award is not null ? Mark.Earned
+            : Mark.Locked);
 
         var frame = new Grid { Width = ArtSize, Height = ArtSize };
         frame.Children.Add(fallback);
         frame.Children.Add(art);
-        frame.Children.Add(padlock);
+        frame.Children.Add(badge);
 
         var name = new TextBlock
         {
@@ -328,8 +358,9 @@ internal sealed class Picker : Window
             Art = art,
             Fallback = fallback,
             Name = name,
-            Padlock = padlock,
+            Badge = badge,
             Current = ReferenceEquals(palette, current),
+            Unbought = unbought,
             Unlocked = unlocked,
         };
         _slots.Add(slot);
@@ -378,12 +409,19 @@ internal sealed class Picker : Window
 
     /// <summary>Is this tile something the player can act on right now?</summary>
     /// <remarks>
-    /// An earned skin is never live while it is locked: no amount of credit
-    /// opens it, so it must not light up, take a hand cursor, or accept a
-    /// click that would do nothing.
+    /// <para>An earned skin is never live while it is locked: no amount of
+    /// credit opens it, so it must not light up, take a hand cursor, or accept
+    /// a click that would do nothing.</para>
+    ///
+    /// <para>An unbought pack skin is the opposite -- always live, whatever the
+    /// credits say, because there is always something a click can do: it opens
+    /// the store page. That it costs money rather than a credit is exactly why
+    /// the credit count has no bearing on it.</para>
     /// </remarks>
     private bool Live(Slot slot) =>
-        slot.Unlocked || (_credits > 0 && slot.Palette.Award is null);
+        slot.Unlocked
+        || slot.Unbought
+        || (_credits > 0 && slot.Palette.Award is null);
 
     private static Brush Rest(Slot slot) => slot.Current ? Worn : Brushes.Transparent;
 
@@ -393,6 +431,15 @@ internal sealed class Picker : Window
         {
             Chosen = slot.Palette;
             Close();
+            return;
+        }
+
+        // Not for sale here. Hand it to the store and stay open: the overlay
+        // comes up over this window, and closing the gallery underneath it
+        // would mean coming back to nothing after deciding not to buy.
+        if (slot.Unbought)
+        {
+            _show(slot.Palette);
             return;
         }
 
@@ -427,7 +474,7 @@ internal sealed class Picker : Window
     /// <summary>Turn a bought tile from grey and locked into owned, in place.</summary>
     private static void Relight(Slot slot)
     {
-        slot.Padlock.Visibility = Visibility.Collapsed;
+        slot.Badge.Visibility = Visibility.Collapsed;
         slot.Art.Opacity = 1.0;
         slot.Fallback.Opacity = 1.0;
         slot.Name.Opacity = 1.0;
@@ -467,38 +514,58 @@ internal sealed class Picker : Window
             slot.Tile.Background = Rest(slot);
             slot.Tile.Cursor = Live(slot) ? Cursors.Hand : Cursors.Arrow;
 
-            // Every tile is built with a lock and the owned ones drop it here,
-            // rather than the lock being added only where it is wanted. One
+            // Every tile is built with a mark and the owned ones drop it here,
+            // rather than the mark being added only where it is wanted. One
             // place decides what a tile looks like, and it is this loop.
-            slot.Padlock.Visibility = slot.Unlocked ? Visibility.Collapsed : Visibility.Visible;
+            slot.Badge.Visibility = slot.Unlocked ? Visibility.Collapsed : Visibility.Visible;
 
             if (slot.Unlocked)
             {
                 continue;
             }
 
-            // The same lock either way, lit differently: bright when there is a
-            // credit banked and the tile is one click from opening, dim when it
-            // is only a statement of fact.
-            slot.Padlock.Opacity = _credits > 0 ? 0.95 : 0.55;
+            // The same mark either way, lit differently: bright when the tile is
+            // one click from opening, dim when it is only a statement of fact. A
+            // pack tile is always the first of those -- its click goes to the
+            // store, which is open whether or not a credit is banked.
+            slot.Badge.Opacity = slot.Unbought || _credits > 0 ? 0.95 : 0.55;
             slot.Art.Opacity = 0.45;
             slot.Fallback.Opacity = 0.35;
             slot.Name.Opacity = 0.5;
         }
     }
 
-    /// <summary>The badge over a locked tile.</summary>
+    /// <summary>How a tile that is not owned says why not.</summary>
+    private enum Mark
+    {
+        /// <summary>A credit opens it.</summary>
+        Locked,
+
+        /// <summary>Only an achievement opens it.</summary>
+        Earned,
+
+        /// <summary>It is in a pack, and the pack has not been bought.</summary>
+        Unbought,
+    }
+
     /// <summary>
-    /// The badge over a locked tile: a padlock for a skin a credit opens,
-    /// a star for one that has to be earned.
+    /// The badge over a tile that is not owned: a padlock for a skin a credit
+    /// opens, a star for one that has to be earned, a plus for one that came in
+    /// a pack.
     /// </summary>
     /// <remarks>
-    /// The star is the whole hint. It says this one is gettable and that a
+    /// <para>The star is the whole hint. It says this one is gettable and that a
     /// credit is not how, and it deliberately does not say what is -- an
-    /// unexplained star on the wall is a better reason to keep going than a
-    /// line of text naming a threshold thirty-six days away.
+    /// unexplained star on the wall is a better reason to keep going than a line
+    /// of text naming a threshold thirty-six days away.</para>
+    ///
+    /// <para>The plus is the opposite kind of mark, and has to be: withholding
+    /// the answer is charming for something the player can go and earn and
+    /// merely annoying for something they can go and buy. It reads as "there is
+    /// more", the tile takes the click, and the store page does the explaining
+    /// -- which is the one part of this the game should not be improvising.</para>
     /// </remarks>
-    private static UIElement Padlock(bool earned = false) => new Border
+    private static UIElement Badge(Mark mark) => new Border
     {
         Width = 34,
         Height = 34,
@@ -508,7 +575,12 @@ internal sealed class Picker : Window
         VerticalAlignment = VerticalAlignment.Center,
         Child = new TextBlock
         {
-            Text = earned ? "★" : "🔒",
+            Text = mark switch
+            {
+                Mark.Earned => "★",
+                Mark.Unbought => "＋",
+                _ => "🔒",
+            },
             FontFamily = new FontFamily("Segoe UI Symbol"),
             FontSize = 16,
             Foreground = Ink,
@@ -527,7 +599,7 @@ internal sealed class Picker : Window
     private static async void Fill(Slot slot, char digit)
     {
         // Twice the display size, so the thumbnail still reads on a 200% laptop.
-        var still = await Film.StillAsync(slot.Palette.Art, digit, (int)(ArtSize * 2));
+        var still = await Film.StillAsync(slot.Palette, digit, (int)(ArtSize * 2));
         if (still is null)
         {
             return;

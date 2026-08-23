@@ -1,10 +1,16 @@
-// SteamPipe depot build script. One depot: Windows, everything.
+// SteamPipe depot build script. One depot: Windows, everything the base game
+// ships.
 //
 // One depot is right here. WPF cannot run on Linux and the acrylic backdrop is
 // DwmSetWindowAttribute and SetWindowCompositionAttribute -- Windows compositor
 // APIs -- so there is no second platform to separate out. Splitting the app and
 // the art into two depots was considered and rejected: SteamPipe already patches
 // per ~1MiB chunk, so it buys nothing at this size and costs a moving part.
+//
+// A paid pack does get a depot of its own (depot_build_482.vdf), and that is not
+// a reversal of the paragraph above. Splitting for patch size buys nothing;
+// splitting for entitlement is the only way Steam can ship a folder to some
+// owners and not others. Different question, different answer. See DLC.md.
 
 "DepotBuildConfig"
 {

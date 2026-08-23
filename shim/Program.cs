@@ -18,9 +18,9 @@ namespace NguSteam;
 /// <para>Reads commands from standard input, one per line, and calls the
 /// Steamworks flat C API. Writes back only three things: whether Steam came up,
 /// and answers to the one question the game can ask. The whole vocabulary is in
-/// <see cref="Execute"/> and it is eight verbs long.</para>
+/// <see cref="Execute"/> and it fits on a screen.</para>
 ///
-/// <para><b>Why a whole process for eight functions.</b> ngu links The Powder
+/// <para><b>Why a whole process for a handful of functions.</b> ngu links The Powder
 /// Toy and is therefore GPL-3.0-or-later, and GPL-3 does not permit a combined
 /// work with Valve's proprietary <c>steam_api64.dll</c>. Two programs exchanging
 /// text over a pipe are two programs. So the game holds no reference to
@@ -49,6 +49,17 @@ internal static class Program
 
     /// <summary>The ISteamUserStats interface pointer, once we have one.</summary>
     private static IntPtr _stats;
+
+    /// <summary>
+    /// ISteamApps, which is who knows what downloadable content this player has.
+    /// </summary>
+    /// <remarks>
+    /// Optional in a way <see cref="_stats"/> is not. Without it the game is
+    /// told every pack is unowned, which hides content that was paid for -- bad,
+    /// but survivable and visible. Without stats there are no achievements at
+    /// all, which is why that one refuses to start and this one does not.
+    /// </remarks>
+    private static IntPtr _apps;
 
     /// <summary>
     /// Where replies go: standard output, and nothing else ever.
@@ -174,6 +185,11 @@ internal static class Program
                 return "up, but ISteamUserStats is null: stats and achievements unavailable";
             }
 
+            // Not fatal, and not reported. A null here costs the game its DLC
+            // answers and nothing else, and the "up" it is about to be sent is
+            // still true of everything the game mainly wants Steam for.
+            _apps = SteamAPI_SteamApps_v008();
+
             return null;
         }
         catch (Exception e)
@@ -235,6 +251,22 @@ internal static class Program
                 Reply($"is {part[1]} {(got ? 1 : 0)}");
                 break;
 
+            // Does this player have this piece of downloadable content, and is
+            // it on disk? BIsDlcInstalled rather than BIsSubscribedApp: owning
+            // it is the storefront's question, and the game's is whether the
+            // art it is about to draw is actually there.
+            //
+            // Answered even when ISteamApps is null or the id will not parse,
+            // for the same reason "get" is -- the game is blocked on a line,
+            // and silence costs it the whole timeout to learn nothing.
+            case "dlc" when part.Length == 2:
+                var owns = _apps != IntPtr.Zero
+                    && uint.TryParse(part[1], out var app)
+                    && app != 0
+                    && SteamAPI_ISteamApps_BIsDlcInstalled(_apps, app);
+                Reply($"owns {part[1]} {(owns ? 1 : 0)}");
+                break;
+
             // The expensive one, and the rate-limited one. Valve's guidance is a
             // call frequency on the order of minutes rather than seconds, and
             // excess calls fail rather than queue. The game owns that throttle;
@@ -292,7 +324,7 @@ internal static class Program
     //  The flat C API. Verified present in steam_api64.dll, FileVersion
     //  10.51.08.25, which is the version this is written against.
     //
-    //  Moved here from the game's Steam.cs unchanged. These eight declarations
+    //  Moved here from the game's Steam.cs unchanged. These declarations
     //  are the entire reason this process exists: they are what may not appear
     //  in a GPL-3 binary, and now they do not.
     // ------------------------------------------------------------------------
@@ -347,4 +379,17 @@ internal static class Program
     [DllImport(Dll, CallingConvention = CallingConvention.Cdecl)]
     [return: MarshalAs(UnmanagedType.I1)]
     private static extern bool SteamAPI_ISteamUserStats_StoreStats(IntPtr self);
+
+    /// <remarks>
+    /// Version-stamped like the stats accessor above, and carrying the same
+    /// warning: Valve bumps the number when the interface changes, so a much
+    /// newer SDK dropped into the depot can turn this into a null
+    /// pointer and every pack into an unowned one.
+    /// </remarks>
+    [DllImport(Dll, CallingConvention = CallingConvention.Cdecl)]
+    private static extern IntPtr SteamAPI_SteamApps_v008();
+
+    [DllImport(Dll, CallingConvention = CallingConvention.Cdecl)]
+    [return: MarshalAs(UnmanagedType.I1)]
+    private static extern bool SteamAPI_ISteamApps_BIsDlcInstalled(IntPtr self, uint appID);
 }

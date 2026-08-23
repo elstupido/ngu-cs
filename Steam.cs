@@ -11,7 +11,7 @@ namespace Ngu;
 /// <para><b>There is no Steamworks in this file, and there must never be.</b>
 /// ngu links The Powder Toy and is therefore GPL-3.0-or-later, and GPL-3 does
 /// not permit a combined work with Valve's proprietary <c>steam_api64.dll</c>.
-/// So the eight P/Invokes this class used to hold now live in a separate
+/// So the P/Invokes this class used to hold now live in a separate
 /// program, <c>ngu-steam.exe</c>, under a separate licence, and everything below
 /// is a client for a pipe. Two programs exchanging newline-delimited text are
 /// two programs. See <c>shim/README.md</c> for the argument in full.</para>
@@ -90,6 +90,50 @@ internal static class Steam
     private static readonly ManualResetEventSlim Replied = new(false);
     private static volatile string? _answer;
 
+    /// <summary>
+    /// Set once the shim has said its first word, whichever word that was.
+    /// </summary>
+    /// <remarks>
+    /// "up" and "down" are equally good answers here: both mean the question
+    /// has been settled and a caller can stop waiting. It is also set without
+    /// any shim at all -- a missing executable, a refused start -- so the
+    /// portable build never waits for a process that was never going to exist.
+    /// </remarks>
+    private static readonly ManualResetEventSlim Settled = new(false);
+
+    /// <summary>
+    /// How long <see cref="Settle"/> gives the shim to say something.
+    /// </summary>
+    /// <remarks>
+    /// Generous, because it is paid at most once and only when a shim really
+    /// was started: it spawns, initialises Steamworks and answers before it
+    /// does anything else, which is tens of milliseconds on a machine where
+    /// Steam is already running. The cap is there for the machine where it is
+    /// not -- a shim wedged inside Valve's init should cost the widget a beat
+    /// on startup, not the whole launch.
+    /// </remarks>
+    private static readonly TimeSpan SettleTimeout = TimeSpan.FromSeconds(3);
+
+    /// <summary>
+    /// Wait for the shim's first word, and report whether Steam came up.
+    /// </summary>
+    /// <remarks>
+    /// <para>For the one caller that cannot use a "not yet" -- see
+    /// <c>Pack.Resolve</c>, which decides what the player owns and would
+    /// otherwise ask before there was anybody to answer, and quietly get the
+    /// wrong answer from a fallback rule meant for a different situation.</para>
+    ///
+    /// <para>Everything else should read <see cref="Running"/> and accept that
+    /// it is false for the first moment of a session. Achievements are
+    /// reconciled from the save and pushed at Steam whenever it turns up, so
+    /// nothing else in the game has a question it must have answered now.</para>
+    /// </remarks>
+    public static bool Settle()
+    {
+        Settled.Wait(SettleTimeout);
+        return _running;
+    }
+
     /// <summary>Bring the shim up if it is there to be brought up.</summary>
     public static void Start()
     {
@@ -101,6 +145,7 @@ internal static class Steam
         if (!File.Exists(exe))
         {
             Update($"{Shim} not present, running without Steam");
+            Settled.Set();
             return;
         }
 
@@ -135,6 +180,7 @@ internal static class Steam
             if (shim is null)
             {
                 Update("shim would not start");
+                Settled.Set();
                 return;
             }
 
@@ -152,6 +198,7 @@ internal static class Steam
         catch (Exception e)
         {
             Update($"{e.GetType().Name}: {e.Message}");
+            Settled.Set();
         }
     }
 
@@ -191,6 +238,10 @@ internal static class Steam
             // to discard commands nobody can fulfil.
             Update(_status is "shim started" ? "shim exited without a word" : _status);
         }
+
+        // Whatever happened, nobody is coming. A waiter must not sit out the
+        // whole timeout for a process that has already gone.
+        Settled.Set();
     }
 
     private static void Handle(string line)
@@ -199,15 +250,22 @@ internal static class Steam
         {
             _running = true;
             Update("up");
+            Settled.Set();
         }
         else if (line.StartsWith("down ", StringComparison.Ordinal))
         {
             _running = false;
             Update(line[5..]);
+            Settled.Set();
         }
         else if (line.StartsWith("is ", StringComparison.Ordinal))
         {
             _answer = line[3..];
+            Replied.Set();
+        }
+        else if (line.StartsWith("owns ", StringComparison.Ordinal))
+        {
+            _answer = line[5..];
             Replied.Set();
         }
     }
@@ -320,6 +378,48 @@ internal static class Steam
 
             var part = _answer?.Split(' ');
             return part is { Length: 2 } && part[0] == apiName && part[1] == "1";
+        }
+    }
+
+    /// <summary>
+    /// Does this player have the DLC with this app id, and is it on disk?
+    /// </summary>
+    /// <remarks>
+    /// <para>The second question the game asks, and the second one that waits.
+    /// It is asked once per pack at startup and never again -- see
+    /// <c>Pack.Resolve</c> -- so the quarter second worst case lands while the
+    /// widget is still being built rather than on a frame.</para>
+    ///
+    /// <para>False whenever there is nothing to ask: no shim, no Steam, or no
+    /// app id yet. Unowned is the safe answer, because it hides content rather
+    /// than granting it, and off Steam the question is answered a different way
+    /// entirely.</para>
+    /// </remarks>
+    public static bool OwnsDlc(uint appId)
+    {
+        if (!_running || appId == 0)
+        {
+            return false;
+        }
+
+        var wanted = appId.ToString(System.Globalization.CultureInfo.InvariantCulture);
+
+        lock (AskGate)
+        {
+            _answer = null;
+            Replied.Reset();
+
+            if (!Send($"dlc {wanted}") || !Replied.Wait(AskTimeout))
+            {
+                return false;
+            }
+
+            // The id is checked back, not assumed. A reply left over from an
+            // ask that already timed out could be what woke this one, and
+            // answering the wrong question with a yes would hand somebody
+            // content they did not buy.
+            var part = _answer?.Split(' ');
+            return part is { Length: 2 } && part[0] == wanted && part[1] == "1";
         }
     }
 

@@ -71,12 +71,18 @@ internal static class Program
                 continue;
             }
 
-            Console.WriteLine($"== {set.Name}  ({set.Key} key, from art/sources/{set.Source})");
+            // The pack is named in the header when there is one. Which tree a
+            // set lands in is the one thing about this build that cannot be
+            // seen by looking at the output, and it is the one worth getting
+            // wrong the least.
+            Console.WriteLine(
+                $"== {set.Name}  ({set.Key} key, from art/sources/{set.Source})"
+                + (string.IsNullOrEmpty(set.Pack) ? "" : $"  -> pack '{set.Pack}'"));
 
             // Sweep out the per-digit PNG folders of the unpacked era. They
             // would not confuse the game -- the mp4 wins where both exist --
             // but they would keep a gigabyte of disk shadowed forever.
-            var oldRoot = Path.Combine(repo, "Assets", "Digits", set.Name);
+            var oldRoot = SetRoot(repo, set);
             if (Directory.Exists(oldRoot))
             {
                 foreach (var dir in Directory.EnumerateDirectories(oldRoot))
@@ -125,7 +131,7 @@ internal static class Program
                 // now, not the product. The product is one packed mp4 per
                 // clip: colour in the top half, alpha as greyscale in the
                 // bottom, which is how alpha survives a codec that has none.
-                var setRoot = Path.Combine(repo, "Assets", "Digits", set.Name);
+                var setRoot = SetRoot(repo, set);
                 Directory.CreateDirectory(setRoot);
 
                 var target = Path.Combine(setRoot, $"{digit}.mp4");
@@ -197,15 +203,50 @@ internal static class Program
             }
         }
 
-        var all = Directory.Exists(Path.Combine(repo, "Assets", "Digits"))
-            ? Directory.EnumerateFiles(Path.Combine(repo, "Assets", "Digits"), "*.mp4", SearchOption.AllDirectories).ToArray()
-            : [];
+        var all = Clips(Path.Combine(repo, "Assets", "Digits"));
         var mb = all.Sum(f => new FileInfo(f).Length) / 1024.0 / 1024.0;
 
         Console.WriteLine();
         Console.WriteLine($"{built} digits, {all.Length} clips, {mb:N0} MB, in {started.Elapsed.TotalSeconds:N0}s");
+
+        // Packs counted apart from the game, because they are shipped apart
+        // from it -- this line is the same number ship.ps1 will print when it
+        // lifts the pack into its own depot, and seeing it here is the earliest
+        // chance to notice art that has gone into the wrong tree.
+        var packRoot = Path.Combine(repo, "Assets", "Packs");
+        if (Directory.Exists(packRoot))
+        {
+            foreach (var dir in Directory.EnumerateDirectories(packRoot).Order())
+            {
+                var clips = Clips(dir);
+                var size = clips.Sum(f => new FileInfo(f).Length) / 1024.0 / 1024.0;
+                Console.WriteLine(
+                    $"  pack '{Path.GetFileName(dir)}': {clips.Length} clips, {size:N0} MB");
+            }
+        }
+
         return 0;
     }
+
+    /// <summary>Every packed clip under a tree, or none if it is not there.</summary>
+    private static string[] Clips(string root) =>
+        Directory.Exists(root)
+            ? Directory.EnumerateFiles(root, "*.mp4", SearchOption.AllDirectories).ToArray()
+            : [];
+
+    /// <summary>
+    /// Where a set's built clips belong: beside the game, or inside the pack
+    /// that sells them.
+    /// </summary>
+    /// <remarks>
+    /// The mirror of <c>Film.Root</c> in the game, and it has to stay one:
+    /// this writes the folder the game then goes looking in, so the two
+    /// answering differently means art that builds fine and never appears.
+    /// </remarks>
+    private static string SetRoot(string repo, ArtSet set) =>
+        string.IsNullOrEmpty(set.Pack)
+            ? Path.Combine(repo, "Assets", "Digits", set.Name)
+            : Path.Combine(repo, "Assets", "Packs", set.Pack, "Digits", set.Name);
 
     /// <summary>A fresh staging folder for one clip's keyed frames.</summary>
     private static string Stage()
@@ -587,6 +628,25 @@ internal sealed record ArtSet
 
     /// <summary>Folder under art/sources holding this set's clips.</summary>
     public required string Source { get; init; }
+
+    /// <summary>
+    /// The id of the paid pack this set belongs to, or null for art that ships
+    /// with the game.
+    /// </summary>
+    /// <remarks>
+    /// <para>Decides where the built clips land: <c>Assets/Digits/&lt;name&gt;</c>
+    /// for the game's own art, <c>Assets/Packs/&lt;pack&gt;/Digits/&lt;name&gt;</c>
+    /// for a pack's. It must match the <c>Pack</c> on the matching entry in
+    /// <c>Palette.All</c>, the same way <see cref="Radix"/> must match its
+    /// <c>Radix</c> — the game looks in exactly one of those two trees and will
+    /// not find art built into the other.</para>
+    ///
+    /// <para>Getting this wrong in the omitting direction is the expensive
+    /// mistake: a pack's art built without it lands in the base tree, ships in
+    /// the base depot, and is given away to everybody who owns the game. See
+    /// DLC.md.</para>
+    /// </remarks>
+    public string? Pack { get; init; }
 
     /// <summary>
     /// How many digits the set has. Ten unless it says otherwise; sixteen means

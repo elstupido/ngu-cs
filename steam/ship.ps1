@@ -79,7 +79,7 @@ Copy-Item $redist (Join-Path $content "steam_api64.dll") -Force
 #
 # ngu links The Powder Toy and is GPL-3-or-later, which does not permit a
 # combined work with Valve's proprietary DLL. The whole reason shim\ exists is
-# to keep those eight P/Invokes out of the game binary, and the only thing
+# to keep every one of those P/Invokes out of the game binary, and the only thing
 # holding that apart is one <Compile Remove="shim\**" /> in Ngu.csproj. Delete
 # that line and the game silently starts compiling Program.cs back in, builds
 # perfectly, and ships in violation.
@@ -118,6 +118,44 @@ if (-not (Test-Path $shimexe)) {
 $stray = Join-Path $content "steam_appid.txt"
 if (Test-Path $stray) { Remove-Item -Force $stray }
 
+# Lift each paid pack out of the base depot and into a content root of its own.
+#
+# The build has no idea packs exist -- the csproj globs sweep Assets\**\*.mp4 and
+# a pack's art is under Assets\Packs\<pack>\Digits like everything else, so it
+# publishes into steam\content along with the game. Leaving it there would ship
+# it to everybody, which is the one thing a paid pack must not do.
+#
+# Each pack keeps its full relative path inside its own root, so the DLC depot
+# maps * to . exactly as the base one does and the installed layout is the same
+# either way -- Steam puts every depot of an app in the same install folder.
+#
+# Inert with no packs: the folder does not exist, nothing moves, and this whole
+# block is a Test-Path that fails. See DLC.md.
+$packRoot = Join-Path $content "Assets\Packs"
+$packs = @()
+
+if (Test-Path $packRoot) {
+    $packs = @(Get-ChildItem $packRoot -Directory)
+
+    foreach ($pack in $packs) {
+        # steam\packs\<pack>\Assets\Packs\<pack>\...
+        $into = Join-Path $PSScriptRoot ("packs\" + $pack.Name + "\Assets\Packs")
+        if (Test-Path (Join-Path $into $pack.Name)) {
+            Remove-Item -Recurse -Force (Join-Path $into $pack.Name)
+        }
+        New-Item -ItemType Directory -Force $into | Out-Null
+        Move-Item $pack.FullName $into
+    }
+
+    # An empty Assets\Packs left behind would be an empty folder in the depot,
+    # which is harmless and untidy. SteamPipe does not ship empty directories,
+    # but the file count printed below should not count something that is not
+    # going anywhere.
+    if (@(Get-ChildItem $packRoot -Force).Count -eq 0) {
+        Remove-Item -Force $packRoot
+    }
+}
+
 $all = @(Get-ChildItem $content -Recurse -File)
 $art = @($all | Where-Object { $_.FullName -like "*Assets*Digits*" })
 $app = @($all | Where-Object { $_.FullName -notlike "*Assets*Digits*" })
@@ -132,5 +170,13 @@ Write-Host ("  ngu-steam.exe present:   {0}" -f (Test-Path $shimexe))
 Write-Host ("  pdb files (should be 0): {0}" -f @(Get-ChildItem $content -Recurse -Filter *.pdb).Count)
 Write-Host ("  xml docs  (should be 0): {0}" -f @(Get-ChildItem $content -Recurse -Filter *.xml).Count)
 Write-Host "  ngu.dll names steam_api64: no  (GPL separation intact)" -ForegroundColor Green
+
+foreach ($pack in $packs) {
+    $where = Join-Path $PSScriptRoot ("packs\" + $pack.Name)
+    $files = @(Get-ChildItem $where -Recurse -File)
+    Write-Host ""
+    Write-Host ("pack '{0}': {1}" -f $pack.Name, $where)
+    Write-Host ("  {0,5} files  {1,5:N0} MB  -- its own depot, its own owners" -f $files.Count, (($files | Measure-Object Length -Sum).Sum / 1MB))
+}
 Write-Host ""
 Write-Host "next: steamcmd +login <account> +run_app_build <abs path>\steam\scripts\app_build_480.vdf +quit"

@@ -23,7 +23,8 @@ namespace Ngu;
 /// figures can jump 7 to 1 when the tier rolls. There is no art for those, so
 /// they cut rather than animate, which at speed is invisible.
 ///
-/// Assets live in <c>Assets/Digits</c>. A folder <c>3/</c> holding
+/// Assets live in <c>Assets/Digits</c>, or in <c>Assets/Packs/&lt;pack&gt;/Digits</c>
+/// for a skin that arrived in a pack — see <see cref="Root"/>. A folder <c>3/</c> holding
 /// <c>000.png</c>, <c>001.png</c> … is a clip; a bare <c>3.png</c> is a still,
 /// and works as a one-frame clip. Above base ten the folders carry on into
 /// <c>A/</c> to <c>F/</c>, which is only a naming convention — nothing here
@@ -85,6 +86,29 @@ internal sealed class Film
     public TimeSpan LoadTime { get; private set; }
 
     /// <summary>
+    /// Where a skin's art sits: beside the game, or inside the pack it came in.
+    /// </summary>
+    /// <remarks>
+    /// <para>The one place either answer is worked out, so the loader and the
+    /// gallery's thumbnails cannot disagree about where a skin's pictures are —
+    /// they used to hold the same <c>Path.Combine</c> twice, which is exactly
+    /// the sort of duplication that survives until the day a second art tree
+    /// exists.</para>
+    ///
+    /// <para>A pack has its own tree because it has its own depot: only the
+    /// people who bought it download <c>Assets/Packs/&lt;pack&gt;</c>, and one
+    /// folder that is either wholly present or wholly absent is a far simpler
+    /// thing for the depot to describe than a list of set names mixed in among
+    /// the base game's. For anyone without the pack this path simply does not
+    /// exist, and a set that is not there degrades to type digit by digit —
+    /// the same graceful failure a half-finished set already gets.</para>
+    /// </remarks>
+    private static string Root(string art, string? pack) =>
+        string.IsNullOrEmpty(pack)
+            ? Path.Combine(AppContext.BaseDirectory, "Assets", "Digits", art)
+            : Path.Combine(AppContext.BaseDirectory, "Assets", "Packs", pack, "Digits", art);
+
+    /// <summary>
     /// Load the art set named by a skin, off the UI thread.
     /// </summary>
     /// <remarks>
@@ -103,8 +127,12 @@ internal sealed class Film
     /// resident while a switch is in flight, and that is the trade for not
     /// stalling.
     /// </remarks>
-    public static Task<Film> LoadAsync(string? art, int radix)
+    public static Task<Film> LoadAsync(Palette skin)
     {
+        var art = skin.Art;
+        var pack = skin.Pack;
+        var radix = skin.Radix;
+
         if (string.IsNullOrEmpty(art))
         {
             return Task.FromResult(None);
@@ -113,7 +141,7 @@ internal sealed class Film
         return Task.Run(() =>
         {
             var started = Stopwatch.StartNew();
-            var root = Path.Combine(AppContext.BaseDirectory, "Assets", "Digits", art);
+            var root = Root(art, pack);
             var film = Load(root, radix);
             film.LoadTime = started.Elapsed;
             return film;
@@ -133,8 +161,11 @@ internal sealed class Film
     /// Null when the skin has no art for that digit — the caller falls back to
     /// type, exactly as the widget itself does.
     /// </remarks>
-    public static Task<BitmapSource?> StillAsync(string? art, char digit, int decodeWidth)
+    public static Task<BitmapSource?> StillAsync(Palette skin, char digit, int decodeWidth)
     {
+        var art = skin.Art;
+        var pack = skin.Pack;
+
         if (string.IsNullOrEmpty(art))
         {
             return Task.FromResult<BitmapSource?>(null);
@@ -144,7 +175,7 @@ internal sealed class Film
         {
             try
             {
-                var root = Path.Combine(AppContext.BaseDirectory, "Assets", "Digits", art);
+                var root = Root(art, pack);
 
                 // Packed art first, same order as Sequence. One frame, not the
                 // clip -- a preview should not pay for the other hundred and

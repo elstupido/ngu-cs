@@ -90,6 +90,24 @@ public sealed record Palette
     /// </remarks>
     public string? Award { get; init; }
 
+    /// <summary>
+    /// The id of the <see cref="Ngu.Pack"/> this skin came in, or null for a skin
+    /// that ships with the game.
+    /// </summary>
+    /// <remarks>
+    /// <para>A skin named to a pack is <b>not for sale at any price the game
+    /// charges</b>, the same way an <see cref="Award"/> skin is not: no number of
+    /// banked credits opens it, because the money it wants is not credits.
+    /// Selling somebody a skin and then asking them to prestige for it as well
+    /// would be charging twice for one thing.</para>
+    ///
+    /// <para>Its art lives under <c>Assets/Packs/&lt;pack&gt;/Digits</c> rather
+    /// than beside the base game's, which is what lets the pack be a depot of
+    /// its own that only its owners download. <see cref="Art"/> still names the
+    /// folder; the pack decides which tree it is in.</para>
+    /// </remarks>
+    public string? Pack { get; init; }
+
     /// <summary>The base the number is written in. Ten unless a skin says otherwise.</summary>
     /// <remarks>
     /// <para>A display decision and nothing else. The number itself is a

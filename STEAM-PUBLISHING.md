@@ -41,6 +41,7 @@ Verification is not instant. Bank/tax/identity checks gate everything downstream
 
 - **$100 USD per app**, not per account. Each game, each standalone DLC published as its own app, each separately-listed demo = its own $100.
   - (A demo attached to your main app does **not** need its own fee. A demo published as a standalone store listing does.)
+  - **Add-on DLC does not need its own fee either, and that is what ngu's skin packs are.** The word *standalone* above is load-bearing: the $100 buys an app credit, and a new Application is created by redeeming one. A DLC AppID never touches that flow — it is minted from the base game's own *Associated Packages & DLC* page with an **Add New DLC** button and no payment step. See [DLC.md](DLC.md).
 - Paid via any Steam-supported payment method in your country — **Steam Wallet funds are excluded.**
 - Only a user with **Admin permission** on the partner account can buy app credits.
 - The credit attaches to **the individual person who paid**, and **only that person can activate it**. Don't have someone else pay it for you.
