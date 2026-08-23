@@ -100,6 +100,13 @@ first rung of the prestige ladder, so the prestige pays at the same instant.
 Wardrobe* are badges. At 12 there is by definition nothing left to spend on
 anyway.
 
+**Do not let money move an achievement, in either direction.** A skin bought in
+a pack must not count toward one of these and must not be needed for one. Both
+halves matter: counting them would fire a badge for a dozen skins nobody went
+and got, and needing them would put a badge behind a purchase. Every
+skin-counting condition here reads `Progression.EarnableSkins` rather than the
+whole roster — see [DLC.md](DLC.md).
+
 The first hour pays three credits — Ten Thousand at ~40 minutes, Achievement
 Unlocked immediately after it, and the first prestige at ~69 minutes. That
 front-loading is intentional: three skins inside seventy minutes teaches the
@@ -121,7 +128,7 @@ this thing is worth leaving open.
 | 9 | `ACH_MILEAGE` | `TotalDecades >= 1000` | `total_decades` ≥ 1000 |
 | 10 | `ACH_SKINS_25` | `Unlocked.Count >= 25` | `skins_unlocked` ≥ 25 |
 | 11 | `ACH_MILLINILLION` | `HighestDecades >= 3003` | `highest_decade` ≥ 3003 |
-| 12 | `ACH_SKINS_ALL` | `Unlocked.Count >= Palette.All.Count` | — |
+| 12 | `ACH_SKINS_ALL` | `Unlocked.Count >= Progression.EarnableSkins` | — |
 
 One id serves as both the save key and the Steam API name, so there is no
 mapping table to keep in step. Steam API names are immutable in practice
@@ -129,9 +136,18 @@ mapping table to keep in step. Steam API names are immutable in practice
 
 **One is granted manually rather than by a progress stat.** `ACH_SKINS_ALL` is
 measured against a roster that grows most weeks, so a fixed Steam threshold
-would quietly stop meaning "all"; the predicate reads `Palette.All.Count` live
-instead. It still reaches Steam through the ordinary reconcile pass, it simply
-gets no progress bar.
+would quietly stop meaning "all"; the predicate reads the roster live instead.
+It still reaches Steam through the ordinary reconcile pass, it simply gets no
+progress bar.
+
+**It reads `Progression.EarnableSkins`, not `Palette.All.Count`, and that is not
+a detail.** Once a paid pack exists, `Palette.All` includes skins that are never
+in the unlocked set — a pack skin's ownership is the pack's, asked of Steam and
+written to no save. Compared against the whole roster this condition becomes
+unreachable **by anybody** the day the first pack ships: not by a player who has
+earned every skin, and not by one who has bought every pack either, since buying
+puts nothing into the set being counted. Every skin-counting achievement counts
+only what prestige can open, for the same reason — see [DLC.md](DLC.md).
 
 `ACH_UNLOCKED` shares `ACH_HUNDRED`'s threshold rather than having one of its
 own. Both are met in the same reconcile pass, and because `All` is in order and

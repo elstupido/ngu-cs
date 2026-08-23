@@ -123,13 +123,20 @@ internal sealed class Progression
 
         foreach (var name in save?.Unlocked ?? [])
         {
-            if (!string.IsNullOrEmpty(name))
+            if (!string.IsNullOrEmpty(name) && !FromPack(name))
             {
                 unlocked.Add(name);
             }
         }
 
-        if (!string.IsNullOrEmpty(currentSkin))
+        // The skin in use is kept whatever the list says -- unless it came in a
+        // pack, because that is the one case where the save is not the
+        // authority. A refunded pack, a machine that has not downloaded it, a
+        // family-sharing session that ended: all of them leave a save happily
+        // naming a skin whose art is gone, and adding it here would make that
+        // permanent. See IsUnlocked, and MainWindow, which puts the player back
+        // in something they own.
+        if (!string.IsNullOrEmpty(currentSkin) && !FromPack(currentSkin))
         {
             unlocked.Add(currentSkin);
         }
@@ -154,11 +161,67 @@ internal sealed class Progression
             Math.Max(0, save?.Credits ?? 0));
     }
 
-    public bool IsUnlocked(Palette palette) => _unlocked.Contains(palette.Name);
+    /// <summary>
+    /// Does this player have this skin?
+    /// </summary>
+    /// <remarks>
+    /// <para>Two economies, and exactly one answer each. A base-game skin is
+    /// unlocked because the save says so, which is what a prestige credit buys.
+    /// A pack skin is unlocked because the pack is owned, asked of Steam every
+    /// launch and written down nowhere — so a refund takes it back and a second
+    /// machine finds it without the save having to travel.</para>
+    ///
+    /// <para>Keeping pack skins out of the set entirely, rather than granting
+    /// them into it at load, is what makes that true by construction: there is
+    /// no path by which one gets written to a save, no path by which a credit
+    /// opens one, and nothing to go stale.</para>
+    /// </remarks>
+    public bool IsUnlocked(Palette palette) =>
+        palette.Pack is not null
+            ? Pack.Owned(palette.Pack)
+            : _unlocked.Contains(palette.Name);
+
+    /// <summary>Is this skin one that arrived in a pack this player has not got?</summary>
+    /// <remarks>
+    /// The gallery's question, and a different one from being locked: a locked
+    /// skin wants prestiging for and this one wants buying, so they cannot wear
+    /// the same badge or answer the same click.
+    /// </remarks>
+    public static bool Unbought(Palette palette) =>
+        palette.Pack is not null && !Pack.Owned(palette.Pack);
+
+    /// <summary>Does this name belong to a skin that ships in a pack?</summary>
+    private static bool FromPack(string name) => Palette.ByName(name).Pack is not null;
+
+    /// <summary>
+    /// How many skins the game itself offers — what "every skin" can honestly
+    /// mean.
+    /// </summary>
+    /// <remarks>
+    /// <para><b>Not <c>Palette.All.Count</c>, and the difference is a broken
+    /// achievement.</b> <i>The Whole Wardrobe</i> asks whether the unlocked
+    /// count has reached the total, and the unlocked count never includes a
+    /// pack skin. Measured against every skin in the game, the moment one pack
+    /// ships that comparison stops being reachable by anybody — not by a player
+    /// who has earned everything, and not by one who has bought every pack
+    /// either, since buying does not put anything in the set being counted.</para>
+    ///
+    /// <para>An achievement about how far somebody has played must not be
+    /// movable with a credit card in either direction. Counting only what
+    /// prestige can open is what keeps it about playing.</para>
+    /// </remarks>
+    public static int EarnableSkins => Palette.All.Count(p => p.Pack is null);
 
     /// <summary>The skins still to be earned, in menu order.</summary>
+    /// <remarks>
+    /// <b>Earned, not merely unowned.</b> A pack skin is never in here however
+    /// plainly it is not owned, because this list is what the star reads to
+    /// decide whether a banked credit has anything to spend itself on -- and a
+    /// credit cannot open a pack skin. Counting them would light the star as an
+    /// invitation and then open a gallery where the credit buys nothing.
+    /// </remarks>
     public IReadOnlyList<Palette> Locked =>
-        Palette.All.Where(p => !_unlocked.Contains(p.Name)).ToArray();
+        Palette.All.Where(p => p.Pack is null && !IsUnlocked(p)).ToArray();
 
     /// <summary>
     /// The unlocked names as the save stores them. Sorted, so two saves of the
@@ -168,11 +231,18 @@ internal sealed class Progression
 
     /// <summary>How many skins were gone and got, rather than handed over.</summary>
     /// <remarks>
-    /// The starter set is nine, so a count of everything unlocked says nine
-    /// before the player has done anything at all -- which is how
+    /// <para>The starter set is nine, so a count of everything unlocked says
+    /// nine before the player has done anything at all -- which is how
     /// <i>Skinwalker</i> used to fire on the first frame of a new game, for
     /// skins nobody chose. Measured against <see cref="Starters"/> rather than
-    /// against a remembered number, so adding a starter moves this too.
+    /// against a remembered number, so adding a starter moves this too.</para>
+    ///
+    /// <para>Buying a pack is the same trap wearing a different hat: a dozen
+    /// skins arriving at once would fire it for skins nobody went and got. It
+    /// cannot happen, and not because of a filter here -- pack skins are never
+    /// in this set at all, because <see cref="IsUnlocked"/> answers for them
+    /// from the pack rather than from the save. Achievements count what was
+    /// played for, and this is one of the places that falls out of.</para>
     /// </remarks>
     public int EarnedSkins => _unlocked.Count(name => !Starters.Contains(name));
 
@@ -213,9 +283,12 @@ internal sealed class Progression
 
         // A skin that names this achievement arrives now, and arrives owned
         // rather than as another credit to spend -- it was never for sale.
+        // Never a pack skin, though: an achievement cannot hand over content
+        // somebody paid for, and a pack skin that also named an achievement
+        // would have two authorities on whether it is owned.
         foreach (var palette in Palette.All)
         {
-            if (palette.Award == achievement.Id)
+            if (palette.Award == achievement.Id && palette.Pack is null)
             {
                 _unlocked.Add(palette.Name);
             }
@@ -239,15 +312,24 @@ internal sealed class Progression
     /// see the key chord in MainWindow — not a part of play.
     /// </summary>
     /// <remarks>
-    /// Only ever grants: prestiges and banked credits are left exactly as they
-    /// were, so a credit already earned still waits for whatever skin does not
-    /// exist yet.
+    /// <para>Only ever grants: prestiges and banked credits are left exactly as
+    /// they were, so a credit already earned still waits for whatever skin does
+    /// not exist yet.</para>
+    ///
+    /// <para>Pack skins are not in its gift, and this is not primness about a
+    /// back door -- it is that granting one would mean writing it into the save,
+    /// where <see cref="IsUnlocked"/> does not read, so the grant would show up
+    /// nowhere and the save would carry a lie. A pack is tested by installing
+    /// it.</para>
     /// </remarks>
     public void UnlockAll()
     {
         foreach (var palette in Palette.All)
         {
-            _unlocked.Add(palette.Name);
+            if (palette.Pack is null)
+            {
+                _unlocked.Add(palette.Name);
+            }
         }
     }
 
@@ -259,7 +341,13 @@ internal sealed class Progression
     {
         // Some skins are earned and not sold. A credit cannot open one, and
         // spending one here would take the credit and give nothing back.
-        if (palette.Award is not null)
+        //
+        // Some are sold, but not for this currency. Letting a credit open a
+        // pack skin would be charging twice for one thing -- money at the store
+        // and then five and a half hours at the widget -- and the credit would
+        // buy a name with no art behind it, since the pack's depot is not on
+        // this machine.
+        if (palette.Award is not null || palette.Pack is not null)
         {
             return false;
         }

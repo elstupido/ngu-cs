@@ -247,6 +247,19 @@ public partial class MainWindow : Window
         _glyphs = new Glyphs(Digits);
         Digits.Effect = _flare;
 
+        // Optional, and silent when absent — see Steam. A widget must not care
+        // whether it was launched from a store.
+        //
+        // First, because the restore below asks what this player owns and Steam
+        // is who knows. Nothing in Steam's own startup wants the window to
+        // exist; it finds a DLL or it does not.
+        Steam.Start();
+
+        // Which packs are in hand, asked once and held for the session. Between
+        // Steam coming up and the save being read, because a save that names a
+        // skin from a refunded pack must not be able to put it back on.
+        Pack.Resolve();
+
         // Before the window is shown, so the restored skin is the one
         // SourceInitialized goes on to apply and the widget never appears in the
         // wrong place and then jumps.
@@ -268,10 +281,6 @@ public partial class MainWindow : Window
         ApplyMode();
         BuildMenu();
         MarkPrestige();
-
-        // Optional, and silent when absent — see Steam. A widget must not care
-        // whether it was launched from a store.
-        Steam.Start();
 
         // Covers signing out and shutting down, which do not always come through
         // as an ordinary close.
@@ -717,7 +726,7 @@ public partial class MainWindow : Window
         // digits simply changing a moment late.
         var request = ++_skinRequest;
         var wanted = _palette;
-        var film = await Film.LoadAsync(wanted.Art, wanted.Radix);
+        var film = await Film.LoadAsync(wanted);
 
         if (request != _skinRequest)
         {
@@ -970,6 +979,17 @@ public partial class MainWindow : Window
         if (!string.IsNullOrEmpty(save.Skin))
         {
             _palette = Palette.ByName(save.Skin);
+
+            // The save is the authority on what was being worn, except about a
+            // pack. A refund, a machine that has not downloaded the DLC, a
+            // family-sharing session that ended: all of them leave a perfectly
+            // valid save naming a skin whose art is not on this disk, and
+            // wearing it would draw the number as flat type under the pack's
+            // name. Back to the default, which is always owned.
+            if (!Pack.Owned(_palette))
+            {
+                _palette = Palette.Default;
+            }
         }
 
         if (!string.IsNullOrEmpty(save.Difficulty))
@@ -1228,7 +1248,7 @@ public partial class MainWindow : Window
         TotalDecades: TotalDecades,
         Skins: _progress.UnlockedNames.Length,
         SkinsEarned: _progress.EarnedSkins,
-        SkinsTotal: Palette.All.Count);
+        SkinsTotal: Progression.EarnableSkins);
 
     /// <summary>
     /// Walk all twelve against the save, award what has been met, and tell
@@ -1298,10 +1318,36 @@ public partial class MainWindow : Window
         new Awards(_progress.IsEarned, odometer) { Owner = this }.ShowDialog();
     }
 
+    /// <summary>Send the player to a pack's store page.</summary>
+    /// <remarks>
+    /// <para>Everything the game does about selling anything, and it is one
+    /// line on purpose: the store page is Valve's, the price is Valve's, and a
+    /// widget improvising its own shopfront would be building a worse copy of
+    /// something the player already trusts.</para>
+    ///
+    /// <para>Silent off Steam, where there is no overlay to open. That leaves
+    /// an inert tile, which is the honest state of affairs: with no Steam the
+    /// only reason a pack reads as unbought is that its art is not on the
+    /// disk, and there is nowhere for the game to send somebody to fix it.
+    /// See <see cref="Pack.Resolve"/>.</para>
+    /// </remarks>
+    private static void ShowPack(Palette skin)
+    {
+        if (Pack.ById(skin.Pack) is { } pack)
+        {
+            Steam.ShowInStore(pack.AppId);
+        }
+    }
+
     private void OpenPicker()
     {
         var picker = new Picker(
-            Palette.All, _progress.IsUnlocked, _progress.Unlock, _progress.Credits, _palette)
+            Palette.All,
+            _progress.IsUnlocked,
+            _progress.Unlock,
+            ShowPack,
+            _progress.Credits,
+            _palette)
         {
             Owner = this,
         };

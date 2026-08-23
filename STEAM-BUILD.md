@@ -2,7 +2,8 @@
 
 Operational notes, not research. For the business side see
 [STEAM-PUBLISHING.md](STEAM-PUBLISHING.md); for stats and achievements see
-[STEAM-ACHIEVEMENTS.md](STEAM-ACHIEVEMENTS.md).
+[STEAM-ACHIEVEMENTS.md](STEAM-ACHIEVEMENTS.md); for paid packs and their own
+depots see [DLC.md](DLC.md).
 
 ## There is no installer
 
@@ -66,6 +67,14 @@ Publishes to `steam\content\`, copies in `steam_api64.dll`, strips PDBs, and
 **refuses to finish if the Steamworks DLL is missing** rather than quietly
 producing a depot where achievements and the overlay are silently dead.
 
+It also lifts any paid pack out of the published output. The csproj globs sweep
+`Assets\**\*.mp4` and a pack's art is under `Assets\Packs\<pack>\Digits` like
+everything else, so it publishes into `steam\content` along with the game —
+where leaving it would ship it to everybody, which is the one thing a paid pack
+must not do. Each pack moves to `steam\packs\<pack>\`, keeping its full relative
+layout, and the script prints what each one weighs. With no packs the folder
+does not exist and nothing moves. See [DLC.md](DLC.md).
+
 The portable build has no script of its own. It is one command:
 
 ```
@@ -114,6 +123,13 @@ Then:
 
 Spacewar is fine for proving init, callbacks and shutdown. It is **not** fine for
 achievements: its achievement names are not ours.
+
+`depot_build_482.vdf` is the same job for a paid pack and is **deliberately not
+referenced** — an app build naming a depot the app does not own fails the whole
+upload, base game included, so it stays out of the `depots` block until a real
+DLC app exists. When it goes in, it goes into **this** app build and never one of
+its own: a pack is an add-on, its depot belongs to the base app, and there is no
+second build script. [DLC.md](DLC.md) has the full checklist.
 
 ## What works with no AppID, and what does not
 

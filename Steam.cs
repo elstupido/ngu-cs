@@ -42,6 +42,15 @@ internal static class Steam
     /// <summary>The ISteamUserStats interface pointer, once we have one.</summary>
     private static IntPtr _stats;
 
+    /// <summary>ISteamApps, which is who knows what DLC this player owns.</summary>
+    private static IntPtr _apps;
+
+    /// <summary>
+    /// ISteamFriends, which owns the overlay — and therefore the only way to
+    /// show somebody a store page from inside the game.
+    /// </summary>
+    private static IntPtr _friends;
+
     /// <summary>Bring Steam up if it is there to be brought up.</summary>
     public static void Start()
     {
@@ -78,10 +87,24 @@ internal static class Steam
             }
 
             _stats = SteamAPI_SteamUserStats_v013();
+
+            // Neither of these is worth failing over. Without ISteamApps every
+            // pack reads as unowned, which is wrong but safe; without
+            // ISteamFriends the store link does nothing, which is a dead button
+            // and not a broken game. Both are named in the status line so the
+            // log says which one went missing rather than leaving somebody to
+            // work it out from the symptom.
+            _apps = SteamAPI_SteamApps_v008();
+            _friends = SteamAPI_SteamFriends_v017();
+
             Running = true;
             Status = _stats == IntPtr.Zero
                 ? "up, but ISteamUserStats is null: stats and achievements unavailable"
-                : "up";
+                : _apps == IntPtr.Zero
+                    ? "up, but ISteamApps is null: DLC will read as unowned"
+                    : _friends == IntPtr.Zero
+                        ? "up, but ISteamFriends is null: the store link will do nothing"
+                        : "up";
         }
         catch (Exception e)
         {
@@ -224,6 +247,50 @@ internal static class Steam
         }
     }
 
+    /// <summary>
+    /// Does this player have the DLC with this app id, and is it on disk?
+    /// </summary>
+    /// <remarks>
+    /// <para><c>BIsDlcInstalled</c> rather than <c>BIsSubscribedApp</c>, and the
+    /// difference matters here. Ownership is the question a storefront asks;
+    /// this game's question is whether the art it is about to draw exists,
+    /// because a pack lives in its own depot. Owned-but-not-downloaded would
+    /// pass an ownership check and then show every skin in the pack as flat
+    /// type, which looks like a bug rather than like a download.</para>
+    ///
+    /// <para>False whenever there is nothing to ask — no Steam, no ISteamApps,
+    /// or no app id yet. Unowned is the safe answer: it hides content rather
+    /// than granting it, and <see cref="Pack.Resolve"/> has its own rule for
+    /// the case where Steam is not the authority at all.</para>
+    /// </remarks>
+    public static bool OwnsDlc(uint appId) =>
+        Running
+        && _apps != IntPtr.Zero
+        && appId != 0
+        && SteamAPI_ISteamApps_BIsDlcInstalled(_apps, appId);
+
+    /// <summary>
+    /// Open the overlay on a store page. Does nothing if there is no overlay.
+    /// </summary>
+    /// <remarks>
+    /// Silent when it cannot work, because every caller is a click on something
+    /// the player can see and the alternative is a dialog explaining Steam to
+    /// somebody who is not running it. The button being inert is the message.
+    /// </remarks>
+    public static void ShowInStore(uint appId)
+    {
+        if (Running && _friends != IntPtr.Zero && appId != 0)
+        {
+            SteamAPI_ISteamFriends_ActivateGameOverlayToStore(_friends, appId, StoreNone);
+        }
+    }
+
+    /// <summary>
+    /// EOverlayToStoreFlag: show the page and do nothing else. The other values
+    /// add to cart, which is not a thing to do to somebody who clicked a tile.
+    /// </summary>
+    private const int StoreNone = 0;
+
     // ------------------------------------------------------------------------
     //  The flat C API. Verified present in steam_api64.dll, FileVersion
     //  10.51.08.25, which is the version this is written against.
@@ -279,4 +346,25 @@ internal static class Steam
     [DllImport(Dll, CallingConvention = CallingConvention.Cdecl)]
     [return: MarshalAs(UnmanagedType.I1)]
     private static extern bool SteamAPI_ISteamUserStats_StoreStats(IntPtr self);
+
+    /// <remarks>
+    /// Version-stamped like the stats accessor above, and the same warning
+    /// applies: Valve bumps the number when the interface changes, so a much
+    /// newer SDK dropped into <c>steam\redist</c> can turn these into null
+    /// pointers. <see cref="Status"/> names whichever one it was, in
+    /// <c>steam.log</c>, rather than letting DLC quietly read as unowned.
+    /// </remarks>
+    [DllImport(Dll, CallingConvention = CallingConvention.Cdecl)]
+    private static extern IntPtr SteamAPI_SteamApps_v008();
+
+    [DllImport(Dll, CallingConvention = CallingConvention.Cdecl)]
+    [return: MarshalAs(UnmanagedType.I1)]
+    private static extern bool SteamAPI_ISteamApps_BIsDlcInstalled(IntPtr self, uint appID);
+
+    [DllImport(Dll, CallingConvention = CallingConvention.Cdecl)]
+    private static extern IntPtr SteamAPI_SteamFriends_v017();
+
+    [DllImport(Dll, CallingConvention = CallingConvention.Cdecl)]
+    private static extern void SteamAPI_ISteamFriends_ActivateGameOverlayToStore(
+        IntPtr self, uint appID, int flag);
 }
