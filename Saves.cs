@@ -151,6 +151,14 @@ internal sealed record Save
     /// </remarks>
     public bool Powder { get; init; }
 
+    /// <summary>Whether the photosensitivity warning has been read.</summary>
+    /// <remarks>
+    /// Absent from an older save, which reads as false, so somebody who has
+    /// been here since before the warning existed is shown it once -- the same
+    /// as somebody arriving for the first time.
+    /// </remarks>
+    public bool Warned { get; init; }
+
     /// <summary>
     /// What the scope draws the wave with — a <c>Marks</c> name.
     /// </summary>

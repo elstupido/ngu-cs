@@ -915,6 +915,12 @@ public partial class MainWindow : Window
         Surge = _pulseSkin,
         Powder = _powder is not null,
         Marks = Wave.Mode.ToString(),
+
+        // Always true from here: the widget does not exist until the warning
+        // has been answered, so anything writing a save has already seen it.
+        // Carried rather than assumed, because Snapshot is the whole save and
+        // a field it forgets is a field that reverts on the next write.
+        Warned = true,
         Left = Left,
         Top = Top,
         Width = Width,

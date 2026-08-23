@@ -166,10 +166,24 @@ internal sealed class Confirm : Window
     }
 
     /// <summary>Ask, and wait for the answer.</summary>
-    public static bool Ask(Window owner, string heading, string body,
+    /// <remarks>
+    /// The owner may be absent. That is how the startup warning arrives: it
+    /// runs before there is a widget to centre on, and CenterOwner with
+    /// nothing owning it puts the window in the top-left corner.
+    /// </remarks>
+    public static bool Ask(Window? owner, string heading, string body,
                            string yes = "Yes", string no = "Cancel")
     {
-        var dialog = new Confirm(heading, body, yes, no) { Owner = owner };
+        var dialog = new Confirm(heading, body, yes, no);
+        if (owner is not null)
+        {
+            dialog.Owner = owner;
+        }
+        else
+        {
+            dialog.WindowStartupLocation = WindowStartupLocation.CenterScreen;
+        }
+
         dialog.ShowDialog();
         return dialog.Confirmed;
     }
