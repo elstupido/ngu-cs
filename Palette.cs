@@ -1388,7 +1388,17 @@ public sealed record Palette
         },
     ];
 
-    public static Palette Default => All[0];
+    /// <summary>What a fresh install opens on, and the stand-in for a name
+    /// that is no longer in the list.</summary>
+    /// <remarks>
+    /// The typographic Dark rather than whatever happens to be first. A new
+    /// player meets the widget before a single set of art has been unlocked,
+    /// and Dark is the one the acrylic flatters most. Looked up by name so the
+    /// picker stays free to reorder, and falling back to the first entry if
+    /// that name ever goes: this must not throw, and it must not call ByName,
+    /// which falls back to here.
+    /// </remarks>
+    public static Palette Default => All.FirstOrDefault(p => p.Name == "Dark") ?? All[0];
 
     public static Palette ByName(string name) =>
         All.FirstOrDefault(p => p.Name == name) ?? Default;
