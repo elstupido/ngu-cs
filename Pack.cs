@@ -67,7 +67,7 @@ internal sealed record Pack
         new Pack
         {
             Id = "roe",
-            Name = "Roe",
+            Name = "flexi - alien fish pond",
             AppId = 0,
         },
     ];
