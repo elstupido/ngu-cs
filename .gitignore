@@ -34,6 +34,19 @@ steam_appid.txt
 # forever, so the clips are the source of record and these are not.
 Assets/Digits/
 
+# Achievement and menu art. Generated, like the digits, and kept out of the
+# history for the same reason — but with one difference worth knowing: there is
+# no tools/BuildArt for these and no art/sources they come from, so nothing in
+# this repository will put them back. They are 12 MB and 120 KB respectively.
+#
+# The game degrades without them rather than breaking: a missing achievement
+# still shows in the case, drawn as type, exactly as a skin with no digit set
+# does. So a fresh clone builds and runs; it is just plainer.
+#
+# Back them up somewhere that is not this repository.
+Assets/Achievements/
+Assets/Menu/
+
 # The digit art's source clips: 178 MB of mp4, and another set every few days.
 # They are the input to tools/BuildArt rather than to the game — Assets/Digits
 # is derived from them and already ignored, and a clone needs neither to build
