@@ -40,6 +40,14 @@
          swept up by the game's default globbing and compiled into the widget. -->
     <Compile Remove="tools\**" />
     <None Remove="tools\**" />
+
+    <!-- The Steam shim is its own project too, and this exclusion is not
+         housekeeping: shim\Program.cs is the file that holds the DllImports of
+         Valve's proprietary steam_api64.dll, and the game is GPL-3 and may not
+         contain them. Default globbing would compile it straight back in and
+         undo the entire reason it was moved out. See shim\README.md. -->
+    <Compile Remove="shim\**" />
+    <None Remove="shim\**" />
   </ItemGroup>
 
   <ItemGroup>

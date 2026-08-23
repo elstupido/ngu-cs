@@ -144,6 +144,16 @@ When a build goes out — Steam included — all of the following must be true:
    it.**
 3. **The modification is marked.** The patch and the file header do that.
 4. **Attribution is visible in the game**, not just in a text file — see below.
+5. **Nothing proprietary is linked into the game.** GPL-3 §5 makes the combined
+   work GPL, and Valve's `steam_api64.dll` cannot be. So on Steam the game does
+   not load it: Steamworks runs in a separate program, `ngu-steam.exe`, under a
+   separate licence, reached over a pipe. See [../../shim/README.md](../../shim/README.md).
+   `steam/ship.ps1` refuses to build a depot whose game binary names that DLL,
+   because the alternative is a licence violation that compiles cleanly.
+
+   This obligation is ours to The Powder Toy's authors rather than the other way
+   round — it is their licence we would be breaking — which is exactly why it is
+   written down here beside the rest of what we owe them.
 
 ### Third-party libraries inside the DLL
 

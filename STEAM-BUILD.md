@@ -16,9 +16,13 @@ there is no .NET runtime to install either. The artifact is a **folder** plus tw
 | | `publish-portable\` | `steam\content\` |
 |---|---|---|
 | Made by | `dotnet publish -p:PublishSingleFile=true` | `steam\ship.ps1` |
-| Shape | one 146 MB exe + 6 DLLs | 1,405 files, 265 MB |
+| Shape | one 146 MB exe + 6 DLLs | 1,409 files, 265 MB |
 | For | handing someone a folder | the Steam depot |
-| Steamworks DLL | absent | present |
+| Steam shim + `steam_api64.dll` | absent | present |
+
+The portable build gets no Steam by construction rather than by exclusion: the
+shim is a separate project that `Ngu.csproj` does not reference, so publishing
+the game alone cannot pick it up. Nothing to remember and nothing to forget.
 
 Single-file is right for a zip you send a friend: one obvious thing to
 double-click. Separate files is right for a store that patches, though **by less
@@ -56,15 +60,51 @@ across 49 skins and rebuilding one re-uploads about **2 MB** — the same order 
 the single-file penalty. Separate files is still kept, but now only because it
 is free and slightly better, not because anything dwarfs it.
 
+## Steam runs in its own process
+
+The game never loads `steam_api64.dll`. It launches **`ngu-steam.exe`** and talks
+to it over a pipe in newline-delimited text.
+
+That is a licence structure, not an architecture. ngu links The Powder Toy and is
+GPL-3-or-later, which does not permit a combined work with Valve's proprietary
+library; two programs exchanging arm's-length messages are two programs. The full
+argument, the protocol, and the rules for not undoing it are in
+[shim/README.md](shim/README.md).
+
+What it costs, measured:
+
+| | |
+|---|---|
+| Depot size | **+188 KB**, four files. The shim targets plain `net9.0` against the game's `net9.0-windows`, so its runtime is a strict subset of the one already published and every framework DLL is a byte-identical overwrite. |
+| Startup | Nothing measurable. `Steam.Start` spawns and returns; commands sent before Steam is up wait in the pipe buffer and run in order. |
+| Per call | One `WriteLine` into a pipe. Only `Steam.Awarded` waits for an answer, and nothing on a frame path calls it. |
+| **The Steam overlay** | **Gone.** Steam hooks the process that initialised the API, which is now a windowless console program. |
+
+The overlay is the only real loss and it is close to free here: WPF renders
+through DWM rather than a swapchain the overlay knows how to hook, so it is
+doubtful it ever worked — worth confirming once there is a real AppID rather than
+Spacewar — and the game draws its own achievement toasts anyway. Achievements,
+stats and Auto-Cloud are all unaffected.
+
+`ship.ps1` reads the built `ngu.dll` and **refuses to produce a depot** if the
+string `steam_api64` appears in it. The separation is held apart by one
+`<Compile Remove="shim\**" />` in `Ngu.csproj`; delete that line and the game
+compiles the interop straight back in, builds clean, and ships in violation. So
+the check looks at the artifact rather than the intent.
+
 ## Build it
 
 ```
 powershell -ExecutionPolicy Bypass -File steam\ship.ps1
 ```
 
-Publishes to `steam\content\`, copies in `steam_api64.dll`, strips PDBs, and
-**refuses to finish if the Steamworks DLL is missing** rather than quietly
-producing a depot where achievements and the overlay are silently dead.
+Publishes the game to `steam\content\`, publishes the shim in beside it, copies
+in `steam_api64.dll`, and strips PDBs. It **refuses to finish** on any of three
+things rather than quietly producing a bad depot: the Steamworks DLL missing, the
+shim missing, or `ngu.dll` naming `steam_api64` — which would mean the GPL
+separation had been undone. A depot that is wrong in any of those ways is only
+visible in `steam.log` or in a lawyer's letter, neither of which anybody reads
+until something is already wrong.
 
 The portable build has no script of its own. It is one command:
 
@@ -80,6 +120,11 @@ Zip the *contents* of `publish-portable\` rather than the folder itself, so
 Not in version control. Put the 64-bit Windows redistributable at
 `steam\redist\steam_api64.dll`, from the SDK at
 partner.steamgames.com/downloads under `redistributable_bin\win64`.
+
+It is loaded by `ngu-steam.exe` and by nothing else. It lands in the same folder
+as `ngu.exe` because that is where the depot is — mere aggregation on a medium,
+not a combined work. What matters for the licence is that no game binary names
+it, which `ship.ps1` checks.
 
 > The copy currently there was scavenged off this machine to get the plumbing
 > working before the partner account exists. **Replace it from a real SDK
@@ -117,26 +162,40 @@ achievements: its achievement names are not ours.
 
 ## What works with no AppID, and what does not
 
-Verified working against Spacewar:
+Verified working against Spacewar, through the shim, from the built depot:
 
 - `SteamAPI_InitFlat` succeeds, Steam's own `RunningAppID` reads `480`
-- `ISteamUserStats` resolves
-- Clean shutdown
-- With Steam absent, or an AppID we do not own, **the game runs exactly as
-  normal** and says why in `%APPDATA%\ngu\steam.log`
+- `ISteamUserStats` resolves; a `SetAchievement` / `StoreStats` / `GetAchievement`
+  round trip returns the right answer over the pipe
+- The game launches the shim as a child and `steam.log` reads `up`
+- **Killing the game leaves no orphan.** The pipe closes however the game dies, so
+  the shim reads end of stream and shuts Steam down on its own — a crash gets the
+  same clean exit a quit does
+- Closing the window normally writes `shut down`
+- With Steam absent, an AppID we do not own, or no shim shipped at all, **the game
+  runs exactly as normal** and says why in `%APPDATA%\ngu\steam.log`
 
 Blocked until the app exists: stat and achievement definitions, Auto-Cloud
 config, store page, content survey, and any real upload.
 
-## Two traps that are already handled
+## Three traps that are already handled
 
-**`SteamAPI_Init` is not an exported function.** It is an inline macro in the SDK
+**`SteamAPI_Init` is not an exported function.** (In `shim\Program.cs` now, but
+the trap is the same wherever the interop lives.) It is an inline macro in the SDK
 header, so the string is present in the DLL while no entry point of that name
 exists — a `DllImport` of it fails at runtime with
 `EntryPointNotFoundException`. The export to use for a non-C++ binding is
 **`SteamAPI_InitFlat`**, which additionally returns a result code and a reason
 string instead of a bare bool. Confirmed by reading the PE export table: 1,054
 exports, and `SteamAPI_Init` is not among them.
+
+**Steamworks writes to stderr without being asked.** On init it prints the
+breakpad AppID line and a cached Steam ID. That is why the shim's protocol is on
+**stdout** and why the game deliberately leaves **stderr unredirected** — Valve
+then talks into an invalid handle and is swallowed. Redirecting stderr as well
+would hand the shim a pipe nobody drains, and Steamworks would wedge on a full
+buffer the moment it had more than four kilobytes to say. Which stream is which
+was established by running the shim with each one discarded in turn, not assumed.
 
 **The save is outside the install directory.** It lives in
 `%APPDATA%\ngu\save.json`, which means:

@@ -1,0 +1,44 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The Steamworks half of ngu, built as its own executable.
+
+    This is a separate program from the game, on purpose and for a licence
+    reason rather than an architectural one - see README.md. Nothing here is
+    referenced by Ngu.csproj and nothing here may ever be: the game must not
+    contain a single line that touches steam_api64.dll.
+  -->
+
+  <PropertyGroup>
+    <!-- WinExe rather than Exe so no console is ever allocated. The parent
+         redirects both pipes and nobody is meant to see this process at all;
+         double-clicked by hand it reads EOF on a null stdin and exits, which
+         is the right thing for it to do. -->
+    <OutputType>WinExe</OutputType>
+
+    <!-- Plain net9.0, not net9.0-windows. There is no window, no WPF and no
+         Windows SDK projection here - only a pipe and eight P/Invokes - and
+         the narrower framework keeps the published runtime a strict subset of
+         the game's, which is what lets the two share one copy. See ship.ps1. -->
+    <TargetFramework>net9.0</TargetFramework>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>ngu-steam</AssemblyName>
+    <RootNamespace>NguSteam</RootNamespace>
+
+    <!-- Nothing here formats a number for a human or compares a string in a
+         culture. Dropping ICU saves ~30 MB of published payload. -->
+    <InvariantGlobalization>true</InvariantGlobalization>
+
+    <Product>ngu</Product>
+    <AssemblyTitle>ngu Steam shim</AssemblyTitle>
+    <Description>Out-of-process Steamworks bridge for ngu</Description>
+    <Company>elstupido</Company>
+    <!-- Deliberately NOT the game's GPL-3.0-or-later. This binary links
+         proprietary code and must not be under a licence that forbids it. -->
+    <Copyright>Zlib</Copyright>
+    <Version>0.1.0</Version>
+  </PropertyGroup>
+
+</Project>

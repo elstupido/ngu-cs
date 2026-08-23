@@ -1,29 +1,37 @@
+using System.Diagnostics;
 using System.IO;
-using System.Runtime.InteropServices;
+using System.Text;
 
 namespace Ngu;
 
 /// <summary>
-/// The Steamworks API, or nothing at all.
+/// The Steamworks API, at arm's length — or nothing at all.
 /// </summary>
 /// <remarks>
-/// <para>Hand-rolled against the flat C API rather than taking a wrapper
-/// package. We need eight functions, the project has no NuGet dependencies, and
-/// <see cref="Acrylic"/> already establishes that interop lives here in the
-/// open.</para>
+/// <para><b>There is no Steamworks in this file, and there must never be.</b>
+/// ngu links The Powder Toy and is therefore GPL-3.0-or-later, and GPL-3 does
+/// not permit a combined work with Valve's proprietary <c>steam_api64.dll</c>.
+/// So the eight P/Invokes this class used to hold now live in a separate
+/// program, <c>ngu-steam.exe</c>, under a separate licence, and everything below
+/// is a client for a pipe. Two programs exchanging newline-delimited text are
+/// two programs. See <c>shim/README.md</c> for the argument in full.</para>
+///
+/// <para>That is a licence constraint expressed as an architecture, which means
+/// it is not free to ignore later. Adding a <c>DllImport</c> here to save a
+/// round trip would quietly undo the whole thing.</para>
 ///
 /// <para><b>Everything here is optional at runtime.</b> The same build has to run
 /// under Steam and as a folder handed to somebody with no Steam installed, so the
-/// gate is whether <c>steam_api64.dll</c> is sitting next to the executable. No
-/// DLL, no Steam, no complaints: every call becomes a no-op and the game neither
-/// knows nor cares. The portable build simply omits the file.</para>
+/// gate is whether <c>ngu-steam.exe</c> is sitting next to the executable. No
+/// shim, no Steam, no complaints: every call becomes a no-op and the game neither
+/// knows nor cares. The portable build simply omits it.</para>
 ///
-/// <para>The interface accessor is version-stamped,
-/// <c>SteamAPI_SteamUserStats_v013</c>, and Valve bumps that number when the
-/// interface changes. Since we ship the DLL ourselves the version is pinned by
-/// us, but it does mean dropping in a much newer SDK can break the lookup, which
-/// is why <see cref="Status"/> exists to say so out loud rather than failing
-/// silently.</para>
+/// <para><b>Nothing here blocks except <see cref="Awarded"/>.</b> The shim is
+/// launched and then written to; commands sent before it has finished bringing
+/// Steam up wait in the pipe buffer and run in order the moment it starts
+/// reading. There is deliberately no handshake to wait on, because
+/// <see cref="Start"/> is called during window construction and a widget must not
+/// spend the user's first frame waiting on a store.</para>
 ///
 /// <para>Runtime strings here stay plain ASCII on purpose. They end up in a log
 /// file that gets read by whatever is to hand, and a stray em dash coming back as
@@ -31,85 +39,364 @@ namespace Ngu;
 /// </remarks>
 internal static class Steam
 {
-    private const string Dll = "steam_api64.dll";
+    /// <summary>The other half. Beside the game, or not shipped at all.</summary>
+    private const string Shim = "ngu-steam.exe";
+
+    /// <summary>
+    /// How long <see cref="Awarded"/> will wait for the shim to answer.
+    /// </summary>
+    /// <remarks>
+    /// Generous for a round trip through a pipe to a process that answers off a
+    /// dictionary lookup, and short enough that a wedged shim cannot be felt as a
+    /// dropped frame. The fallback is "not awarded", which is also what the whole
+    /// class returns when Steam is absent, so a timeout degrades to the ordinary
+    /// no-Steam path rather than to anything new.
+    /// </remarks>
+    private static readonly TimeSpan AskTimeout = TimeSpan.FromMilliseconds(250);
+
+    /// <summary>How long <see cref="Stop"/> waits before it stops being polite.</summary>
+    private static readonly TimeSpan StopTimeout = TimeSpan.FromSeconds(2);
+
+    private static volatile bool _running;
+    private static volatile string _status = "not started";
 
     /// <summary>Did Steam actually come up? False is a perfectly good answer.</summary>
-    public static bool Running { get; private set; }
+    public static bool Running => _running;
 
     /// <summary>Why Steam is or is not running. Diagnostics only.</summary>
-    public static string Status { get; private set; } = "not started";
+    public static string Status => _status;
 
-    /// <summary>The ISteamUserStats interface pointer, once we have one.</summary>
-    private static IntPtr _stats;
+    private static Process? _shim;
+    private static StreamWriter? _writer;
 
-    /// <summary>Bring Steam up if it is there to be brought up.</summary>
+    /// <summary>Set by <see cref="Stop"/> so the reader does not report a goodbye as a death.</summary>
+    private static volatile bool _stopping;
+
+    /// <summary>Serialises writes into the pipe. Stats can be set from any thread.</summary>
+    private static readonly Lock Gate = new();
+
+    /// <summary>Holds <see cref="Awarded"/> to one outstanding question at a time.</summary>
+    /// <remarks>
+    /// The protocol has no request ids because it does not need them: this lock
+    /// is what guarantees there is only ever one answer in flight, which is
+    /// cheaper than correlating and a great deal easier to read. The reader
+    /// thread deliberately does <b>not</b> take this lock — it publishes through
+    /// <see cref="_answer"/> and <see cref="Replied"/> instead, because a reader
+    /// that waited on a lock held by a thread waiting on the reader is the one
+    /// deadlock this design could have.
+    /// </remarks>
+    private static readonly Lock AskGate = new();
+
+    private static readonly ManualResetEventSlim Replied = new(false);
+    private static volatile string? _answer;
+
+    /// <summary>Bring the shim up if it is there to be brought up.</summary>
     public static void Start()
     {
-        Resolve();
-        Note(Status);
-    }
+        var exe = Path.Combine(AppContext.BaseDirectory, Shim);
 
-    /// <remarks>
-    /// The file check comes first deliberately. Letting the P/Invoke throw
-    /// <see cref="DllNotFoundException"/> would work, but the overwhelmingly
-    /// common case for this game is "no Steam", and that case should not cost an
-    /// exception on every launch.
-    /// </remarks>
-    private static void Resolve()
-    {
-        if (!File.Exists(Path.Combine(AppContext.BaseDirectory, Dll)))
+        // The file check comes first deliberately. Letting Process.Start throw
+        // would work, but the overwhelmingly common case for this game is "no
+        // Steam", and that case should not cost an exception on every launch.
+        if (!File.Exists(exe))
         {
-            Status = $"{Dll} not present, running without Steam";
+            Update($"{Shim} not present, running without Steam");
             return;
         }
 
         try
         {
-            // SteamErrMsg is a char[1024] the SDK fills in with a reason.
-            var reason = new byte[1024];
-            var result = SteamAPI_InitFlat(reason);
-
-            if (result != InitOk)
+            var info = new ProcessStartInfo(exe)
             {
-                // Steam not running, not logged in, a different OS user, or the
-                // app is not configured. All of them are survivable.
-                Status = $"init failed ({Explain(result)}): {Ascii(reason)}";
+                UseShellExecute = false,
+                CreateNoWindow = true,
+                RedirectStandardInput = true,
+                RedirectStandardOutput = true,
+
+                // Standard error is deliberately NOT redirected, and that is
+                // load-bearing. Steamworks writes its own chatter there without
+                // being asked -- "Setting breakpad minidump AppID", a cached
+                // Steam ID -- which is exactly why the protocol lives on stdout
+                // instead, verified by running the shim with each stream
+                // discarded in turn. Redirecting stderr as well would hand the
+                // shim a pipe nobody drains, and Steamworks would wedge on a
+                // full buffer the moment it had more than four kilobytes to say.
+                // Left alone it inherits this process's stderr, which for a
+                // windowed app is an invalid handle and swallows the lot.
+                // Pinned rather than inherited from the console code page, of
+                // which there is none. Both ends name the same encoding so
+                // neither can be surprised by the other's bytes.
+                StandardInputEncoding = new UTF8Encoding(false),
+                StandardOutputEncoding = new UTF8Encoding(false),
+                WorkingDirectory = AppContext.BaseDirectory,
+            };
+
+            var shim = Process.Start(info);
+            if (shim is null)
+            {
+                Update("shim would not start");
                 return;
             }
 
-            _stats = SteamAPI_SteamUserStats_v013();
-            Running = true;
-            Status = _stats == IntPtr.Zero
-                ? "up, but ISteamUserStats is null: stats and achievements unavailable"
-                : "up";
+            _shim = shim;
+            _writer = shim.StandardInput;
+            _stopping = false;
+            Update("shim started");
+
+            new Thread(() => Listen(shim.StandardOutput))
+            {
+                IsBackground = true,
+                Name = "steam-shim",
+            }.Start();
         }
         catch (Exception e)
         {
-            // A missing entry point means the shipped DLL is a different SDK
-            // version than this code expects. Worth saying rather than crashing
-            // a widget over a feature nobody asked for.
-            Running = false;
-            Status = $"{e.GetType().Name}: {e.Message}";
+            Update($"{e.GetType().Name}: {e.Message}");
         }
     }
 
-    /// <summary>ESteamAPIInitResult values worth naming.</summary>
-    private const int InitOk = 0;
-
-    private static string Explain(int result) => result switch
+    /// <summary>
+    /// Read the shim's side of the conversation until it stops talking.
+    /// </summary>
+    /// <remarks>
+    /// End of stream is the only death detection this class needs, and it is
+    /// free: the pipe closes when the shim exits, however it exits. That is why
+    /// <see cref="Pump"/> does not have to check.
+    /// </remarks>
+    private static void Listen(StreamReader output)
     {
-        0 => "ok",
-        1 => "generic failure",
-        2 => "no Steam client",
-        3 => "version mismatch",
-        _ => $"result {result}",
-    };
+        try
+        {
+            while (output.ReadLine() is { } line)
+            {
+                Handle(line);
+            }
+        }
+        catch
+        {
+            // A broken pipe is the shim going away, which is the same event as
+            // end of stream and gets the same handling.
+        }
 
-    /// <summary>Read a NUL-terminated buffer the SDK filled in.</summary>
-    private static string Ascii(byte[] buffer)
+        _running = false;
+        _writer = null;
+
+        // Release anyone waiting on an answer that is now never coming.
+        Replied.Set();
+
+        if (!_stopping)
+        {
+            // It left on its own. Most likely Steam was not running, which the
+            // shim reports and then exits over rather than idling on a runtime
+            // to discard commands nobody can fulfil.
+            Update(_status is "shim started" ? "shim exited without a word" : _status);
+        }
+    }
+
+    private static void Handle(string line)
     {
-        var end = Array.IndexOf<byte>(buffer, 0);
-        return end <= 0 ? "(no detail)" : System.Text.Encoding.UTF8.GetString(buffer, 0, end);
+        if (line == "up")
+        {
+            _running = true;
+            Update("up");
+        }
+        else if (line.StartsWith("down ", StringComparison.Ordinal))
+        {
+            _running = false;
+            Update(line[5..]);
+        }
+        else if (line.StartsWith("is ", StringComparison.Ordinal))
+        {
+            _answer = line[3..];
+            Replied.Set();
+        }
+    }
+
+    /// <summary>Write one command. Never throws, never blocks on the far end.</summary>
+    private static bool Send(string line)
+    {
+        var writer = _writer;
+        if (writer is null)
+        {
+            return false;
+        }
+
+        try
+        {
+            lock (Gate)
+            {
+                writer.Write(line);
+                writer.Write('\n');
+                writer.Flush();
+            }
+            return true;
+        }
+        catch
+        {
+            // The shim is gone. Listen is about to notice, or already has; a
+            // dead Steam integration is not worth an exception reaching a game
+            // loop.
+            return false;
+        }
+    }
+
+    /// <summary>
+    /// Whether a name can cross the wire as-is.
+    /// </summary>
+    /// <remarks>
+    /// The protocol is space-delimited and newline-terminated, which is safe
+    /// because Steam's API names are <c>[A-Za-z0-9_]</c> by convention — see
+    /// STEAM-ACHIEVEMENTS.md §2.1. This checks rather than trusts, because the
+    /// cost of being wrong is a desynchronised pipe rather than a rejected call,
+    /// and that is the kind of bug that looks like Steam being flaky.
+    /// </remarks>
+    private static bool Sendable(string name) =>
+        !string.IsNullOrEmpty(name) && !name.AsSpan().ContainsAny(' ', '\r', '\n');
+
+    /// <summary>
+    /// Let Steam run its callbacks.
+    /// </summary>
+    /// <remarks>
+    /// <b>Intentionally empty.</b> The shim owns Steam's callback pump and runs
+    /// it on its own clock, ten times a second, because it is the process that
+    /// holds the API. The call site stays because it is the honest place to
+    /// document that boundary, and because it is the hook to use if the shim ever
+    /// needs the game's frame clock for something.
+    /// </remarks>
+    public static void Pump()
+    {
+    }
+
+    /// <summary>
+    /// Set a stat. In memory only; <see cref="Flush"/> is what persists it.
+    /// </summary>
+    public static void SetStat(string name, int value)
+    {
+        if (Sendable(name))
+        {
+            Send($"stat {name} {value}");
+        }
+    }
+
+    /// <summary>
+    /// Unlock an achievement. In memory only, and idempotent, so re-awarding
+    /// something already earned is free. That is what makes a reconcile pass over
+    /// the whole list on load the right design.
+    /// </summary>
+    public static void Award(string apiName)
+    {
+        if (Sendable(apiName))
+        {
+            Send($"ach {apiName}");
+        }
+    }
+
+    /// <summary>
+    /// Ask Steam whether an achievement is already unlocked.
+    /// </summary>
+    /// <remarks>
+    /// The one call that waits, because it is the one call with an answer. It is
+    /// off any hot path by design — the save decides who is earned, and Steam is
+    /// a projection of the save that is never asked what it thinks (see
+    /// <c>MainWindow.Reconcile</c>). Keep it that way and the quarter second
+    /// worst case never lands on a frame.
+    /// </remarks>
+    public static bool Awarded(string apiName)
+    {
+        if (!_running || !Sendable(apiName))
+        {
+            return false;
+        }
+
+        lock (AskGate)
+        {
+            _answer = null;
+            Replied.Reset();
+
+            if (!Send($"get {apiName}") || !Replied.Wait(AskTimeout))
+            {
+                return false;
+            }
+
+            var part = _answer?.Split(' ');
+            return part is { Length: 2 } && part[0] == apiName && part[1] == "1";
+        }
+    }
+
+    /// <summary>
+    /// Show a progress toast without unlocking anything. Purely cosmetic, and
+    /// stores no state.
+    /// </summary>
+    public static void ShowProgress(string apiName, uint current, uint target)
+    {
+        if (Sendable(apiName))
+        {
+            Send($"prog {apiName} {current} {target}");
+        }
+    }
+
+    /// <summary>
+    /// Push everything set since the last call, and fire any unlock toasts.
+    /// </summary>
+    /// <remarks>
+    /// <b>The expensive one, and rate limited.</b> Valve's guidance is a call
+    /// frequency "on the order of minutes, rather than seconds", and excess calls
+    /// simply fail. This game changes its central number sixty times a second, so
+    /// calling this on every change would drop achievement unlocks on the floor.
+    /// Setting stats and achievements is free; only this is not.
+    /// </remarks>
+    public static void Flush() => Send("flush");
+
+    /// <summary>
+    /// Say goodbye, and mean it.
+    /// </summary>
+    /// <remarks>
+    /// Closing stdin is the whole protocol for shutdown: the shim reads end of
+    /// stream, calls <c>SteamAPI_Shutdown</c> and exits on its own. That also
+    /// means an ungraceful death of the game — a crash, a kill — shuts Steam down
+    /// correctly too, because the pipe closes either way. There are no orphans to
+    /// leave behind.
+    /// </remarks>
+    public static void Stop()
+    {
+        _stopping = true;
+
+        var shim = _shim;
+        var writer = _writer;
+        _shim = null;
+        _writer = null;
+        _running = false;
+
+        if (shim is null)
+        {
+            return;
+        }
+
+        try
+        {
+            writer?.Close();
+            if (!shim.WaitForExit((int)StopTimeout.TotalMilliseconds))
+            {
+                shim.Kill(entireProcessTree: true);
+            }
+        }
+        catch
+        {
+            // Already gone, or never really there.
+        }
+        finally
+        {
+            shim.Dispose();
+        }
+
+        Update("shut down");
+    }
+
+    /// <summary>Set the status and write it down, in that order.</summary>
+    private static void Update(string status)
+    {
+        _status = status;
+        Note(status);
     }
 
     /// <summary>
@@ -118,8 +405,9 @@ internal static class Steam
     /// <remarks>
     /// A widget with no console, no title bar and no error surface needs
     /// somewhere to say "the DLL you shipped is a different SDK version than the
-    /// game expects". Otherwise that failure is invisible, and indistinguishable
-    /// from Steam simply being absent. One line, overwritten each launch.
+    /// shim expects". Otherwise that failure is invisible, and indistinguishable
+    /// from Steam simply being absent. One line, overwritten each time it
+    /// changes — so what is left at the end is the last thing that was true.
     /// </remarks>
     private static void Note(string status)
     {
@@ -138,145 +426,4 @@ internal static class Steam
             // Diagnostics are not worth an exception on startup.
         }
     }
-
-    /// <summary>
-    /// Let Steam run its callbacks. Wants calling at least once a second.
-    /// </summary>
-    public static void Pump()
-    {
-        if (Running)
-        {
-            SteamAPI_RunCallbacks();
-        }
-    }
-
-    public static void Stop()
-    {
-        if (Running)
-        {
-            SteamAPI_Shutdown();
-            Running = false;
-            Status = "shut down";
-        }
-    }
-
-    /// <summary>
-    /// Set a stat. In memory only; <see cref="Flush"/> is what persists it.
-    /// </summary>
-    public static void SetStat(string name, int value)
-    {
-        if (Running && _stats != IntPtr.Zero)
-        {
-            SteamAPI_ISteamUserStats_SetStatInt32(_stats, name, value);
-        }
-    }
-
-    /// <summary>
-    /// Unlock an achievement. In memory only, and idempotent, so re-awarding
-    /// something already earned is free. That is what makes a reconcile pass over
-    /// the whole list on load the right design.
-    /// </summary>
-    public static void Award(string apiName)
-    {
-        if (Running && _stats != IntPtr.Zero)
-        {
-            SteamAPI_ISteamUserStats_SetAchievement(_stats, apiName);
-        }
-    }
-
-    public static bool Awarded(string apiName)
-    {
-        if (Running && _stats != IntPtr.Zero
-            && SteamAPI_ISteamUserStats_GetAchievement(_stats, apiName, out var got))
-        {
-            return got;
-        }
-        return false;
-    }
-
-    /// <summary>
-    /// Show a progress toast without unlocking anything. Purely cosmetic, and
-    /// stores no state.
-    /// </summary>
-    public static void ShowProgress(string apiName, uint current, uint target)
-    {
-        if (Running && _stats != IntPtr.Zero)
-        {
-            SteamAPI_ISteamUserStats_IndicateAchievementProgress(_stats, apiName, current, target);
-        }
-    }
-
-    /// <summary>
-    /// Push everything set since the last call, and fire any unlock toasts.
-    /// </summary>
-    /// <remarks>
-    /// <b>The expensive one, and rate limited.</b> Valve's guidance is a call
-    /// frequency "on the order of minutes, rather than seconds", and excess calls
-    /// simply fail. This game changes its central number sixty times a second, so
-    /// calling this on every change would drop achievement unlocks on the floor.
-    /// Setting stats and achievements is free; only this is not.
-    /// </remarks>
-    public static void Flush()
-    {
-        if (Running && _stats != IntPtr.Zero)
-        {
-            SteamAPI_ISteamUserStats_StoreStats(_stats);
-        }
-    }
-
-    // ------------------------------------------------------------------------
-    //  The flat C API. Verified present in steam_api64.dll, FileVersion
-    //  10.51.08.25, which is the version this is written against.
-    // ------------------------------------------------------------------------
-
-    /// <remarks>
-    /// <c>SteamAPI_Init</c> is <b>not an export</b> — it is an inline macro in the
-    /// SDK header that calls <c>SteamInternal_SteamAPI_Init</c>, so the name
-    /// appears in the binary as a string while no entry point of that name
-    /// exists. Verified by reading the PE export table: 1054 exports, and
-    /// <c>SteamAPI_Init</c> is not among them.
-    ///
-    /// <c>SteamAPI_InitFlat</c> is the entry point meant for exactly this case —
-    /// bindings that are not C++ — and it returns an <c>ESteamAPIInitResult</c>
-    /// plus a reason string rather than a bare bool, which is what makes a useful
-    /// log line possible.
-    /// </remarks>
-    [DllImport(Dll, CallingConvention = CallingConvention.Cdecl)]
-    private static extern int SteamAPI_InitFlat(
-        [Out, MarshalAs(UnmanagedType.LPArray, SizeConst = 1024)] byte[] errorMessage);
-
-    [DllImport(Dll, CallingConvention = CallingConvention.Cdecl)]
-    private static extern void SteamAPI_Shutdown();
-
-    [DllImport(Dll, CallingConvention = CallingConvention.Cdecl)]
-    private static extern void SteamAPI_RunCallbacks();
-
-    [DllImport(Dll, CallingConvention = CallingConvention.Cdecl)]
-    private static extern IntPtr SteamAPI_SteamUserStats_v013();
-
-    [DllImport(Dll, CallingConvention = CallingConvention.Cdecl)]
-    [return: MarshalAs(UnmanagedType.I1)]
-    private static extern bool SteamAPI_ISteamUserStats_SetAchievement(
-        IntPtr self, [MarshalAs(UnmanagedType.LPUTF8Str)] string name);
-
-    [DllImport(Dll, CallingConvention = CallingConvention.Cdecl)]
-    [return: MarshalAs(UnmanagedType.I1)]
-    private static extern bool SteamAPI_ISteamUserStats_GetAchievement(
-        IntPtr self, [MarshalAs(UnmanagedType.LPUTF8Str)] string name,
-        [MarshalAs(UnmanagedType.I1)] out bool achieved);
-
-    [DllImport(Dll, CallingConvention = CallingConvention.Cdecl)]
-    [return: MarshalAs(UnmanagedType.I1)]
-    private static extern bool SteamAPI_ISteamUserStats_SetStatInt32(
-        IntPtr self, [MarshalAs(UnmanagedType.LPUTF8Str)] string name, int data);
-
-    [DllImport(Dll, CallingConvention = CallingConvention.Cdecl)]
-    [return: MarshalAs(UnmanagedType.I1)]
-    private static extern bool SteamAPI_ISteamUserStats_IndicateAchievementProgress(
-        IntPtr self, [MarshalAs(UnmanagedType.LPUTF8Str)] string name,
-        uint currentProgress, uint maxProgress);
-
-    [DllImport(Dll, CallingConvention = CallingConvention.Cdecl)]
-    [return: MarshalAs(UnmanagedType.I1)]
-    private static extern bool SteamAPI_ISteamUserStats_StoreStats(IntPtr self);
 }
