@@ -1433,6 +1433,60 @@ public sealed record Palette
             WaveAmplitude = 1.6,
             PopScale = 0.26,
         },
+
+        // Ten famous fractals, one per numeral: Apollonian gasket, Cantor set,
+        // Koch curve, Sierpinski triangle, Heighway dragon, Barnsley fern,
+        // Fibonacci spiral, Julia set, Mandelbrot set, Newton basins. Measured
+        // median hue 41 degrees, gold through amber, no green on the sheet.
+        new Palette
+        {
+            Name = "Fractal",
+            Art = "Fractal",
+            Pack = "fractal",
+            Tint = 0x6A1A1206,
+            Magnitude = Color.FromRgb(0xE8, 0xB4, 0x60),
+            Chrome = Color.FromRgb(0xE8, 0xC0, 0x78),
+            Rollover = Color.FromRgb(0xFF, 0xC0, 0x50),
+            HueBase = 41,
+            HueSpread = 30,
+            HueDrift = 0.4,
+            Saturation = 0.85,
+            Lightness = 0.62,
+            // The recursion is already moving; a wave on top reads as the whole
+            // number wobbling, the same note as Ember's.
+            WaveAmplitude = 0,
+            PopScale = 0.24,
+        },
+
+        // Ten cutaway shops staffed by cats - cafe, grocery, home, arcade,
+        // laundromat, airport, diner, beach, nightclub, bookshop. The first
+        // SCENE sheet in the game rather than a material one, and the only set
+        // cut square: its glyphs measured aspect 1.01, so the clips are 384x384
+        // where every other set is 384x448. The game scales art by height, so a
+        // cat digit simply sits wider in a number than the others do.
+        //
+        // Measured median hue 33 degrees - wood, enamel and ginger fur - with
+        // enough blue and violet in the arcade and the nightclub that the type
+        // fallback spreads wide rather than committing to the warm end.
+        new Palette
+        {
+            Name = "Cat Shops",
+            Art = "Cats",
+            Pack = "cats",
+            Tint = 0x6A160E08,
+            Magnitude = Color.FromRgb(0xE8, 0xB0, 0x70),
+            Chrome = Color.FromRgb(0xE8, 0xBC, 0x88),
+            Rollover = Color.FromRgb(0xFF, 0xB4, 0x5C),
+            HueBase = 33,
+            HueSpread = 52,
+            HueDrift = 0.35,
+            Saturation = 0.70,
+            Lightness = 0.62,
+            // Rooms full of props that are already busy on their own; a wave on
+            // top would read as the building swaying.
+            WaveAmplitude = 0,
+            PopScale = 0.22,
+        },
     ];
 
     /// <summary>What a fresh install opens on, and the stand-in for a name

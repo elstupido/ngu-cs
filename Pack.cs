@@ -70,6 +70,18 @@ internal sealed record Pack
             Name = "flexi - alien fish pond",
             AppId = 0,
         },
+        new Pack
+        {
+            Id = "fractal",
+            Name = "flexi - fractal set",
+            AppId = 0,
+        },
+        new Pack
+        {
+            Id = "cats",
+            Name = "flexi - cat shops",
+            AppId = 0,
+        },
     ];
 
     /// <summary>The pack with this id, or null — including for null.</summary>
