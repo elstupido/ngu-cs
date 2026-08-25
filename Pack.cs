@@ -82,6 +82,12 @@ internal sealed record Pack
             Name = "flexi - cat shops",
             AppId = 0,
         },
+        new Pack
+        {
+            Id = "barbarian",
+            Name = "flexi - barbarian steel",
+            AppId = 0,
+        },
     ];
 
     /// <summary>The pack with this id, or null — including for null.</summary>

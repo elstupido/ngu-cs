@@ -1487,6 +1487,37 @@ public sealed record Palette
             WaveAmplitude = 0,
             PopScale = 0.22,
         },
+
+        // Polished chrome numerals with a chibi barbarian working on each one.
+        // Cut at 512x384 - wider than any other set, because each subject is a
+        // numeral PLUS a figure beside it and the content measured aspect 1.34.
+        // The game scales art by height, so these sit wider in a number than the
+        // rest do.
+        //
+        // The art is mostly desaturated steel, so the type fallback takes its
+        // colour from the leather and skin rather than the chrome: a narrow warm
+        // band, low saturation, so a missing set does not fall back to something
+        // brighter than the art it stands in for.
+        new Palette
+        {
+            Name = "Barbarian",
+            Art = "Barbarian",
+            Pack = "barbarian",
+            Tint = 0x6A121418,
+            Magnitude = Color.FromRgb(0xC8, 0xB0, 0x90),
+            Chrome = Color.FromRgb(0xD4, 0xC4, 0xAC),
+            Rollover = Color.FromRgb(0xE8, 0xC4, 0x88),
+            HueBase = 28,
+            HueSpread = 16,
+            HueDrift = 0.12,
+            Saturation = 0.34,
+            Lightness = 0.68,
+            // Heavy steel that already rings and shifts under him; a wave on top
+            // would read as the whole plate wobbling, which is the opposite of
+            // what the law is doing.
+            WaveAmplitude = 0,
+            PopScale = 0.24,
+        },
     ];
 
     /// <summary>What a fresh install opens on, and the stand-in for a name
