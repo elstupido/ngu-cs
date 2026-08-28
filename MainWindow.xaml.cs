@@ -2223,6 +2223,13 @@ public partial class MainWindow : Window
             ? Visibility.Visible
             : Visibility.Collapsed;
 
+        // The scrims ride with the stage. Either visualiser on means the
+        // chrome and the corner numbers are sitting on a preset's colours,
+        // which owe them nothing — the gradients give them their ground back.
+        var staged = _milk is not null || _powder is not null;
+        ScrimTop.Visibility = staged ? Visibility.Visible : Visibility.Collapsed;
+        ScrimBottom.Visibility = staged ? Visibility.Visible : Visibility.Collapsed;
+
         // The toggles glow a little while they are on. What is on screen
         // already says which mode this is; the icons only have to agree.
         ClockButton.Opacity = _clockMode ? 0.85 : 0.5;
