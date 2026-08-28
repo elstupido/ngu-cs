@@ -80,6 +80,14 @@ public partial class MainWindow : Window
     private const double FlareDecay = 0.7;
 
     private readonly DispatcherTimer _timer = new(DispatcherPriority.Render);
+
+    /// <summary>Cancelled when the widget is closing, for work nobody is waiting on.</summary>
+    /// <remarks>
+    /// Stops the thumbnail prewarm queueing more decodes. It cannot stop one
+    /// already inside Media Foundation, and does not try — see the note on
+    /// <c>Decode.Start</c> about a shutdown racing a reader.
+    /// </remarks>
+    private readonly CancellationTokenSource _shutdown = new();
     private readonly Stopwatch _clock = Stopwatch.StartNew();
     private readonly Glyphs _glyphs;
     private Palette _palette = Palette.Default;
@@ -311,6 +319,7 @@ public partial class MainWindow : Window
         // the first frame is on screen is what makes a cold start on the 100%
         // monitor look like a cold start on the 125% one.
         ContentRendered += (_, _) => Redress();
+        ContentRendered += (_, _) => Prewarm();
 
         _timer.Interval = TimeSpan.FromSeconds(1.0 / TickHz);
         _timer.Tick += Tick;
@@ -726,7 +735,14 @@ public partial class MainWindow : Window
         // digits simply changing a moment late.
         var request = ++_skinRequest;
         var wanted = _palette;
-        var film = await Film.LoadAsync(wanted);
+        // The prewarm stands aside: this is the one art load a player is
+        // actually watching for, and it is measured in tenths of a second
+        // precisely because every clip in the set decodes at once.
+        Film film;
+        using (Stills.Hold())
+        {
+            film = await Film.LoadAsync(wanted);
+        }
 
         if (request != _skinRequest)
         {
@@ -1357,6 +1373,36 @@ public partial class MainWindow : Window
         }
     }
 
+    /// <summary>
+    /// Decode the gallery's thumbnails quietly, long before anybody opens it.
+    /// </summary>
+    /// <remarks>
+    /// <para>A still costs about 190ms to decode and almost none of that is the
+    /// picture — it is Media Foundation building a reader for the file. Fifty
+    /// odd of those on the click that opens the gallery is a wall that appears
+    /// piece by piece; the same work done while nobody is looking is a gallery
+    /// that is simply already there.</para>
+    ///
+    /// <para>Five seconds in, rather than at once: the splash has its minimum
+    /// on screen, the first skin's film has loaded, and the powder view's
+    /// browser has been poured. This is the least important work the widget
+    /// ever does and it should be last in the queue for the machine — which is
+    /// also why <see cref="Stills"/> throttles it and why anything a player is
+    /// waiting on can push it aside.</para>
+    /// </remarks>
+    private async void Prewarm()
+    {
+        try
+        {
+            await Task.Delay(TimeSpan.FromSeconds(5), _shutdown.Token);
+            await Stills.PrewarmAsync(Palette.All, _shutdown.Token);
+        }
+        catch (OperationCanceledException)
+        {
+            // Closed before it finished. There was nothing to finish for.
+        }
+    }
+
     private void OpenPicker()
     {
         var picker = new Picker(
@@ -1512,6 +1558,7 @@ public partial class MainWindow : Window
         // ending — but leaving it is the kind of thing that only becomes
         // untrue later.
         StopWatchingTheDesktop();
+        _shutdown.Cancel();
 
         // Synchronous, deliberately. The process is about to go away and a
         // backgrounded write would race it — this is the save that has to land.

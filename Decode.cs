@@ -70,11 +70,23 @@ internal static class Decode
 
     /// <summary>
     /// Just the first frame, for previews — the digit at rest, which is where
-    /// every clip starts. Decoded at full size and scaled here; the picker asks
-    /// for thumbnails, and handing it the full frame would make it pay the
-    /// resize on the UI thread.
+    /// every clip starts.
     /// </summary>
-    public static BitmapSource? FirstFrame(string path, int decodeWidth)
+    /// <remarks>
+    /// <para><paramref name="maxWidth"/> is a ceiling, not a size. A clip is
+    /// decoded at whatever it was authored at, and this only shrinks a frame
+    /// that came back larger than the caller can use. Zero means "however big
+    /// it is".</para>
+    ///
+    /// <para>It reads as a ceiling because the packed digit clips are already
+    /// thumbnail-sized — a hundred to a hundred and forty across — and a
+    /// preview asking for more than that used to get a <see
+    /// cref="TransformedBitmap"/> enlarging it. That cost work and gave a
+    /// softer picture than doing nothing, since the tile's own
+    /// <c>Stretch</c> scales it to fit either way and filters better from the
+    /// original than from an already-stretched copy.</para>
+    /// </remarks>
+    public static BitmapSource? FirstFrame(string path, int maxWidth)
     {
         if (!Start())
         {
@@ -89,7 +101,14 @@ internal static class Decode
                 return null;
             }
 
-            var scale = decodeWidth / (double)frame.PixelWidth;
+            var scale = maxWidth / (double)frame.PixelWidth;
+            if (maxWidth <= 0 || scale >= 1.0)
+            {
+                // Already frozen where it was created, so handing it straight
+                // back is legal from any thread.
+                return frame;
+            }
+
             var scaled = new TransformedBitmap(frame, new ScaleTransform(scale, scale));
             scaled.Freeze();
             return scaled;
