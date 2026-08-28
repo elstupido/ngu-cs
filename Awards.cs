@@ -399,7 +399,7 @@ internal sealed class Awards : Window
 
         // Unearned art is drained of colour rather than hidden, the same way a
         // locked skin is: the shape still reads, the reward does not.
-        image.Source = earned ? still : Picker.Drain(still);
+        image.Source = earned ? still : Stills.Drain(still);
     }
 
     /// <summary>

@@ -3,7 +3,9 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
+using System.Windows.Media.Animation;
 using System.Windows.Media.Imaging;
+using System.Windows.Threading;
 
 namespace Ngu;
 
@@ -29,6 +31,19 @@ namespace Ngu;
 /// reward you cannot see is not one you can want. They are drained to grey and
 /// wear a lock, so the state reads at a glance across a wall of colour.</para>
 ///
+/// <para><b>A rail down the left, one group at a time in the grid.</b> Fifty-nine
+/// skins in a single wall was already more than the eye sorts, and every pack
+/// adds to it. The rail is three bands: what is owned and what is not, then the
+/// shelves the game's own skins are grouped onto, then a row for each pack. It
+/// builds itself — the shelves are the distinct <see cref="Palette.Shelf"/>
+/// values in the order they first appear, so a new shelf is one new constant in
+/// <see cref="Palette"/> and nothing here changes.</para>
+///
+/// <para>Showing one group at a time is also what keeps the window quick. Only
+/// the row on screen has tiles at all, and <see cref="Stills"/> holds every
+/// thumbnail it has decoded for the life of the run, so changing row is a
+/// repaint out of memory rather than fifty decodes.</para>
+///
 /// <para>Built in code rather than XAML for the same reason the menu is: every
 /// tile is stamped from <see cref="Palette.All"/>, so a new skin appears here
 /// without this file being touched. The chrome is the context menu grown up —
@@ -51,7 +66,23 @@ internal sealed class Picker : Window
     /// <summary>The preview square, and the tile it sits in with its label.</summary>
     private const double ArtSize = 104;
     private const double TileWidth = 124;
-    private const int Columns = 10;
+
+    /// <summary>The rail, and one of its rows.</summary>
+    private const double RailWidth = 176;
+    private const double RowHeight = 30;
+
+    /// <summary>The gap between the rail and the grid.</summary>
+    private const double Gutter = 14;
+
+    /// <summary>
+    /// Room kept for the grid's scrollbar whether or not it is showing.
+    /// </summary>
+    /// <remarks>
+    /// Without it, a row that scrolls and a row that does not would lay their
+    /// tiles out fourteen pixels apart, and every click on the rail would shunt
+    /// the whole grid sideways.
+    /// </remarks>
+    private const double BarWidth = 14;
 
     // The menu's palette, so the two read as one piece of UI. The tint is
     // MenuBack's colour re-ordered to the ABGR the acrylic call wants.
@@ -60,6 +91,12 @@ internal sealed class Picker : Window
     private static readonly Brush Hot = Frozen(Color.FromArgb(0x33, 0xFF, 0xFF, 0xFF));
     private static readonly Brush Worn = Frozen(Color.FromArgb(0x59, 0xFF, 0xFF, 0xFF));
     private static readonly Brush Shade = Frozen(Color.FromArgb(0x8C, 0x0E, 0x12, 0x18));
+
+    /// <summary>The line between the rail's bands.</summary>
+    private static readonly Brush Hair = Frozen(Color.FromArgb(0x1A, 0xED, 0xF1, 0xF6));
+
+    /// <summary>The edge on a tile whose click can still do something.</summary>
+    private static readonly Brush Edge = Frozen(Color.FromArgb(0x40, 0xED, 0xF1, 0xF6));
 
     private static Brush Frozen(Color color)
     {
@@ -70,12 +107,12 @@ internal sealed class Picker : Window
 
     /// <summary>
     /// One tile's moving parts, kept so that buying a skin can light it where it
-    /// stands rather than rebuilding the window.
+    /// stands rather than rebuilding the grid.
     /// </summary>
     /// <remarks>
-    /// Rebuilding would mean decoding fifty-odd stills again to show one change,
-    /// and it would throw away the scroll position at the exact moment the
-    /// player is looking at something.
+    /// Rebuilding would throw away the scroll position at the exact moment the
+    /// player is looking at something, and it would cut short the flourish that
+    /// is the whole point of the purchase.
     /// </remarks>
     private sealed class Slot
     {
@@ -96,13 +133,73 @@ internal sealed class Picker : Window
         public bool Unlocked;
     }
 
-    private readonly List<Slot> _slots = [];
+    /// <summary>One row of the rail, and the skins it stands for.</summary>
+    /// <remarks>
+    /// <see cref="Members"/> is asked afresh every time the row is chosen rather
+    /// than held as a list, because two of the rows — what is owned and what is
+    /// not — change while the window is open.
+    /// </remarks>
+    private sealed class Row
+    {
+        public required string Label;
+        public required Func<IEnumerable<Palette>> Members;
+        public required Border Chrome;
+        public required TextBlock Text;
 
-    /// <summary>The tile this press started on, if it started on one.</summary>
-    private Slot? _pressed;
+        /// <summary>What to say when the row has nothing in it.</summary>
+        public string Empty = "Nothing here yet.";
+
+        /// <summary>A line above the grid, for a row that needs explaining.</summary>
+        public string? Notice;
+    }
+
+    private readonly List<Slot> _slots = [];
+    private readonly List<Row> _rows = [];
+    private Row? _shown;
+
+    /// <summary>
+    /// The row the gallery was last left on, for the life of the run.
+    /// </summary>
+    /// <remarks>
+    /// Not in the save. Where somebody was looking is a view cursor, not
+    /// progress: writing it down would mean a schema field and a disk write on
+    /// every click of the rail, to remember something whose whole useful life is
+    /// one run of a widget that stays open for days.
+    /// </remarks>
+    private static string? _lastRow;
+
+    /// <summary>Abandons the fills of a grid that is no longer on screen.</summary>
+    /// <remarks>
+    /// Cancels this window's interest only. The decode itself is shared with
+    /// whoever else wants that skin and with the prewarm, so it finishes and
+    /// fills the cache regardless — which is what makes coming back to a row
+    /// instant even if it was left half loaded.
+    /// </remarks>
+    private CancellationTokenSource _fill = new();
+
+    /// <summary>
+    /// The tile or rail row this press started on, if it started on one.
+    /// </summary>
+    /// <remarks>
+    /// One field for both, because both want the same rule — and because a press
+    /// that starts on a row and ends on a tile should do nothing at all.
+    /// </remarks>
+    private object? _pressed;
+
+    private readonly IReadOnlyList<Palette> _skins;
+    private readonly Func<Palette, bool> _unlocked;
     private readonly Func<Palette, bool> _buy;
     private readonly Action<Palette> _show;
+    private readonly Palette _current;
+    private readonly int _columns;
+
     private TextBlock? _heading;
+    private Border? _chip;
+    private TextBlock? _chipText;
+    private TextBlock? _notice;
+    private TextBlock? _empty;
+    private WrapPanel? _grid;
+    private ScrollViewer? _scroller;
     private int _credits;
     private int _owned;
     private int _total;
@@ -125,17 +222,27 @@ internal sealed class Picker : Window
         int credits,
         Palette current)
     {
+        _skins = skins;
+        _unlocked = unlocked;
         _buy = buy;
         _show = show;
         _credits = credits;
+        _current = current;
 
         Title = "ngu — skins";
         WindowStyle = WindowStyle.None;
         ResizeMode = ResizeMode.NoResize;
-        SizeToContent = SizeToContent.WidthAndHeight;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
         ShowInTaskbar = false;
         Background = Brushes.Transparent;
+
+        // Sized, rather than sized to content. The rows hold anything from two
+        // skins to fifty-nine, and a window that resized itself on every click
+        // of the rail would be the most conspicuous thing in it.
+        var work = SystemParameters.WorkArea;
+        _columns = work.Width >= 1064 ? 6 : 4;
+        Width = 16 + RailWidth + Gutter + (TileWidth * _columns) + BarWidth + 16;
+        Height = Math.Clamp(568, 420, Math.Max(420, work.Height - 120));
 
         // The widget is topmost, and a chooser that opens underneath the thing
         // that opened it looks broken.
@@ -167,23 +274,63 @@ internal sealed class Picker : Window
             // back on.
             Clamp();
 
-            // Open on what they are wearing. Past a screenful of skins the
-            // gallery has a scroll position, and the only defensible one is
-            // where the player already is.
+            // Whatever they are wearing, if the row that opened is holding it.
             _slots.FirstOrDefault(s => s.Current)?.Tile.BringIntoView();
         };
 
-        Content = Build(skins, unlocked, current);
+        Content = Build();
     }
 
     protected override void OnKeyDown(KeyEventArgs e)
     {
-        if (e.Key == Key.Escape)
+        switch (e.Key)
         {
-            e.Handled = true;
-            Close();
+            case Key.Escape:
+                e.Handled = true;
+                Close();
+                break;
+
+            // The rail takes the arrows, because it is the only thing here with
+            // a selection. The grid takes the paging keys, which it would never
+            // see otherwise: nothing in this window ever holds focus.
+            case Key.Up:
+                e.Handled = true;
+                Step(-1);
+                break;
+            case Key.Down:
+                e.Handled = true;
+                Step(1);
+                break;
+            case Key.PageUp:
+                e.Handled = true;
+                _scroller?.PageUp();
+                break;
+            case Key.PageDown:
+                e.Handled = true;
+                _scroller?.PageDown();
+                break;
+            case Key.Home:
+                e.Handled = true;
+                _scroller?.ScrollToTop();
+                break;
+            case Key.End:
+                e.Handled = true;
+                _scroller?.ScrollToBottom();
+                break;
         }
+
         base.OnKeyDown(e);
+    }
+
+    /// <summary>Move the rail's selection, without wrapping.</summary>
+    private void Step(int by)
+    {
+        var at = _shown is null ? -1 : _rows.IndexOf(_shown);
+        var next = Math.Clamp(at + by, 0, _rows.Count - 1);
+        if (next != at)
+        {
+            Select(_rows[next]);
+        }
     }
 
     private void Clamp()
@@ -197,10 +344,11 @@ internal sealed class Picker : Window
         Top = Math.Max(top, Math.Min(Top, bottom - ActualHeight));
     }
 
-    private UIElement Build(
-        IReadOnlyList<Palette> skins,
-        Func<Palette, bool> unlocked,
-        Palette current)
+    // ========================================================================
+    //  The window
+    // ========================================================================
+
+    private UIElement Build()
     {
         // The score counts the game's own skins and not the packs', because the
         // two are not the same collection. Mixing them would tell a player who
@@ -208,10 +356,39 @@ internal sealed class Picker : Window
         // purely because a pack exists that they may not even want -- and the
         // only way to finish the sentence would be to buy it, which makes a
         // score of how far somebody has played into an advertisement.
-        var earnable = skins.Where(s => s.Pack is null).ToArray();
+        var earnable = _skins.Where(s => s.Pack is null).ToArray();
         _total = earnable.Length;
-        _owned = earnable.Count(unlocked);
+        _owned = earnable.Count(_unlocked);
 
+        var shell = new Grid { Margin = new Thickness(16, 12, 16, 16) };
+        shell.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        shell.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+
+        var header = Header();
+        Grid.SetRow(header, 0);
+        shell.Children.Add(header);
+
+        var body = new Grid();
+        body.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(RailWidth) });
+        body.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(Gutter) });
+        body.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        Grid.SetRow(body, 1);
+        shell.Children.Add(body);
+
+        var rail = Rail();
+        Grid.SetColumn(rail, 0);
+        body.Children.Add(rail);
+
+        var stage = Stage();
+        Grid.SetColumn(stage, 2);
+        body.Children.Add(stage);
+
+        Select(Opening());
+        return shell;
+    }
+
+    private UIElement Header()
+    {
         _heading = new TextBlock
         {
             FontFamily = new FontFamily("Segoe UI"),
@@ -219,7 +396,28 @@ internal sealed class Picker : Window
             Foreground = Ink,
             Opacity = 0.85,
             VerticalAlignment = VerticalAlignment.Center,
-            Margin = new Thickness(6, 0, 24, 0),
+            TextTrimming = TextTrimming.CharacterEllipsis,
+            Margin = new Thickness(6, 0, 16, 0),
+        };
+
+        // A credit made into an object that goes down when it is spent. A
+        // sentence reading "two banked" is a fact about the save; a chip that
+        // reads two and then reads one is the spending itself.
+        _chipText = new TextBlock
+        {
+            FontFamily = new FontFamily("Segoe UI"),
+            FontSize = 12,
+            Foreground = Ink,
+            VerticalAlignment = VerticalAlignment.Center,
+        };
+        _chip = new Border
+        {
+            Background = Shade,
+            CornerRadius = new CornerRadius(9),
+            Padding = new Thickness(9, 2, 9, 3),
+            Margin = new Thickness(0, 0, 12, 0),
+            VerticalAlignment = VerticalAlignment.Center,
+            Child = _chipText,
         };
 
         var close = new TextBlock
@@ -230,7 +428,6 @@ internal sealed class Picker : Window
             Foreground = Ink,
             Opacity = 0.5,
             Cursor = Cursors.Hand,
-            HorizontalAlignment = HorizontalAlignment.Right,
             VerticalAlignment = VerticalAlignment.Center,
             Padding = new Thickness(6, 2, 6, 2),
         };
@@ -240,9 +437,17 @@ internal sealed class Picker : Window
             Close();
         };
 
-        var top = new Grid { Background = Brushes.Transparent, Margin = new Thickness(0, 0, 0, 10) };
-        top.Children.Add(_heading);
+        var top = new DockPanel
+        {
+            Background = Brushes.Transparent,
+            LastChildFill = true,
+            Margin = new Thickness(0, 0, 0, 10),
+        };
+        DockPanel.SetDock(close, Dock.Right);
+        DockPanel.SetDock(_chip, Dock.Right);
         top.Children.Add(close);
+        top.Children.Add(_chip);
+        top.Children.Add(_heading);
 
         // The header doubles as the handle. Only the header: a window-wide drag
         // would swallow the press that a tile needs to see as a click — the same
@@ -256,42 +461,380 @@ internal sealed class Picker : Window
             }
         };
 
-        var grid = new WrapPanel
-        {
-            Width = TileWidth * Math.Min(Columns, Math.Max(1, skins.Count)),
-        };
-        for (var i = 0; i < skins.Count; i++)
-        {
-            grid.Children.Add(Tile(skins[i], i, unlocked(skins[i]), current));
-        }
-
-        // The gallery outgrew the screen somewhere around the thirtieth skin and
-        // is still growing, so it scrolls. Capped against the work area rather
-        // than a constant, because the widget is as at home on a laptop as on
-        // the monitor this was written on, and SizeToContent would otherwise
-        // cheerfully build a window taller than the display.
-        var scroller = new ScrollViewer
-        {
-            Content = grid,
-            VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
-            HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
-            MaxHeight = Math.Max(320, SystemParameters.WorkArea.Height - 180),
-            Padding = new Thickness(0, 0, 2, 0),
-        };
-
-        var panel = new StackPanel { Margin = new Thickness(16, 12, 16, 16) };
-        panel.Children.Add(top);
-        panel.Children.Add(scroller);
-
-        Restyle();
-        return panel;
+        return top;
     }
 
-    private Border Tile(Palette palette, int index, bool unlocked, Palette current)
+    /// <summary>The grid, and the two lines that stand in for it when it is bare.</summary>
+    private UIElement Stage()
     {
-        // Each tile shows a different digit, counting across the grid in the
-        // skin's own base — a shop window that is itself a number going up.
-        var digit = Naming.Alphabet[index % palette.Radix];
+        _notice = new TextBlock
+        {
+            FontFamily = new FontFamily("Segoe UI"),
+            FontSize = 12,
+            Foreground = Ink,
+            Opacity = 0.55,
+            TextWrapping = TextWrapping.Wrap,
+            Margin = new Thickness(2, 0, 0, 8),
+            Visibility = Visibility.Collapsed,
+        };
+
+        _grid = new WrapPanel
+        {
+            Width = TileWidth * _columns,
+            HorizontalAlignment = HorizontalAlignment.Left,
+        };
+
+        // Wider than its contents by exactly a scrollbar, so that a row which
+        // scrolls and a row which does not put their tiles in the same place.
+        _scroller = new ScrollViewer
+        {
+            Content = _grid,
+            VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+            HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
+            Width = (TileWidth * _columns) + BarWidth,
+            HorizontalAlignment = HorizontalAlignment.Left,
+        };
+
+        _empty = new TextBlock
+        {
+            FontFamily = new FontFamily("Segoe UI"),
+            FontSize = 12.5,
+            Foreground = Ink,
+            Opacity = 0.45,
+            TextWrapping = TextWrapping.Wrap,
+            TextAlignment = TextAlignment.Center,
+            MaxWidth = 320,
+            HorizontalAlignment = HorizontalAlignment.Center,
+            VerticalAlignment = VerticalAlignment.Center,
+            Visibility = Visibility.Collapsed,
+        };
+
+        var content = new Grid();
+        content.Children.Add(_scroller);
+        content.Children.Add(_empty);
+
+        var stage = new Grid();
+        stage.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        stage.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+        Grid.SetRow(_notice, 0);
+        Grid.SetRow(content, 1);
+        stage.Children.Add(_notice);
+        stage.Children.Add(content);
+        return stage;
+    }
+
+    // ========================================================================
+    //  The rail
+    // ========================================================================
+
+    /// <summary>
+    /// Three bands of rows, every one of them read off the roster.
+    /// </summary>
+    /// <remarks>
+    /// <para>The facets come first, because they are what somebody arriving with
+    /// a credit wants; then the shelves; then the packs. Only the last two bands
+    /// carry a count, and that is not decoration — the header's score
+    /// deliberately leaves pack skins out, so an "Owned" row counting them in
+    /// would put two true numbers that disagree on the same screen.</para>
+    ///
+    /// <para>Shelves and packs alike are discovered from the roster in
+    /// first-appearance order, so neither a new shelf nor a new pack needs this
+    /// file opened. Packs are found through the skins rather than through
+    /// <see cref="Pack.All"/> on purpose: a pack with nothing in it yet gets no
+    /// empty row.</para>
+    /// </remarks>
+    private UIElement Rail()
+    {
+        var bands = new List<Row[]>();
+
+        bands.Add(
+        [
+            Add("All", () => _skins),
+            Add("Owned", () => _skins.Where(_unlocked),
+                empty: "Nothing owned yet."),
+
+            // What a credit is for. Packs are left out because a credit does not
+            // open one; the star skins are left in, because the row is the
+            // roadmap as much as the shopfront and a mark that refuses the click
+            // still says the thing worth saying.
+            Add("Locked", () => _skins.Where(s => s.Pack is null && !_unlocked(s)),
+                empty: "Nothing left to unlock — the whole wardrobe."),
+        ]);
+
+        var shelves = _skins
+            .Where(s => s.Pack is null)
+            .Select(s => s.Shelf)
+            .Distinct()
+            .ToArray();
+
+        bands.Add(shelves
+            .Select(shelf => Add(
+                shelf,
+                () => _skins.Where(s => s.Pack is null && s.Shelf == shelf),
+                count: _skins.Count(s => s.Pack is null && s.Shelf == shelf)))
+            .ToArray());
+
+        var packs = _skins
+            .Where(s => s.Pack is not null)
+            .Select(s => s.Pack!)
+            .Distinct()
+            .ToArray();
+
+        if (packs.Length > 0)
+        {
+            bands.Add(packs.Select(PackRow).ToArray());
+        }
+
+        var stack = new StackPanel();
+        for (var i = 0; i < bands.Count; i++)
+        {
+            // The rule goes between bands, so the last one does not draw one
+            // under itself with nothing below it to divide from.
+            stack.Children.Add(Band(bands[i], rule: i < bands.Count - 1));
+        }
+
+        // Twelve rows fit today and a couple more packs would not. A rail that
+        // scrolls is a smaller failure than one with rows below the sill.
+        return new ScrollViewer
+        {
+            Content = stack,
+            VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+            HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
+        };
+    }
+
+    private Row PackRow(string id)
+    {
+        var pack = Pack.ById(id);
+        var name = pack?.Name ?? id;
+        var count = _skins.Count(s => s.Pack == id);
+        var row = Add(name, () => _skins.Where(s => s.Pack == id), count: count);
+
+        // A pack row is the one place in the game where a pack is shown as a set
+        // rather than as strays in a wall, so it is worth saying what it is.
+        // Only while it is unbought: once it is owned the skins are just skins.
+        if (!Pack.Owned(id))
+        {
+            row.Notice = $"In {name} — {count} {(count == 1 ? "skin" : "skins")}. "
+                + "Click one to see it in the store.";
+        }
+
+        return row;
+    }
+
+    /// <summary>A run of rows, with a hairline under it if anything follows.</summary>
+    private static UIElement Band(Row[] rows, bool rule)
+    {
+        var stack = new StackPanel { Margin = new Thickness(0, 0, 0, rule ? 9 : 0) };
+        foreach (var row in rows)
+        {
+            stack.Children.Add(row.Chrome);
+        }
+
+        return new Border
+        {
+            Child = stack,
+            BorderBrush = Hair,
+            BorderThickness = new Thickness(0, 0, 0, rule ? 1 : 0),
+            Margin = new Thickness(0, 0, 0, rule ? 9 : 0),
+        };
+    }
+
+    private Row Add(
+        string label,
+        Func<IEnumerable<Palette>> members,
+        int? count = null,
+        string? empty = null)
+    {
+        var text = new TextBlock
+        {
+            Text = label,
+            FontFamily = new FontFamily("Segoe UI"),
+            FontSize = 12.5,
+            Foreground = Ink,
+            Opacity = 0.72,
+            VerticalAlignment = VerticalAlignment.Center,
+            TextTrimming = TextTrimming.CharacterEllipsis,
+
+            // A pack's name is longer than the rail is wide, and the rail is not
+            // the place to find that out by having it silently cut.
+            ToolTip = label,
+        };
+
+        var panel = new DockPanel { LastChildFill = true };
+        if (count is { } many)
+        {
+            var tally = new TextBlock
+            {
+                Text = many.ToString(),
+                FontFamily = new FontFamily("Segoe UI"),
+                FontSize = 11,
+                Foreground = Ink,
+                Opacity = 0.45,
+                VerticalAlignment = VerticalAlignment.Center,
+                Margin = new Thickness(8, 0, 0, 0),
+            };
+            DockPanel.SetDock(tally, Dock.Right);
+            panel.Children.Add(tally);
+        }
+
+        panel.Children.Add(text);
+
+        var chrome = new Border
+        {
+            Child = panel,
+            Height = RowHeight,
+            CornerRadius = new CornerRadius(6),
+            Padding = new Thickness(10, 0, 8, 0),
+            Margin = new Thickness(0, 0, 0, 2),
+            Cursor = Cursors.Hand,
+            Background = Brushes.Transparent,
+        };
+
+        var row = new Row { Label = label, Members = members, Chrome = chrome, Text = text };
+        if (empty is not null)
+        {
+            row.Empty = empty;
+        }
+
+        // The rail speaks the tiles' language: the same lift on hover, and for
+        // the selected row the same fill a worn tile wears.
+        chrome.MouseEnter += (_, _) =>
+        {
+            if (!ReferenceEquals(_shown, row))
+            {
+                chrome.Background = Hot;
+                text.Opacity = 0.90;
+            }
+        };
+        chrome.MouseLeave += (_, _) => Paint(row);
+
+        // The same whole-click rule the tiles keep, for the same reason: the
+        // press that opened this window arrives here as a release over whatever
+        // happens to be under the pointer.
+        chrome.MouseLeftButtonDown += (_, e) =>
+        {
+            _pressed = row;
+            e.Handled = true;
+        };
+        chrome.MouseLeftButtonUp += (_, e) =>
+        {
+            e.Handled = true;
+            if (ReferenceEquals(_pressed, row))
+            {
+                _pressed = null;
+                Select(row);
+            }
+        };
+
+        _rows.Add(row);
+        return row;
+    }
+
+    private void Paint(Row row)
+    {
+        var on = ReferenceEquals(_shown, row);
+        row.Chrome.Background = on ? Worn : Brushes.Transparent;
+        row.Text.Opacity = on ? 1.0 : 0.72;
+    }
+
+    /// <summary>Which row the gallery opens on.</summary>
+    /// <remarks>
+    /// A banked credit wins, because a banked credit is why the window is open:
+    /// arriving from a prestige or from the star, the gallery is being shown so
+    /// that something can be spent, and the row that is entirely spendable is
+    /// where to land. Failing that, wherever they were last; failing that, the
+    /// shelf the skin they are wearing lives on — which beats the old behaviour
+    /// of opening a wall of fifty-nine scrolled to one of them.
+    /// </remarks>
+    private Row Opening()
+    {
+        if (_credits > 0
+            && _rows.FirstOrDefault(r => r.Label == "Locked") is { } locked
+            && locked.Members().Any())
+        {
+            return locked;
+        }
+
+        if (_lastRow is not null
+            && _rows.FirstOrDefault(r => r.Label == _lastRow) is { } remembered)
+        {
+            return remembered;
+        }
+
+        var home = _current.Pack is { } pack
+            ? Pack.ById(pack)?.Name ?? pack
+            : _current.Shelf;
+
+        return _rows.FirstOrDefault(r => r.Label == home) ?? _rows[0];
+    }
+
+    /// <summary>Throw the grid away and stamp out the row that was chosen.</summary>
+    /// <remarks>
+    /// Tiles are built fresh rather than pooled. What made rebuilding expensive
+    /// was the decoding, and <see cref="Stills"/> has taken that away — so a row
+    /// switch is a few dozen Borders and a repaint out of memory, and a decode
+    /// still in flight for the row being left can simply be dropped.
+    /// </remarks>
+    private void Select(Row row)
+    {
+        if (_grid is null || _scroller is null || _empty is null || _notice is null)
+        {
+            return;
+        }
+
+        // Cancelled and dropped, not disposed. A fill from the row being left is
+        // an async void sitting on this token, and disposing underneath it risks
+        // an ObjectDisposedException with nowhere to go but the top of the
+        // process. These carry no timer and no surviving registrations once
+        // cancelled, so letting the collector have them costs nothing, and there
+        // is at most one per click of the rail.
+        _fill.Cancel();
+        _fill = new CancellationTokenSource();
+
+        var was = _shown;
+        _shown = row;
+        _lastRow = row.Label;
+        if (was is not null)
+        {
+            Paint(was);
+        }
+
+        Paint(row);
+
+        _slots.Clear();
+        _grid.Children.Clear();
+
+        var members = row.Members().ToArray();
+        foreach (var skin in members)
+        {
+            _grid.Children.Add(Tile(skin, _unlocked(skin)));
+        }
+
+        var bare = members.Length == 0;
+        _empty.Text = row.Empty;
+        _empty.Visibility = bare ? Visibility.Visible : Visibility.Collapsed;
+        _scroller.Visibility = bare ? Visibility.Collapsed : Visibility.Visible;
+        _scroller.ScrollToTop();
+
+        _notice.Text = row.Notice ?? string.Empty;
+        _notice.Visibility = row.Notice is null ? Visibility.Collapsed : Visibility.Visible;
+
+        Restyle();
+        Dress();
+    }
+
+    // ========================================================================
+    //  Tiles
+    // ========================================================================
+
+    private Border Tile(Palette palette, bool unlocked)
+    {
+        // Each skin shows a digit of its own -- its place in the roster, counted
+        // in its own base. A property of the skin rather than of where it sits
+        // in this grid, so a skin reached through two different rows is one
+        // decode rather than two, and coming back to a row costs nothing.
+        var digit = Stills.Digit(palette);
 
         // Type until — and unless — the art arrives, in the skin's own colours:
         // the same degrade the widget lives by when a set is missing.
@@ -349,6 +892,10 @@ internal sealed class Picker : Window
             Width = TileWidth,
             Padding = new Thickness(10, 10, 10, 8),
             CornerRadius = new CornerRadius(6),
+            BorderThickness = new Thickness(1),
+            BorderBrush = Brushes.Transparent,
+            RenderTransformOrigin = new Point(0.5, 0.5),
+            RenderTransform = new ScaleTransform(1, 1),
         };
 
         var slot = new Slot
@@ -359,7 +906,7 @@ internal sealed class Picker : Window
             Fallback = fallback,
             Name = name,
             Badge = badge,
-            Current = ReferenceEquals(palette, current),
+            Current = ReferenceEquals(palette, _current),
             Unbought = unbought,
             Unlocked = unlocked,
         };
@@ -403,7 +950,17 @@ internal sealed class Picker : Window
             Click(slot);
         };
 
-        Fill(slot, digit);
+        // A warm cache paints the tile before it is ever on screen. Only a miss
+        // goes asynchronous, and only a miss shows the type underneath first.
+        if (Stills.Cached(palette) is { } warm)
+        {
+            Wear(slot, warm);
+        }
+        else
+        {
+            Fill(slot);
+        }
+
         return tile;
     }
 
@@ -460,64 +1017,132 @@ internal sealed class Picker : Window
         // wearing what they just bought.
         Chosen = slot.Palette;
 
+        // The tile stays in the row it was bought from, lit, even when that is
+        // the row it no longer belongs in. A grid that rebuilt itself here would
+        // delete the tile the player is looking at, mid-flourish, as the reward
+        // for a month of growth.
+        Restyle();
+        Dress();
+
         if (_credits > 0)
         {
             // Still money in the bank: stay open, because one credit buys one
             // skin and they have another to spend.
-            Restyle();
             return;
         }
 
-        Close();
+        // Long enough for the bloom to finish. Closing on the same tick the tile
+        // lights up means the one moment the whole system builds towards is
+        // never actually seen.
+        var wait = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(450) };
+        wait.Tick += (_, _) =>
+        {
+            wait.Stop();
+            Close();
+        };
+        wait.Start();
     }
 
-    /// <summary>Turn a bought tile from grey and locked into owned, in place.</summary>
+    /// <summary>
+    /// Turn a bought tile from grey and locked into owned, where it stands.
+    /// </summary>
+    /// <remarks>
+    /// Animated rather than switched. What happens here is the payoff for
+    /// everything the prestige system asks of a player, and as a state change
+    /// applied between two frames it lasted no time at all — the skin was simply
+    /// already bought.
+    /// </remarks>
     private static void Relight(Slot slot)
     {
-        slot.Badge.Visibility = Visibility.Collapsed;
-        slot.Art.Opacity = 1.0;
-        slot.Fallback.Opacity = 1.0;
-        slot.Name.Opacity = 1.0;
-
         if (slot.Colour is not null)
         {
             slot.Art.Source = slot.Colour;
         }
+
+        var ease = new QuadraticEase { EasingMode = EasingMode.EaseOut };
+
+        // The lock goes first, and is gone before the colour has finished
+        // arriving: the answer to "can I have this" lands before the reward.
+        var lift = new DoubleAnimation(0.0, TimeSpan.FromMilliseconds(160)) { EasingFunction = ease };
+        lift.Completed += (_, _) => slot.Badge.Visibility = Visibility.Collapsed;
+        slot.Badge.BeginAnimation(OpacityProperty, lift);
+
+        var bloom = TimeSpan.FromMilliseconds(240);
+        slot.Art.BeginAnimation(OpacityProperty, new DoubleAnimation(1.0, bloom) { EasingFunction = ease });
+        slot.Fallback.BeginAnimation(OpacityProperty, new DoubleAnimation(1.0, bloom) { EasingFunction = ease });
+        slot.Name.BeginAnimation(OpacityProperty, new DoubleAnimation(1.0, bloom) { EasingFunction = ease });
+
+        // One beat of the tile itself, so the eye is told which of the dozen on
+        // screen just changed.
+        if (slot.Tile.RenderTransform is ScaleTransform scale)
+        {
+            var pop = new DoubleAnimationUsingKeyFrames { Duration = TimeSpan.FromMilliseconds(280) };
+            pop.KeyFrames.Add(new EasingDoubleKeyFrame(1.06, KeyTime.FromPercent(0.4), ease));
+            pop.KeyFrames.Add(new EasingDoubleKeyFrame(1.0, KeyTime.FromPercent(1.0), ease));
+            scale.BeginAnimation(ScaleTransform.ScaleXProperty, pop);
+            scale.BeginAnimation(ScaleTransform.ScaleYProperty, pop);
+        }
     }
 
-    /// <summary>
-    /// Bring the heading and every locked tile into line with the credits left.
-    /// </summary>
+    /// <summary>What the window is for, said in whichever case is true.</summary>
     /// <remarks>
-    /// Runs at build and after each purchase, because spending the last credit
-    /// turns every remaining locked tile from a thing you can buy back into a
-    /// thing you can only look at.
+    /// With credits in hand the sentence is an instruction, because the player
+    /// has just earned something and wants telling how to spend it; without one
+    /// it is a score, because the gallery is then a collection and the
+    /// interesting number is how far along. The chip beside it is the credit
+    /// itself, and it is there to be watched going down.
     /// </remarks>
     private void Restyle()
     {
+        // A credit can be banked with nothing left to spend it on -- an
+        // unspendable one banks like any other. Both the instruction and the
+        // score would be lies in that case.
+        var spendable = _skins.Any(s => s.Pack is null && s.Award is null && !_unlocked(s));
+
         if (_heading is not null)
         {
-            // What the window is for, in whichever of the cases is true right
-            // now. With credits in hand the sentence is an instruction, because
-            // the player has just earned something and wants telling how to
-            // spend it; without one it is a score, because the gallery is then a
-            // collection and the interesting number is how far along.
-            _heading.Text = _credits > 1
-                ? $"Pick a locked skin to unlock — {_credits} banked, one skin each"
-                : _credits == 1
-                    ? "Pick a locked skin to unlock, or any other to wear it"
-                    : $"Choose a skin — {_owned} of {_total} unlocked";
+            _heading.Text = _credits > 0 && !spendable
+                ? $"{(_credits > 1 ? $"{_credits} banked" : "One banked")} — nothing left to unlock"
+                : _credits > 1
+                    ? $"Pick a locked skin to unlock — {_credits} banked, one skin each"
+                    : _credits == 1
+                        ? "Pick a locked skin to unlock, or any other to wear it"
+                        : $"Choose a skin — {_owned} of {_total} unlocked";
         }
 
+        if (_chip is not null && _chipText is not null)
+        {
+            _chip.Visibility = _credits > 0 ? Visibility.Visible : Visibility.Collapsed;
+            _chipText.Text = $"★ {_credits}";
+        }
+    }
+
+    /// <summary>
+    /// Bring every tile on screen into line with the credits left.
+    /// </summary>
+    /// <remarks>
+    /// Runs after each row is stamped out and after each purchase, because
+    /// spending the last credit turns every remaining locked tile from a thing
+    /// you can buy back into a thing you can only look at.
+    /// </remarks>
+    private void Dress()
+    {
         foreach (var slot in _slots)
         {
+            var live = Live(slot);
             slot.Tile.Background = Rest(slot);
-            slot.Tile.Cursor = Live(slot) ? Cursors.Hand : Cursors.Arrow;
+            slot.Tile.Cursor = live ? Cursors.Hand : Cursors.Arrow;
 
             // Every tile is built with a mark and the owned ones drop it here,
             // rather than the mark being added only where it is wanted. One
             // place decides what a tile looks like, and it is this loop.
             slot.Badge.Visibility = slot.Unlocked ? Visibility.Collapsed : Visibility.Visible;
+
+            // An edge on anything whose click can still do something. Across a
+            // wall of padlocks, the difference between "a credit opens this" and
+            // "you are only looking at this" was two shades of grey -- which is
+            // no difference at all, in the one moment it matters.
+            slot.Tile.BorderBrush = live && !slot.Unlocked ? Edge : Brushes.Transparent;
 
             if (slot.Unlocked)
             {
@@ -591,71 +1216,26 @@ internal sealed class Picker : Window
 
     /// <summary>Put the still into the tile whenever the decode finishes.</summary>
     /// <remarks>
-    /// Fire-and-forget from the constructor, resuming on the UI thread it
-    /// started on. If the window is gone by then, the assignment lands on an
-    /// orphaned Image and nothing cares; if the art is missing, the source stays
-    /// null and the type underneath goes on showing.
+    /// Fire-and-forget, resuming on the UI thread it started on. If the row has
+    /// changed by then the token is cancelled and nothing lands; if the window
+    /// is gone the assignment falls on an orphaned Image and nothing cares; if
+    /// the art is missing the source stays null and the type underneath goes on
+    /// showing.
     /// </remarks>
-    private static async void Fill(Slot slot, char digit)
+    private async void Fill(Slot slot)
     {
-        // Twice the display size, so the thumbnail still reads on a 200% laptop.
-        var still = await Film.StillAsync(slot.Palette, digit, (int)(ArtSize * 2));
-        if (still is null)
+        if (await Stills.GetAsync(slot.Palette, _fill.Token) is { } still)
         {
-            return;
+            Wear(slot, still);
         }
-
-        // Kept whatever the state, because a skin bought while this window is
-        // open needs its colour back and decoding it twice to get there would be
-        // paying for the same frame to answer the same question.
-        slot.Colour = still;
-        slot.Art.Source = slot.Unlocked ? still : Drain(still);
     }
 
-    /// <summary>
-    /// The same picture with the colour taken out of it, alpha untouched.
-    /// </summary>
-    /// <remarks>
-    /// <para>Done by hand rather than with a format conversion.
-    /// <see cref="FormatConvertedBitmap"/> to a grey pixel format throws the
-    /// alpha channel away, and these are cut-out digits — losing alpha would put
-    /// a grey box round every locked skin, which is worse than not draining them
-    /// at all.</para>
-    ///
-    /// <para>Runs once per locked tile as its decode lands, off the back of an
-    /// already-async fill, on a picture about two hundred pixels square. It is
-    /// nowhere near any path the number takes.</para>
-    /// </remarks>
-    internal static BitmapSource Drain(BitmapSource source)
+    /// <summary>Put a decoded still into its tile, lit for what the tile is.</summary>
+    private static void Wear(Slot slot, Stills.Still still)
     {
-        // Straight alpha, not premultiplied: the arithmetic below is the same
-        // either way, but writing the result back as Bgra32 when it arrived
-        // premultiplied would apply the alpha a second time.
-        var straight = source.Format == PixelFormats.Bgra32
-            ? source
-            : new FormatConvertedBitmap(source, PixelFormats.Bgra32, null, 0);
-
-        var width = straight.PixelWidth;
-        var height = straight.PixelHeight;
-        var stride = width * 4;
-        var pixels = new byte[stride * height];
-        straight.CopyPixels(pixels, stride, 0);
-
-        for (var i = 0; i < pixels.Length; i += 4)
-        {
-            // Rec. 601 luma, in integers. A flat average of the channels would
-            // leave the greens too dark and the blues too light, and half this
-            // library is green.
-            var grey = (byte)((pixels[i + 2] * 77 + pixels[i + 1] * 150 + pixels[i] * 29) >> 8);
-            pixels[i] = grey;
-            pixels[i + 1] = grey;
-            pixels[i + 2] = grey;
-        }
-
-        var drained = BitmapSource.Create(
-            width, height, straight.DpiX, straight.DpiY,
-            PixelFormats.Bgra32, null, pixels, stride);
-        drained.Freeze();
-        return drained;
+        // Both copies are kept, because a skin bought while this window is open
+        // needs its colour back and the grey one is what it was wearing.
+        slot.Colour = still.Colour;
+        slot.Art.Source = slot.Unlocked ? still.Colour : still.Drained;
     }
 }

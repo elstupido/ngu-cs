@@ -108,6 +108,44 @@ public sealed record Palette
     /// </remarks>
     public string? Pack { get; init; }
 
+    /// <summary>
+    /// Which shelf of the gallery this skin lives on.
+    /// </summary>
+    /// <remarks>
+    /// <para>Grouping, and nothing else — it has no bearing on what a skin
+    /// costs, how it is unlocked or how it is drawn. The gallery's rail is
+    /// built from the distinct values found here, in the order they first
+    /// appear in <see cref="All"/>, so a new shelf is one new constant and one
+    /// new skin and the rail grows itself.</para>
+    ///
+    /// <para>Defaulted rather than required, because the promise at the top of
+    /// this file is that adding a skin means adding one entry. A skin that
+    /// says nothing lands in <see cref="Shelves.Oddments"/>, which is a real
+    /// shelf a player can find — the failure mode of forgetting is a skin in
+    /// slightly the wrong company, not a skin nobody can see.</para>
+    ///
+    /// <para><b>Ignored entirely when <see cref="Pack"/> is set.</b> A pack's
+    /// skins get a rail row of their own, named after the pack, because that
+    /// row doubles as the pack's shop window.</para>
+    /// </remarks>
+    public string Shelf { get; init; } = Shelves.Oddments;
+
+    /// <summary>The shelves the gallery groups skins onto.</summary>
+    /// <remarks>
+    /// Constants rather than an enum because the value <i>is</i> the rail's
+    /// label. An enum would need a switch somewhere to spell "Odds &amp; Ends",
+    /// and that switch would have to live in the gallery — which would mean a
+    /// new shelf could not be added from this file alone.
+    /// </remarks>
+    public static class Shelves
+    {
+        public const string Creatures = "Creatures";
+        public const string Places = "Places";
+        public const string Oddments = "Odds & Ends";
+        public const string Holidays = "Holidays";
+        public const string Plain = "Plain";
+    }
+
     /// <summary>The base the number is written in. Ten unless a skin says otherwise.</summary>
     /// <remarks>
     /// <para>A display decision and nothing else. The number itself is a
@@ -241,6 +279,7 @@ public sealed record Palette
         new Palette
         {
             Name = "Cactus",
+            Shelf = Shelves.Oddments,
             Art = "Cactus",
             Tint = 0x66101C14,
             Magnitude = Color.FromRgb(0x9C, 0xE8, 0xA8),
@@ -260,6 +299,7 @@ public sealed record Palette
         new Palette
         {
             Name = "Ember",
+            Shelf = Shelves.Oddments,
             Art = "Ember",
             Tint = 0x6E1A0C08,
             Magnitude = Color.FromRgb(0xF0, 0x9A, 0x54),
@@ -281,6 +321,7 @@ public sealed record Palette
         new Palette
         {
             Name = "Fiesta",
+            Shelf = Shelves.Oddments,
             Art = "Fiesta",
             Tint = 0x6C141C22,
             Magnitude = Color.FromRgb(0xE6, 0xC0, 0x74),
@@ -302,6 +343,7 @@ public sealed record Palette
         new Palette
         {
             Name = "Crusade",
+            Shelf = Shelves.Oddments,
             Art = "Crusade",
             Tint = 0x70120E08,
             Magnitude = Color.FromRgb(0xD8, 0xB0, 0x5C),
@@ -321,6 +363,7 @@ public sealed record Palette
         new Palette
         {
             Name = "Root",
+            Shelf = Shelves.Oddments,
             Art = "Root",
             Tint = 0x6A101408,
             Magnitude = Color.FromRgb(0xA8, 0xB8, 0x78),
@@ -341,6 +384,7 @@ public sealed record Palette
         new Palette
         {
             Name = "Kitten",
+            Shelf = Shelves.Creatures,
             Art = "Kitten",
             Tint = 0x60181410,
             Magnitude = Color.FromRgb(0xE8, 0xC0, 0xA0),
@@ -360,6 +404,7 @@ public sealed record Palette
         new Palette
         {
             Name = "Flags",
+            Shelf = Shelves.Oddments,
             Art = "Flags",
             Tint = 0x66121620,
             Magnitude = Color.FromRgb(0xC8, 0xC4, 0xB0),
@@ -381,6 +426,7 @@ public sealed record Palette
         new Palette
         {
             Name = "Refinery",
+            Shelf = Shelves.Places,
             Art = "Refinery",
             Tint = 0x74100E0A,
             Magnitude = Color.FromRgb(0xD0, 0xA8, 0x60),
@@ -401,6 +447,7 @@ public sealed record Palette
         new Palette
         {
             Name = "Disco",
+            Shelf = Shelves.Places,
             Art = "Disco",
             Tint = 0x6C1A0E24,
             Magnitude = Color.FromRgb(0xD8, 0x90, 0xE8),
@@ -422,6 +469,7 @@ public sealed record Palette
         new Palette
         {
             Name = "City",
+            Shelf = Shelves.Places,
             Art = "City",
             Tint = 0x6C20120E,
             Magnitude = Color.FromRgb(0x94, 0xB0, 0xD8),
@@ -441,6 +489,7 @@ public sealed record Palette
         new Palette
         {
             Name = "Arcane",
+            Shelf = Shelves.Oddments,
             Art = "Arcane",
             Tint = 0x6E121810,
             Magnitude = Color.FromRgb(0xC8, 0xB0, 0x70),
@@ -459,6 +508,7 @@ public sealed record Palette
         new Palette
         {
             Name = "Cosmos",
+            Shelf = Shelves.Oddments,
             Art = "Cosmos",
             Tint = 0x7024100C,
             Magnitude = Color.FromRgb(0xD0, 0xC0, 0x80),
@@ -479,6 +529,7 @@ public sealed record Palette
         new Palette
         {
             Name = "Marine",
+            Shelf = Shelves.Creatures,
             Art = "Marine",
             Tint = 0x6E241A0C,
             Magnitude = Color.FromRgb(0x88, 0xB8, 0xD0),
@@ -499,6 +550,7 @@ public sealed record Palette
         new Palette
         {
             Name = "Reptile",
+            Shelf = Shelves.Creatures,
             Art = "Reptile",
             Tint = 0x6C101C12,
             Magnitude = Color.FromRgb(0xA8, 0xC0, 0x78),
@@ -519,6 +571,7 @@ public sealed record Palette
         new Palette
         {
             Name = "Eyes",
+            Shelf = Shelves.Creatures,
             Art = "Eyes",
             Tint = 0x720E1810,
             Magnitude = Color.FromRgb(0xB0, 0xD0, 0x70),
@@ -539,6 +592,7 @@ public sealed record Palette
         new Palette
         {
             Name = "Land",
+            Shelf = Shelves.Places,
             Art = "Land",
             Tint = 0x6A141814,
             Magnitude = Color.FromRgb(0xC0, 0xC0, 0x98),
@@ -558,6 +612,7 @@ public sealed record Palette
         new Palette
         {
             Name = "Flat",
+            Shelf = Shelves.Places,
             Art = "Flat",
             Tint = 0x6C2A1C0E,
             Magnitude = Color.FromRgb(0x90, 0xC0, 0xD8),
@@ -578,6 +633,7 @@ public sealed record Palette
         new Palette
         {
             Name = "Surreal",
+            Shelf = Shelves.Places,
             Art = "Surreal",
             Tint = 0x6A281C10,
             Magnitude = Color.FromRgb(0x9C, 0xC4, 0xD4),
@@ -597,6 +653,7 @@ public sealed record Palette
         new Palette
         {
             Name = "Wake",
+            Shelf = Shelves.Oddments,
             Art = "Wake",
             Tint = 0x6E241810,
             Magnitude = Color.FromRgb(0xC8, 0xD8, 0xE8),
@@ -619,6 +676,7 @@ public sealed record Palette
         new Palette
         {
             Name = "Wizard",
+            Shelf = Shelves.Oddments,
             Art = "Wizard",
             Tint = 0x681E1A08,
             Magnitude = Color.FromRgb(0x7C, 0xD8, 0xD0),
@@ -638,6 +696,7 @@ public sealed record Palette
         new Palette
         {
             Name = "Snake",
+            Shelf = Shelves.Creatures,
             Art = "Snake",
             Tint = 0x6A0A1610,
             Magnitude = Color.FromRgb(0xB8, 0xC0, 0x70),
@@ -662,6 +721,7 @@ public sealed record Palette
         new Palette
         {
             Name = "Castle",
+            Shelf = Shelves.Places,
             Art = "Castle",
             Tint = 0x6C1C1614,
             Magnitude = Color.FromRgb(0xC8, 0xB4, 0x8C),
@@ -682,6 +742,7 @@ public sealed record Palette
         new Palette
         {
             Name = "Sumo",
+            Shelf = Shelves.Places,
             Art = "Sumo",
             Tint = 0x6A18121E,
             Magnitude = Color.FromRgb(0xE8, 0xA8, 0xB8),
@@ -708,6 +769,7 @@ public sealed record Palette
         new Palette
         {
             Name = "Hex",
+            Shelf = Shelves.Places,
             Art = "Hex",
             Radix = 16,
 
@@ -733,6 +795,7 @@ public sealed record Palette
         new Palette
         {
             Name = "Donut",
+            Shelf = Shelves.Oddments,
             Art = "Donut",
             Tint = 0x66141C2A,
             Magnitude = Color.FromRgb(0xF0, 0xC0, 0xC8),
@@ -753,6 +816,7 @@ public sealed record Palette
         new Palette
         {
             Name = "Ghost",
+            Shelf = Shelves.Creatures,
             Art = "Ghost",
             Tint = 0x70201612,
             Magnitude = Color.FromRgb(0xC8, 0xD0, 0xDC),
@@ -775,6 +839,7 @@ public sealed record Palette
         new Palette
         {
             Name = "Gummy",
+            Shelf = Shelves.Oddments,
             Art = "Gummy",
             Tint = 0x68120E1C,
             Magnitude = Color.FromRgb(0xE8, 0xC8, 0x88),
@@ -795,6 +860,7 @@ public sealed record Palette
         new Palette
         {
             Name = "Paint",
+            Shelf = Shelves.Oddments,
             Art = "Paint",
             Tint = 0x681A1A1E,
             Magnitude = Color.FromRgb(0xD8, 0xC8, 0xB8),
@@ -814,6 +880,7 @@ public sealed record Palette
         new Palette
         {
             Name = "Towers",
+            Shelf = Shelves.Places,
             Art = "Towers",
             Tint = 0x6C1E1610,
             Magnitude = Color.FromRgb(0x9C, 0xC0, 0xD8),
@@ -835,6 +902,7 @@ public sealed record Palette
         new Palette
         {
             Name = "Sauropod",
+            Shelf = Shelves.Creatures,
             Art = "Sauropod",
             Tint = 0x680E1A10,
             Magnitude = Color.FromRgb(0xB0, 0xC0, 0x94),
@@ -857,6 +925,7 @@ public sealed record Palette
         new Palette
         {
             Name = "Stego",
+            Shelf = Shelves.Creatures,
             Art = "Stego",
             Tint = 0x660C1C24,
             Magnitude = Color.FromRgb(0xC8, 0xC0, 0x84),
@@ -876,6 +945,7 @@ public sealed record Palette
         new Palette
         {
             Name = "Anky",
+            Shelf = Shelves.Creatures,
             Art = "Anky",
             Tint = 0x6A121A1E,
             Magnitude = Color.FromRgb(0xC0, 0xB0, 0x90),
@@ -898,6 +968,7 @@ public sealed record Palette
         new Palette
         {
             Name = "Spino",
+            Shelf = Shelves.Creatures,
             Art = "Spino",
             Tint = 0x6A221E0C,
             Magnitude = Color.FromRgb(0x94, 0xC4, 0xC0),
@@ -918,6 +989,7 @@ public sealed record Palette
         new Palette
         {
             Name = "Ceratops",
+            Shelf = Shelves.Creatures,
             Art = "Ceratops",
             Tint = 0x66141C26,
             Magnitude = Color.FromRgb(0xCC, 0xB4, 0x94),
@@ -938,6 +1010,7 @@ public sealed record Palette
         new Palette
         {
             Name = "Raptor",
+            Shelf = Shelves.Creatures,
             Art = "Raptor",
             Tint = 0x6C12180E,
             Magnitude = Color.FromRgb(0xA8, 0xC0, 0xA0),
@@ -960,6 +1033,7 @@ public sealed record Palette
         new Palette
         {
             Name = "Rex",
+            Shelf = Shelves.Creatures,
             Art = "Rex",
             Tint = 0x700E101E,
             Magnitude = Color.FromRgb(0xD0, 0xA8, 0x90),
@@ -982,6 +1056,7 @@ public sealed record Palette
         new Palette
         {
             Name = "Plate",
+            Shelf = Shelves.Creatures,
             Art = "Plate",
             Tint = 0x68161C1E,
             Magnitude = Color.FromRgb(0xC8, 0xBC, 0xA0),
@@ -1004,6 +1079,7 @@ public sealed record Palette
         new Palette
         {
             Name = "Ferro",
+            Shelf = Shelves.Oddments,
             Art = "Ferro",
             Tint = 0x5CF2DEE4,
             Magnitude = Color.FromRgb(0x3A, 0x34, 0x48),
@@ -1023,6 +1099,7 @@ public sealed record Palette
         new Palette
         {
             Name = "Track",
+            Shelf = Shelves.Places,
             Art = "Track",
             Tint = 0x6E1C1816,
             Magnitude = Color.FromRgb(0xDC, 0xD4, 0xAC),
@@ -1042,6 +1119,7 @@ public sealed record Palette
         new Palette
         {
             Name = "Sand",
+            Shelf = Shelves.Places,
             Art = "Sand",
             Tint = 0x6612202A,
             Magnitude = Color.FromRgb(0xD4, 0xB4, 0x84),
@@ -1065,6 +1143,7 @@ public sealed record Palette
         new Palette
         {
             Name = "Christmas",
+            Shelf = Shelves.Holidays,
             Art = "Christmas",
             Tint = 0x6A24160E,
             Magnitude = Color.FromRgb(0xE0, 0xC8, 0x90),
@@ -1091,6 +1170,7 @@ public sealed record Palette
         new Palette
         {
             Name = "Halloween",
+            Shelf = Shelves.Holidays,
             Art = "Halloween",
             Tint = 0x6C240E1C,
             Magnitude = Color.FromRgb(0xE8, 0x9C, 0x50),
@@ -1116,6 +1196,7 @@ public sealed record Palette
         new Palette
         {
             Name = "Hanukkah",
+            Shelf = Shelves.Holidays,
             Art = "Hanukkah",
             Tint = 0x6A20161A,
             Magnitude = Color.FromRgb(0xE4, 0xC8, 0x84),
@@ -1141,6 +1222,7 @@ public sealed record Palette
         new Palette
         {
             Name = "Ramadan",
+            Shelf = Shelves.Holidays,
             Art = "Ramadan",
             Tint = 0x6A2C0E16,
             Magnitude = Color.FromRgb(0xE0, 0xB8, 0x60),
@@ -1169,6 +1251,7 @@ public sealed record Palette
         new Palette
         {
             Name = "Diwali",
+            Shelf = Shelves.Holidays,
             Art = "Diwali",
             Tint = 0x6A101420,
             Magnitude = Color.FromRgb(0xE8, 0xA0, 0x48),
@@ -1197,6 +1280,7 @@ public sealed record Palette
         new Palette
         {
             Name = "Lunar New Year",
+            Shelf = Shelves.Holidays,
             Art = "Lunar New Year",
             Tint = 0x6A100C2A,
             Magnitude = Color.FromRgb(0xE8, 0xC0, 0x60),
@@ -1225,6 +1309,7 @@ public sealed record Palette
         new Palette
         {
             Name = "Easter",
+            Shelf = Shelves.Holidays,
             Art = "Easter",
             Tint = 0x6A141E0E,
             Magnitude = Color.FromRgb(0xD8, 0xC0, 0x88),
@@ -1254,6 +1339,7 @@ public sealed record Palette
         new Palette
         {
             Name = "Vesak",
+            Shelf = Shelves.Holidays,
             Art = "Vesak",
             Tint = 0x6A121A14,
             Magnitude = Color.FromRgb(0xE0, 0xBC, 0x70),
@@ -1285,6 +1371,7 @@ public sealed record Palette
         new Palette
         {
             Name = "Mahavir Jayanti",
+            Shelf = Shelves.Holidays,
             Art = "Mahavir Jayanti",
             Tint = 0x6018222A,
             Magnitude = Color.FromRgb(0xEA, 0xD0, 0x9C),
@@ -1311,6 +1398,7 @@ public sealed record Palette
         new Palette
         {
             Name = "Number Line",
+            Shelf = Shelves.Plain,
             Wave = Marks.Number,
             Tint = 0x66101828,
             Magnitude = Color.FromRgb(0x9F, 0xB4, 0xE0),
@@ -1328,6 +1416,7 @@ public sealed record Palette
         new Palette
         {
             Name = "Scope",
+            Shelf = Shelves.Plain,
             Wave = Marks.Traced,
             Tint = 0x66121C20,
             Magnitude = Color.FromRgb(0x9C, 0xD8, 0xC8),
@@ -1344,6 +1433,7 @@ public sealed record Palette
         new Palette
         {
             Name = "Dark",
+            Shelf = Shelves.Plain,
             Tint = 0x66101828,
             Magnitude = Color.FromRgb(0x9F, 0xB4, 0xE0),
             Chrome = Color.FromRgb(0xC8, 0xD4, 0xF0),
@@ -1359,6 +1449,7 @@ public sealed record Palette
         new Palette
         {
             Name = "Light",
+            Shelf = Shelves.Plain,
             Tint = 0x59E8EEFA,
             Magnitude = Color.FromRgb(0x44, 0x52, 0x78),
             Chrome = Color.FromRgb(0x2A, 0x33, 0x52),
@@ -1374,6 +1465,7 @@ public sealed record Palette
         new Palette
         {
             Name = "Basic",
+            Shelf = Shelves.Plain,
             Tint = 0x77101012,
             Magnitude = Color.FromRgb(0xA0, 0xA0, 0xA8),
             Chrome = Color.FromRgb(0xC0, 0xC0, 0xC8),
@@ -1391,6 +1483,7 @@ public sealed record Palette
         new Palette
         {
             Name = "Festive",
+            Shelf = Shelves.Plain,
             Tint = 0x6A0E2214,
             Magnitude = Color.FromRgb(0xE8, 0xC8, 0x7A),
             Chrome = Color.FromRgb(0xE8, 0xC8, 0x7A),

@@ -153,13 +153,22 @@ internal sealed class Film
     /// where the digit sits at rest — decoded off the UI thread for previews.
     /// </summary>
     /// <remarks>
-    /// Separate from <see cref="LoadAsync"/> on purpose: a set is 560 frames and
-    /// the unlock picker wants one frame each from a dozen and a half sets, so
-    /// loading whole films to throw 559/560ths away would cost seconds and tens
-    /// of megabytes for a wall of thumbnails. <paramref name="decodeWidth"/>
-    /// keeps the decode at thumbnail size rather than the art's full resolution.
-    /// Null when the skin has no art for that digit — the caller falls back to
-    /// type, exactly as the widget itself does.
+    /// <para>Separate from <see cref="LoadAsync"/> on purpose: a set is 560
+    /// frames and the unlock picker wants one frame each from a dozen and a
+    /// half sets, so loading whole films to throw 559/560ths away would cost
+    /// seconds and tens of megabytes for a wall of thumbnails. Null when the
+    /// skin has no art for that digit — the caller falls back to type, exactly
+    /// as the widget itself does.</para>
+    ///
+    /// <para><paramref name="decodeWidth"/> is a ceiling and zero means "as
+    /// authored". It does not make the decode cheaper for packed art, whatever
+    /// it may once have been meant to do: a clip decodes at the size it was
+    /// built at, and those are already thumbnail-sized. It only still bites on
+    /// the loose-PNG fallback, where it is a real decode-time downscale.</para>
+    ///
+    /// <para>Callers who want the same still twice want
+    /// <see cref="Stills"/> rather than this — one decode here costs about
+    /// 190ms and none of it is the picture.</para>
     /// </remarks>
     public static Task<BitmapSource?> StillAsync(Palette skin, char digit, int decodeWidth)
     {

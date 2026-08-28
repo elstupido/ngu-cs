@@ -185,42 +185,84 @@
     -->
 
     <Grid>
+
+    <!--
+        Where the visualiser goes.
+
+        Empty until somebody asks for it. Milk builds a browser into this
+        panel when the mode comes on and tears the whole thing down when it
+        goes off, so a widget that is only counting carries none of it.
+
+        Outside the Body on purpose: the picture is the window while it is on,
+        edge to edge under the rounded corners, and the Body's margin is what
+        keeps the number floating inset over it. First in the tree, so
+        everything else draws over it. That "everything else draws over it" is
+        not free with a browser here: see Milk, which uses the composition
+        control precisely so the number stays in front.
+    -->
+    <Grid x:Name="MilkBox"
+          IsHitTestVisible="False"
+          Visibility="Collapsed" />
+
+    <!--
+        The powder's stage, on exactly the same footing as the one above and
+        for the same reasons. Its own panel rather than a shared one because
+        the two visualisers are built and destroyed independently, and a
+        panel that either might be holding is a panel neither can safely
+        clear.
+
+        Only ever one of them is visible: see SetPowder, which takes the
+        music visualiser off before putting this on. They occupy the same
+        space, and two things behind the number is one too many.
+
+        If control mode ever comes back (see the restore note by the vis
+        menu), the flip on the powder's Image is not enough on its own any
+        more than it was inside the Body: this panel's IsHitTestVisible has
+        to come on with it, or the interface stays untouchable.
+    -->
+    <Grid x:Name="PowderBox"
+          IsHitTestVisible="False"
+          Visibility="Collapsed" />
+
+    <!--
+        The scrims: a breath of dark over the stage's top and bottom edges,
+        only while a visualiser is on.
+
+        The rim used to do this job for free — chrome ink on the palette's
+        own tint is a pairing the palette guarantees. With the picture
+        running edge to edge, the buttons, the star and the corner numbers
+        sit on whatever colours the preset is throwing, and a preset owes
+        them nothing. The gradient gives them a quiet, certain ground and
+        fades before it reaches the number.
+    -->
+    <Rectangle x:Name="ScrimTop" Height="48"
+               VerticalAlignment="Top"
+               IsHitTestVisible="False"
+               Visibility="Collapsed">
+        <Rectangle.Fill>
+            <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                <GradientStop Color="#66000000" Offset="0" />
+                <GradientStop Color="#00000000" Offset="1" />
+            </LinearGradientBrush>
+        </Rectangle.Fill>
+    </Rectangle>
+    <Rectangle x:Name="ScrimBottom" Height="40"
+               VerticalAlignment="Bottom"
+               IsHitTestVisible="False"
+               Visibility="Collapsed">
+        <Rectangle.Fill>
+            <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                <GradientStop Color="#00000000" Offset="0" />
+                <GradientStop Color="#66000000" Offset="1" />
+            </LinearGradientBrush>
+        </Rectangle.Fill>
+    </Rectangle>
+
     <Grid x:Name="Body" Margin="26,14,26,12">
         <Grid.RowDefinitions>
             <RowDefinition Height="*" />
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
-
-        <!--
-            Where the visualiser goes.
-
-            Empty until somebody asks for it. Milk builds a browser into this
-            panel when the mode comes on and tears the whole thing down when it
-            goes off, so a widget that is only counting carries none of it.
-
-            First in the Body and spanning both rows, so it fills the widget and
-            everything else draws over it. That "everything else draws over it"
-            is not free with a browser in the tree: see Milk, which uses the
-            composition control precisely so the number stays in front.
-        -->
-        <Grid x:Name="MilkBox" Grid.Row="0" Grid.RowSpan="2"
-              IsHitTestVisible="False"
-              Visibility="Collapsed" />
-
-        <!--
-            The powder's stage, on exactly the same footing as the one above and
-            for the same reasons. Its own panel rather than a shared one because
-            the two visualisers are built and destroyed independently, and a
-            panel that either might be holding is a panel neither can safely
-            clear.
-
-            Only ever one of them is visible: see SetPowder, which takes the
-            music visualiser off before putting this on. They occupy the same
-            space, and two things behind the number is one too many.
-        -->
-        <Grid x:Name="PowderBox" Grid.Row="0" Grid.RowSpan="2"
-              IsHitTestVisible="False"
-              Visibility="Collapsed" />
 
         <!--
             The number, as large as it will go.
