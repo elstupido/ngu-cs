@@ -1417,7 +1417,7 @@ public sealed record Palette
         {
             Name = "Roe",
             Art = "Roe",
-            Pack = "roe",
+            Pack = "flexi",
             Tint = 0x6A1A0E22,
             Magnitude = Color.FromRgb(0xD8, 0x8C, 0xC8),
             Chrome = Color.FromRgb(0xE0, 0x9C, 0xD4),
@@ -1442,7 +1442,7 @@ public sealed record Palette
         {
             Name = "Fractal",
             Art = "Fractal",
-            Pack = "fractal",
+            Pack = "flexi",
             Tint = 0x6A1A1206,
             Magnitude = Color.FromRgb(0xE8, 0xB4, 0x60),
             Chrome = Color.FromRgb(0xE8, 0xC0, 0x78),
@@ -1472,7 +1472,7 @@ public sealed record Palette
         {
             Name = "Cat Shops",
             Art = "Cats",
-            Pack = "cats",
+            Pack = "flexi",
             Tint = 0x6A160E08,
             Magnitude = Color.FromRgb(0xE8, 0xB0, 0x70),
             Chrome = Color.FromRgb(0xE8, 0xBC, 0x88),
@@ -1502,7 +1502,7 @@ public sealed record Palette
         {
             Name = "Barbarian",
             Art = "Barbarian",
-            Pack = "barbarian",
+            Pack = "flexi",
             Tint = 0x6A121418,
             Magnitude = Color.FromRgb(0xC8, 0xB0, 0x90),
             Chrome = Color.FromRgb(0xD4, 0xC4, 0xAC),
@@ -1517,6 +1517,252 @@ public sealed record Palette
             // what the law is doing.
             WaveAmplitude = 0,
             PopScale = 0.24,
+        },
+
+        // ------------------------------------------------------------------
+        //  The cutaway series and its companions. Twelve sheets cut, prompted,
+        //  generated and keyed in one run; all of them ship inside flexi.
+        // ------------------------------------------------------------------
+
+        // Amber lamplight through a navy hull, red below the waterline. Measured hue
+        // 25.5, tight at R=0.91.
+        new Palette
+        {
+            Name = "Ocean Liner",
+            Art = "Liner",
+            Pack = "flexi",
+            Tint = 0x6A121622,
+            Magnitude = Color.FromRgb(0xDB, 0x94, 0x5F),
+            Chrome = Color.FromRgb(0xE6, 0xAB, 0x80),
+            Rollover = Color.FromRgb(0xFF, 0xAD, 0x53),
+            HueBase = 26,
+            HueSpread = 18,
+            HueDrift = 0.5,
+            Saturation = 0.71,
+            Lightness = 0.53,
+            WaveAmplitude = 1.8,
+            PopScale = 0.28,
+        },
+
+        // Cream and red airframe over orange and steel-blue tankage. Measured 41
+        // degrees, R=0.53, so a wider band earns its keep.
+        new Palette
+        {
+            Name = "Rocket",
+            Art = "Rocket",
+            Pack = "flexi",
+            Tint = 0x6A1A140E,
+            Magnitude = Color.FromRgb(0xDB, 0xBA, 0x72),
+            Chrome = Color.FromRgb(0xE6, 0xCA, 0x90),
+            Rollover = Color.FromRgb(0xFF, 0xE0, 0x6E),
+            HueBase = 41,
+            HueSpread = 26,
+            HueDrift = 0.5,
+            Saturation = 0.60,
+            Lightness = 0.62,
+            WaveAmplitude = 1.6,
+            PopScale = 0.30,
+        },
+
+        // Candlelit stone with violet enchantment in the crystals. Base sits on the
+        // amber the rooms actually are; the spread reaches for the violet.
+        new Palette
+        {
+            Name = "Wizard Spire",
+            Art = "Spire",
+            Pack = "flexi",
+            Tint = 0x6A141220,
+            Magnitude = Color.FromRgb(0xDB, 0xAD, 0x7B),
+            Chrome = Color.FromRgb(0xE6, 0xC0, 0x97),
+            Rollover = Color.FromRgb(0xFF, 0xCC, 0x7A),
+            HueBase = 31,
+            HueSpread = 26,
+            HueDrift = 0.5,
+            Saturation = 0.55,
+            Lightness = 0.48,
+            WaveAmplitude = 1.4,
+            PopScale = 0.26,
+        },
+
+        // Warm bulb light inside riveted steel, red anti-fouling along the bottom.
+        // Measured 32.5.
+        new Palette
+        {
+            Name = "Submarine",
+            Art = "Submarine",
+            Pack = "flexi",
+            Tint = 0x6A101418,
+            Magnitude = Color.FromRgb(0xDB, 0xAA, 0x70),
+            Chrome = Color.FromRgb(0xE6, 0xBE, 0x8F),
+            Rollover = Color.FromRgb(0xFF, 0xCA, 0x6B),
+            HueBase = 32,
+            HueSpread = 22,
+            HueDrift = 0.5,
+            Saturation = 0.61,
+            Lightness = 0.46,
+            WaveAmplitude = 1.6,
+            PopScale = 0.26,
+        },
+
+        // DELIBERATE hue: measured R=0.09, meaningless - grey hull, orange nacelle
+        // caps and blue plasma sit right round the wheel. The hot cap is what the
+        // eye takes, so the base is its orange and the spread carries the rest.
+        new Palette
+        {
+            Name = "Starship",
+            Art = "Starship",
+            Pack = "flexi",
+            Tint = 0x6A10161E,
+            Magnitude = Color.FromRgb(0xDB, 0xA2, 0x70),
+            Chrome = Color.FromRgb(0xE6, 0xB7, 0x8F),
+            Rollover = Color.FromRgb(0xFF, 0xBF, 0x6B),
+            HueBase = 28,
+            HueSpread = 30,
+            HueDrift = 0.5,
+            Saturation = 0.61,
+            Lightness = 0.47,
+            WaveAmplitude = 1.8,
+            PopScale = 0.30,
+        },
+
+        // Deep red muscle and cream bone. The tightest sheet in the batch at R=0.93,
+        // so the band stays narrow.
+        new Palette
+        {
+            Name = "Anatomy",
+            Art = "Anatomy",
+            Pack = "flexi",
+            Tint = 0x6A1A0E0E,
+            Magnitude = Color.FromRgb(0xDB, 0x90, 0x6F),
+            Chrome = Color.FromRgb(0xE6, 0xA9, 0x8D),
+            Rollover = Color.FromRgb(0xFF, 0xA6, 0x69),
+            HueBase = 19,
+            HueSpread = 12,
+            HueDrift = 0.5,
+            Saturation = 0.62,
+            Lightness = 0.64,
+            WaveAmplitude = 1.2,
+            PopScale = 0.24,
+        },
+
+        // Scarlet bodywork over near-black carbon. Measured 21 degrees at R=0.81.
+        new Palette
+        {
+            Name = "Formula",
+            Art = "Formula",
+            Pack = "flexi",
+            Tint = 0x6A140E10,
+            Magnitude = Color.FromRgb(0xDB, 0x88, 0x5B),
+            Chrome = Color.FromRgb(0xE6, 0xA2, 0x7E),
+            Rollover = Color.FromRgb(0xFF, 0x9E, 0x4E),
+            HueBase = 21,
+            HueSpread = 16,
+            HueDrift = 0.5,
+            Saturation = 0.73,
+            Lightness = 0.51,
+            WaveAmplitude = 2.0,
+            PopScale = 0.32,
+        },
+
+        // Moss and olive water under glass. R=0.93, tight. Ships on a MAGENTA plate,
+        // unlike the rest.
+        new Palette
+        {
+            Name = "Terrarium",
+            Art = "Terrarium",
+            Pack = "flexi",
+            Tint = 0x6A121812,
+            Magnitude = Color.FromRgb(0xDB, 0xA7, 0x56),
+            Chrome = Color.FromRgb(0xE6, 0xBB, 0x79),
+            Rollover = Color.FromRgb(0xFF, 0xCA, 0x47),
+            HueBase = 37,
+            HueSpread = 20,
+            HueDrift = 0.5,
+            Saturation = 0.76,
+            Lightness = 0.51,
+            WaveAmplitude = 1.2,
+            PopScale = 0.24,
+        },
+
+        // Red match heads on pale wood. The tightest hue on the sheet at R=0.95.
+        new Palette
+        {
+            Name = "Matches",
+            Art = "Matches",
+            Pack = "flexi",
+            Tint = 0x6A1A100C,
+            Magnitude = Color.FromRgb(0xDB, 0x80, 0x54),
+            Chrome = Color.FromRgb(0xE6, 0x9C, 0x78),
+            Rollover = Color.FromRgb(0xFF, 0x94, 0x44),
+            HueBase = 20,
+            HueSpread = 14,
+            HueDrift = 0.5,
+            Saturation = 0.77,
+            Lightness = 0.71,
+            WaveAmplitude = 1.0,
+            PopScale = 0.26,
+        },
+
+        // DELIBERATE hue: measured R=0.20 across every flavour colour. Cola red is
+        // the one the set is read by - it is the 0 and the 9 - so the base is cola
+        // and the wide band is honest about the rest.
+        new Palette
+        {
+            Name = "Soda Cans",
+            Art = "Cans",
+            Pack = "flexi",
+            Tint = 0x6A161014,
+            Magnitude = Color.FromRgb(0xDB, 0x33, 0x41),
+            Chrome = Color.FromRgb(0xE6, 0x5D, 0x68),
+            Rollover = Color.FromRgb(0xFF, 0x1A, 0x16),
+            HueBase = 355,
+            HueSpread = 40,
+            HueDrift = 0.5,
+            Saturation = 0.96,
+            Lightness = 0.66,
+            WaveAmplitude = 1.4,
+            PopScale = 0.34,
+        },
+
+        // DELIBERATE hue: measured R=0.42 because dispersion IS the material.
+        // Starting at 0 and travelling 36 degrees a digit walks the spectrum across
+        // a number, which is what a prism does.
+        new Palette
+        {
+            Name = "Cut Crystal",
+            Art = "Crystal",
+            Pack = "flexi",
+            Tint = 0x6A12121A,
+            Magnitude = Color.FromRgb(0xDB, 0x72, 0x72),
+            Chrome = Color.FromRgb(0xE6, 0x90, 0x90),
+            Rollover = Color.FromRgb(0xFF, 0x7C, 0x6E),
+            HueBase = 0,
+            HueSpread = 36,
+            HueDrift = 0.5,
+            Saturation = 0.60,
+            Lightness = 0.72,
+            WaveAmplitude = 1.6,
+            PopScale = 0.30,
+        },
+
+        // Yellow-green foliage at 53 degrees, but the sheet runs a whole year -
+        // autumn scarlet, pink cherry, snow - so the band is wide.
+        new Palette
+        {
+            Name = "Forest",
+            Art = "Forest",
+            Pack = "flexi",
+            Tint = 0x6A121610,
+            Magnitude = Color.FromRgb(0xDB, 0xCE, 0x69),
+            Chrome = Color.FromRgb(0xE6, 0xDB, 0x89),
+            Rollover = Color.FromRgb(0xFF, 0xFD, 0x62),
+            HueBase = 53,
+            HueSpread = 30,
+            HueDrift = 0.5,
+            Saturation = 0.65,
+            Lightness = 0.46,
+            WaveAmplitude = 2.2,
+            PopScale = 0.28,
         },
     ];
 

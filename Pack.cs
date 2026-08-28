@@ -64,28 +64,16 @@ internal sealed record Pack
         // unowned, so the tiles show shut; off Steam the on-disk rule answers
         // and the pack is playable — which is how it gets looked at before it
         // is for sale. Fill the id in from Steamworks and nothing else changes.
+        //
+        // ONE pack, holding every skin that is not base game. It began as one
+        // pack per skin — roe, fractal, cats, barbarian — and that is four
+        // store entries, four depots and four things a player has to buy to
+        // get the set, for content that was always one line of skins. A pack
+        // is a unit of sale, not a unit of art.
         new Pack
         {
-            Id = "roe",
-            Name = "flexi - alien fish pond",
-            AppId = 0,
-        },
-        new Pack
-        {
-            Id = "fractal",
-            Name = "flexi - fractal set",
-            AppId = 0,
-        },
-        new Pack
-        {
-            Id = "cats",
-            Name = "flexi - cat shops",
-            AppId = 0,
-        },
-        new Pack
-        {
-            Id = "barbarian",
-            Name = "flexi - barbarian steel",
+            Id = "flexi",
+            Name = "flexi",
             AppId = 0,
         },
     ];
